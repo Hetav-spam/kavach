@@ -4,7 +4,9 @@ import { api, type KDocument } from "../api";
 import { useAuth } from "../auth";
 import { PageHeader } from "../components/Layout";
 import { BrandCard } from "../components/BrandCard";
-import { SetupProgress } from "../components/SetupProgress";
+import { useProgress } from "../components/Progress";
+import { SetupChecklist } from "../components/ProgressViews";
+import { updateGuide, useGuide } from "../guide";
 import { ScanBadge, TypeBadge } from "../components/Badges";
 import { DocumentViewer } from "../components/DocumentViewer";
 import { VaultProofModal } from "../components/VaultProof";
@@ -28,6 +30,8 @@ export function Documents() {
 
   const f = config?.features;
   const isAdmin = user?.role === "admin";
+  const { progress } = useProgress();
+  const guide = useGuide(user?.username);
   const isEmployee = user?.role === "employee";
   const canRetype = can("doc.retype");
   const canProof = can("audit.read");
@@ -126,7 +130,7 @@ export function Documents() {
                   </button>
                 )}
                 {can("doc.upload") && (
-                  <a className="btn btn-on-brand" href="#/upload">
+                  <a className="btn btn-on-brand" href="#/upload" data-tour="btn-upload">
                     <Upload size={16} /> Upload
                   </a>
                 )}
@@ -136,7 +140,11 @@ export function Documents() {
         </div>
       )}
 
-      {isAdmin && docs && <SetupProgress documents={docs.length} />}
+      {progress && progress.done < progress.total && !guide.checklistHidden && user && (
+        <div style={{ marginBottom: 20 }}>
+          <SetupChecklist progress={progress} compact onHide={() => updateGuide(user.username, { checklistHidden: true })} />
+        </div>
+      )}
 
       <div className="card">
         <div className="toolbar">
@@ -198,7 +206,7 @@ export function Documents() {
                     <td className="right">
                       <div className="row-actions">
                         <button className="btn btn-sm" onClick={() => setViewing(d)} title="View"><Eye size={15} /><span className="btn-label">View</span></button>
-                        <button className="btn btn-sm btn-ghost" onClick={() => download(d)} title="Download"><Download size={15} /></button>
+                        <button className="btn btn-sm btn-ghost" onClick={() => download(d)} title="Download" data-tour="btn-download"><Download size={15} /></button>
                         {canRetype && (
                           <button className="btn btn-sm btn-ghost" onClick={() => setRetyping(d.id)} title="Change type"><Pencil size={15} /></button>
                         )}

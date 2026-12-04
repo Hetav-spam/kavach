@@ -27,6 +27,7 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 - [ ] Owner confirms the platform fee and India-only hosting
 - [ ] Provisioning runbook: server, Docker, compose, master key, HTTPS (Cloudflare Tunnel), domain `<company>.kavach.vaquah.in`
 - [ ] `KAVACH_SEED_DEMO=0`, `KAVACH_FEATURES` chosen per plan, `KAVACH_CORS_ORIGINS` unset
+- [ ] Decide whether `guide` is on for customers (tour, Guide drawer, checklist, vault health); it adds two once-a-day audit entries per user (`verify`, `access_view`)
 - [ ] Uptime check + alert per install; error reporting (Sentry, PII scrubbed)
 - [ ] Update procedure (pull image, migrate, roll back) tested on a staging install
 

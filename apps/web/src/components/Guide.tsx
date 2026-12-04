@@ -1,33 +1,59 @@
-import { useCallback, useEffect, useLayoutEffect, useState } from "react";
-import { Lightbulb, X } from "lucide-react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Compass, Lightbulb } from "lucide-react";
 import { useAuth } from "../auth";
 import { TIPS, tourSteps, updateGuide, useGuide } from "../guide";
 import type { Route } from "../router";
 
-const NOTE_W = 340;
+const COACH_W = 340;
+const GAP = 14;
 
-/** The first visible control marked data-tour=target (top-bar tab on desktop, tab bar on phones). */
-function findAnchor(target: string): DOMRect | null {
-  for (const el of document.querySelectorAll<HTMLElement>(`[data-tour="${target}"]`)) {
+/** The first visible element whose data-tour list holds the anchor (top-bar tab on desktop, tab bar on phones). */
+function findAnchor(anchor: string): DOMRect | null {
+  for (const el of document.querySelectorAll<HTMLElement>(`[data-tour~="${anchor}"]`)) {
     const r = el.getBoundingClientRect();
-    if (r.width > 0 && r.height > 0) return r;
+    if (r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < window.innerHeight) return r;
   }
   return null;
 }
 
-/** First-run spotlight tour: dims the page around the real control with a note beside it (Back, Next, Skip). */
+export const focusGuideButton = () => document.querySelector<HTMLElement>('[data-tour~="btn-guide"]')?.focus();
+
+type Place = { style: React.CSSProperties; arrow?: "top" | "left" | "bottom"; centred?: boolean };
+
+/** Below the target if there is room, else beside it, else above; centred when the target is missing (design: Tour). */
+function place(rect: DOMRect | null, h: number): Place {
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const w = Math.min(COACH_W, vw - 32);
+  if (!rect) return { style: { width: w }, centred: true };
+  const cx = rect.left + rect.width / 2;
+  const left = Math.max(16, Math.min(cx - w / 2, vw - w - 16));
+  const ax = Math.max(16, Math.min(cx - left - 7, w - 30));
+  const vars = { "--ax": `${ax}px` } as React.CSSProperties;
+  if (vh - rect.bottom - GAP >= h + 16) return { style: { ...vars, width: w, left, top: rect.bottom + GAP }, arrow: "top" };
+  if (vw - rect.right - GAP >= w + 16) {
+    return { style: { width: w, left: rect.right + GAP, top: Math.max(16, Math.min(rect.top - 14, vh - h - 16)) }, arrow: "left" };
+  }
+  if (rect.top - GAP >= h + 16) return { style: { ...vars, width: w, left, top: rect.top - GAP - h }, arrow: "bottom" };
+  return { style: { width: w }, centred: true };
+}
+
+/** First-run spotlight tour over the real controls (design: Tour). Runs once per account per device. */
 export function Tour({ routes }: { routes: Route[] }) {
   const { user, config } = useAuth();
   const guide = useGuide(user?.username);
-  const steps = tourSteps({ routes, idMasking: !!config?.features.id_masking });
+  const steps = user ? tourSteps({ role: user.role, routes, watermark: !!config?.features.watermark }) : [];
   const [i, setI] = useState(0);
   const [rect, setRect] = useState<DOMRect | null>(null);
-  const running = !!user && !guide.tourDone;
+  const [h, setH] = useState(220);
+  const coach = useRef<HTMLDivElement>(null);
+  const running = !!user && !guide.tourDone && steps.length > 0;
   const step = steps[Math.min(i, steps.length - 1)];
 
   const end = useCallback(() => {
     if (user) updateGuide(user.username, { tourDone: true });
     setI(0);
+    window.setTimeout(focusGuideButton, 0);
   }, [user]);
 
   const target = step?.target;
@@ -43,6 +69,10 @@ export function Tour({ routes }: { routes: Route[] }) {
     };
   }, [running, target]);
 
+  useLayoutEffect(() => {
+    if (coach.current) setH(coach.current.offsetHeight);
+  }, [target, running]);
+
   useEffect(() => {
     if (!running) return;
     const onKey = (e: KeyboardEvent) => {
@@ -56,33 +86,29 @@ export function Tour({ routes }: { routes: Route[] }) {
 
   if (!running || !step) return null;
   const last = i >= steps.length - 1;
-  const vw = window.innerWidth;
-  const vh = window.innerHeight;
-  const w = Math.min(NOTE_W, vw - 32);
-  const pad = 6;
-  const hole = rect && { x: rect.left - pad, y: rect.top - pad, w: rect.width + pad * 2, h: rect.height + pad * 2 };
-  const below = hole ? vh - (hole.y + hole.h) >= hole.y : true;
-  const left = hole ? Math.max(16, Math.min(hole.x + hole.w / 2 - w / 2, vw - w - 16)) : (vw - w) / 2;
-  const noteStyle: React.CSSProperties = hole
-    ? below
-      ? { left, top: hole.y + hole.h + 14, width: w }
-      : { left, bottom: vh - hole.y + 14, width: w }
-    : { left, top: "50%", transform: "translateY(-50%)", width: w };
+  const p = place(rect, h);
+  const pad = 4;
 
   return (
-    <div className="tour" role="dialog" aria-modal="true" aria-labelledby="tour-title">
-      {hole ? (
-        <div className="tour-hole" style={{ left: hole.x, top: hole.y, width: hole.w, height: hole.h }} />
+    <div className="tour">
+      {rect ? (
+        <div className="kv-spot" style={{ left: rect.left - pad, top: rect.top - pad, width: rect.width + pad * 2, height: rect.height + pad * 2 }} />
       ) : (
-        <div className="tour-scrim" />
+        <div className="kv-spot" style={{ left: "50%", top: "50%", width: 0, height: 0 }} />
       )}
-      <div className="tour-note" style={noteStyle}>
-        <div className="tour-count mono">{i + 1} / {steps.length}</div>
-        <h2 id="tour-title">{step.title}</h2>
-        <p>{step.body}</p>
-        <div className="tour-actions">
-          <button className="btn btn-ghost btn-sm" onClick={end}>Skip</button>
-          <span className="grow" />
+      <div ref={coach} className={`kv-coach${p.centred ? " centred" : ""}`} data-arrow={p.arrow} style={p.style}
+        role="dialog" aria-modal="true" aria-labelledby="tour-title" aria-describedby="tour-body">
+        <button className="btn btn-ghost btn-sm kv-coach-skip" onClick={end}>Skip</button>
+        <span className="kv-coach-icon" aria-hidden="true"><Compass /></span>
+        <span className="kv-coach-step" aria-live="polite">Step {i + 1} of {steps.length}</span>
+        <h3 id="tour-title">{step.title}</h3>
+        <p id="tour-body">{step.body}</p>
+        <div className="kv-coach-foot">
+          <div className="kv-dots" aria-hidden="true">
+            {steps.map((s, n) => (
+              <span key={s.target} className={n < i ? "done" : undefined} aria-current={n === i ? "step" : undefined} />
+            ))}
+          </div>
           {i > 0 && <button className="btn btn-sm" onClick={() => setI(i - 1)}>Back</button>}
           <button className="btn btn-primary btn-sm" autoFocus onClick={() => (last ? end() : setI(i + 1))}>
             {last ? "Done" : "Next"}
@@ -93,7 +119,7 @@ export function Tour({ routes }: { routes: Route[] }) {
   );
 }
 
-/** A short tip the first time a page opens, after the tour. Never blocks the page. */
+/** One-time tip per main screen, after the tour; never blocks and is not focused (design: ScreenTip). */
 export function ScreenTip({ route }: { route: Route }) {
   const { user } = useAuth();
   const guide = useGuide(user?.username);
@@ -101,15 +127,13 @@ export function ScreenTip({ route }: { route: Route }) {
   if (!user || !tip || !guide.tourDone || guide.tips.includes(route)) return null;
   const done = () => updateGuide(user.username, { tips: [...guide.tips, route] });
   return (
-    <aside className="screen-tip" aria-label="Tip">
-      <div className="screen-tip-head">
-        <span className="screen-tip-glyph"><Lightbulb size={16} /></span>
-        <span className="strong small grow">Tip</span>
-        <button className="icon-btn" onClick={done} aria-label="Dismiss tip"><X size={16} /></button>
-      </div>
-      <h3>{tip.title}</h3>
-      <p className="small muted">{tip.body}</p>
-      <button className="btn btn-primary btn-sm" onClick={done}>Got it</button>
-    </aside>
+    <div className="kv-screentip-wrap">
+      <aside className="kv-screentip" role="note" aria-label="Tip">
+        <span className="kv-screentip-label"><Lightbulb aria-hidden="true" /> Tip</span>
+        <b>{tip.title}</b>
+        <p>{tip.body}</p>
+        <button className="btn btn-primary btn-sm kv-btn" onClick={done}>Done</button>
+      </aside>
+    </div>
   );
 }

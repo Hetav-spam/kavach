@@ -20,7 +20,7 @@ Owner rule (from Invaq): every change that creates something to do before the ev
 - [ ] Ollama Cloud API key → `.env` (`OLLAMA_API_KEY=`)
 - [x] Docker Desktop installed + image built once at home: running at /Volumes/IMP-DATA/Desktop/kavach, 10 docs, search OK
 - [x] Master key backed up to /Volumes/IMP-DATA/Kavach-backup/master_key (copy to pen drive too)
-- [ ] Decide whether to show the extras: if yes, `KAVACH_FEATURES=proofs_page,access_view,id_masking` in `.env`, then `docker compose down -v && docker compose up -d --build`
+- [ ] Decide whether to show the extras: if yes, `KAVACH_FEATURES=proofs_page,access_view,id_masking,guide` in `.env`, then `docker compose down -v && docker compose up -d --build`
 - [ ] Record backup demo video; copy repo zip + video to Drive and pen drive
 - [x] Deck v2 (`Kavach_NUC-09_2AM_Coders_v2.pdf`): slide 5 results ticked from the test run, PQC on slides 2, 3, 5
 - [ ] Slide 4 "git clone <repo>": repo is private, show it from the laptop

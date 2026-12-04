@@ -15,6 +15,7 @@ from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from . import progress as progress_mod
 from . import proofs as proofs_mod
 from . import search as search_mod
 from . import watermark
@@ -404,8 +405,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return {"total": total, "entries": entries}
 
     @app.get("/api/audit/verify")
-    def audit_verify(user: Annotated[User, Depends(require("audit.read"))]):
-        return audit.verify()
+    def audit_verify(user: Annotated[User, Depends(require("audit.read"))], record: bool = False):
+        """record=true marks a verify the user asked for (the Verify button), which the guide's checklist counts."""
+        result = audit.verify()
+        if record and settings.on("guide") and result["ok"] and not progress_mod.seen_today(db, user.username, "verify"):
+            audit.record(user.username, user.role, "verify", detail=f"chain intact, {result['checked']} entries")
+        return result
 
     @app.post("/api/audit/seal")
     def audit_seal(user: Annotated[User, Depends(require("audit.read"))]):
@@ -429,6 +434,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         """Every action anyone took on documents that belong to the signed-in employee ("who opened my file")."""
         if not user.employee_id:
             return {"entries": [], "documents": 0}
+        if settings.on("guide") and not progress_mod.seen_today(db, user.username, "access_view"):
+            audit.record(user.username, user.role, "access_view")
         rows = db.all(
             "SELECT a.id, a.ts, a.username, a.role, a.action, a.doc_id, a.doc_name, a.detail FROM audit_log a"
             " JOIN documents d ON d.id = a.doc_id WHERE d.owner_employee_id = ?"
@@ -436,6 +443,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "'delete_reject','tamper_detected') ORDER BY a.id DESC LIMIT ?", (user.employee_id, limit))
         n = db.one("SELECT COUNT(*) n FROM documents WHERE owner_employee_id = ?", (user.employee_id,))["n"]
         return {"entries": [dict(r) for r in rows], "documents": n}
+
+    @app.get("/api/me/progress", dependencies=[Depends(feature("guide"))])
+    def my_progress(user: Annotated[User, Depends(current_user)]):
+        """Guide checklist, vault health, milestones and chain streak, all from the database and audit log."""
+        return progress_mod.compute(db, user, watermark=settings.on("watermark"),
+                                    two_person_delete=settings.on("two_person_delete"),
+                                    access_view=settings.on("access_view"))
 
     @app.post("/api/documents/{doc_id}/delete-request", dependencies=[Depends(feature("two_person_delete"))])
     def delete_request(doc_id: str, body: DeleteRequestBody, user: Annotated[User, Depends(require("doc.delete"))]):

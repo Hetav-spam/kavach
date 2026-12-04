@@ -53,6 +53,7 @@ export function BrandCard({
   actions,
   compact = false,
   heading = "h1",
+  lead,
 }: {
   eyebrow: string;
   title: string;
@@ -60,12 +61,15 @@ export function BrandCard({
   actions?: ReactNode;
   compact?: boolean;
   heading?: "h1" | "h2";
+  /** Shown left of the copy, e.g. the vault-health ring on Security. */
+  lead?: ReactNode;
 }) {
   const facts = useProtectionFacts();
   const H = heading;
   return (
     <section className={`brandcard${compact ? " compact" : ""}`}>
       <div className="brandcard-head">
+        {lead}
         <div className="brandcard-copy">
           <span className="eyebrow-gold">{eyebrow}</span>
           <H>{title}</H>
@@ -74,7 +78,7 @@ export function BrandCard({
         {actions && <div className="brandcard-actions">{actions}</div>}
       </div>
       {facts.length > 0 && (
-        <dl className="facts">
+        <dl className="facts" data-tour="brand-facts">
           {facts.map((f) => (
             <div key={f.label}>
               <dt>{f.label}</dt>

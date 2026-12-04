@@ -1,0 +1,176 @@
+/* Kavach components from the design system bundle (components/bundle.css): guide, progress, skeleton, celebration.
+   Copied as-is except the texture url and the .brandcard alias. Values come from tokens.css. */
+.kv-progress{height:6px;border-radius:var(--radius-full);background:var(--surface-hover);overflow:hidden}
+.kv-progress > span{display:block;height:100%;background:var(--accent);border-radius:inherit}
+.kv-meta{font-size:12px;line-height:16px;color:var(--ink-muted);display:flex;gap:var(--space-3);flex-wrap:wrap}
+/* ---------- Guide: tour, drawer, checklist, hint ---------- */
+/* Tour: the scrim is the spotlight's own shadow, so the target stays live and readable */
+.kv-spot{position:absolute;border-radius:var(--radius-lg);box-shadow:0 0 0 4px var(--accent),0 0 0 9999px var(--scrim);pointer-events:none;z-index:var(--z-dialog);transition:all .18s ease-out}
+.kv-coach{position:absolute;z-index:var(--z-dialog);width:340px;background:var(--surface);color:var(--ink);border-radius:var(--radius-xl);box-shadow:var(--shadow-lg);padding:var(--space-5);display:flex;flex-direction:column;gap:var(--space-3)}
+.kv-coach::before{content:"";position:absolute;width:14px;height:14px;background:var(--surface);transform:rotate(45deg);border-radius:2px}
+.kv-coach[data-arrow="top"]::before{top:-7px;right:44px}
+.kv-coach[data-arrow="left"]::before{left:-7px;top:28px}
+.kv-coach[data-arrow="bottom"]::before{bottom:-7px;left:44px}
+.kv-coach-step{font:600 12px/16px var(--font-sans);color:var(--accent-strong)}
+.kv-coach h3{margin:0;font:700 16px/24px var(--font-sans)}
+.kv-coach p{margin:0;color:var(--ink-2);font-size:14px;line-height:22px}
+.kv-coach-foot{display:flex;align-items:center;gap:var(--space-2);padding-top:var(--space-1)}
+.kv-dots{display:flex;gap:6px;margin-right:auto}
+.kv-dots > span{width:6px;height:6px;border-radius:50%;background:var(--border-strong)}
+.kv-dots > span[aria-current="step"]{width:18px;border-radius:3px;background:var(--accent)}
+.kv-dots > span.done{background:var(--accent)}
+.kv-coach-skip{position:absolute;top:12px;right:12px}
+
+/* Guide button in the TopBar, left of the account menu; the count shows until the setup checklist is done */
+.kv-guidebtn{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 10px;border:0;border-radius:var(--radius-lg);background:transparent;color:var(--ink-2);font:600 14px/1 var(--font-sans);cursor:pointer}
+.kv-guidebtn:hover{background:var(--surface-hover);color:var(--ink)}
+.kv-guidebtn svg{width:18px;height:18px}
+.kv-guidebtn .kv-count{font:500 11px/18px var(--font-mono);padding:0 6px;border-radius:var(--radius-full);background:var(--accent-soft);color:var(--accent-strong)}
+
+/* Guide drawer: opened from the Guide button in the top bar (Shift+?) */
+.kv-drawer{position:relative;z-index:var(--z-menu);width:var(--drawer-width);max-width:100%;height:100%;background:var(--surface);border-left:1px solid var(--border);box-shadow:var(--shadow-lg);display:flex;flex-direction:column}
+.kv-drawer-head{display:flex;align-items:center;gap:var(--space-3);padding:var(--space-4) var(--space-5);border-bottom:1px solid var(--border)}
+.kv-drawer-head h2{margin:0;font:700 17px/24px var(--font-sans);margin-right:auto}
+.kv-drawer-body{flex:1;overflow:auto;padding:var(--space-5);display:flex;flex-direction:column;gap:var(--space-6)}
+.kv-drawer-sec{display:flex;flex-direction:column;gap:var(--space-3)}
+.kv-drawer-sec > h3{margin:0;font:700 13px/20px var(--font-sans)}
+.kv-topic{display:flex;align-items:center;gap:var(--space-3);padding:10px var(--space-3);margin:0 calc(var(--space-3) * -1);border-radius:var(--radius-lg);color:var(--ink);text-decoration:none;font-size:14px}
+.kv-topic:hover{background:var(--surface-hover)}
+.kv-topic svg{width:18px;height:18px;flex:none;color:var(--ink-muted)}
+.kv-topic .kv-meta{margin-left:auto}
+
+/* Setup checklist: real tasks per role; ticks come from the server, never from clicks on the list */
+.kv-checklist{display:flex;flex-direction:column;gap:var(--space-3)}
+.kv-checklist-head{display:flex;align-items:baseline;gap:var(--space-2)}
+.kv-checklist-head strong{font:700 15px/22px var(--font-sans);margin-right:auto}
+.kv-checklist ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.kv-task{display:flex;align-items:flex-start;gap:var(--space-3);padding:10px 0;border-top:1px solid var(--border)}
+.kv-task:first-child{border-top:0}
+.kv-task-mark{width:20px;height:20px;border-radius:50%;border:1.5px solid var(--border-control);flex:none;margin-top:1px;display:flex;align-items:center;justify-content:center}
+.kv-task.done .kv-task-mark{background:var(--success);border-color:var(--success);color:#FFFFFF}
+.kv-task.done .kv-task-mark svg{width:12px;height:12px}
+.kv-task.next .kv-task-mark{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.kv-task-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.kv-task-text b{font-weight:600}
+.kv-task.done .kv-task-text b{color:var(--ink-2)}
+.kv-task-text span{font-size:13px;line-height:20px;color:var(--ink-muted)}
+
+/* Screen tip: once per main screen (Search, Upload, Audit log, Security). Floats bottom-right on desktop, above the TabBar on phones. Never blocks. */
+.kv-screentip{width:340px;max-width:calc(100% - 32px);display:flex;flex-direction:column;gap:var(--space-2);padding:var(--space-4) var(--space-5);background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-xl);box-shadow:var(--shadow-md)}
+.kv-screentip-label{display:flex;align-items:center;gap:6px;font:600 12px/16px var(--font-sans);color:var(--accent-strong)}
+.kv-screentip-label svg{width:16px;height:16px}
+.kv-screentip b{font:700 15px/22px var(--font-sans)}
+.kv-screentip p{margin:0;color:var(--ink-2);font-size:14px;line-height:22px}
+.kv-screentip .kv-btn{align-self:flex-end}
+
+/* Tour extras: pulsing ring around the target, centred fallback when the target is off screen */
+.kv-spot::after{content:"";position:absolute;inset:-4px;border-radius:inherit;border:2px solid var(--accent);animation:kv-pulse 1.6s ease-out infinite}
+@keyframes kv-pulse{from{opacity:.9;transform:scale(1)}to{opacity:0;transform:scale(1.12)}}
+.kv-coach.centred{left:50%;top:50%;transform:translate(-50%,-50%)}
+.kv-coach.centred::before{display:none}
+.kv-coach-icon{width:36px;height:36px;border-radius:var(--radius-lg);background:var(--accent-soft);color:var(--accent-strong);display:flex;align-items:center;justify-content:center}
+.kv-coach-icon svg{width:18px;height:18px}
+@media (prefers-reduced-motion:reduce){.kv-spot::after{animation:none}.kv-spot{transition:none}}
+
+/* ---------- Progress (gamification): earned by real actions, measured by the server ---------- */
+/* Vault health ring: conic fill, value set with --v (0-100) */
+.kv-ring{--v:0;--ring:var(--accent);position:relative;width:112px;height:112px;border-radius:50%;background:conic-gradient(var(--ring) calc(var(--v) * 1%),var(--surface-hover) 0);display:flex;align-items:center;justify-content:center;flex:none}
+.kv-ring::before{content:"";position:absolute;inset:10px;border-radius:50%;background:var(--surface)}
+.kv-ring > span{position:relative;display:flex;flex-direction:column;align-items:center;line-height:1}
+.kv-ring b{font:700 30px/1 var(--font-sans);letter-spacing:-.02em}
+.kv-ring small{font-size:12px;color:var(--ink-muted);margin-top:4px}
+.kv-ring.full{--ring:var(--success)}
+.brandcard .kv-ring{--ring:#8FB2E8;background:conic-gradient(var(--ring) calc(var(--v) * 1%),var(--brand-rule) 0)}
+.brandcard .kv-ring::before{background:var(--brand-surface)}
+.brandcard .kv-ring small{color:var(--on-brand-muted)}
+
+.kv-checks{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.kv-checks li{display:flex;align-items:center;gap:var(--space-3);padding:12px 0;border-top:1px solid var(--border);font-size:14px}
+.kv-checks li:first-child{border-top:0}
+.kv-checks .pts{margin-left:auto;font:500 12px/16px var(--font-mono);color:var(--ink-muted);white-space:nowrap}
+.kv-checks li.ok .pts{color:var(--success)}
+.kv-checks svg{width:18px;height:18px;flex:none}
+.kv-checks li.ok > svg{color:var(--success)}
+.kv-checks li.todo > svg{color:var(--warning)}
+
+/* Milestones: earned = navy shield tile; locked = outline with real progress */
+.kv-milestones{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:var(--space-3)}
+.kv-milestone{display:flex;flex-direction:column;align-items:flex-start;gap:var(--space-2);padding:var(--space-4);border:1px solid var(--border);border-radius:var(--radius-xl);background:var(--surface)}
+.kv-milestone-icon{width:40px;height:44px;display:flex;align-items:center;justify-content:center;color:#FFFFFF;background:var(--primary);clip-path:path("M3 0H37Q40 0 40 3V19C40 31 32 39 20 44C8 39 0 31 0 19V3Q0 0 3 0Z")}
+.kv-milestone-icon svg{width:20px;height:20px}
+.kv-milestone b{font:600 14px/20px var(--font-sans)}
+.kv-milestone span{font-size:12px;line-height:18px;color:var(--ink-muted)}
+.kv-milestone.locked .kv-milestone-icon{background:var(--border);color:var(--ink-muted)}
+.kv-milestone.locked b{color:var(--ink-2)}
+.kv-milestone .kv-progress{width:100%;margin-top:2px}
+[data-theme="dark"] .kv-milestone-icon{color:#0B1526}
+
+/* Streak: last 7 days of verified audit chain, one cell per day */
+.kv-streak{display:flex;align-items:center;gap:var(--space-3)}
+.kv-streak-days{display:flex;gap:4px}
+.kv-streak-days > span{width:22px;height:22px;border-radius:var(--radius-sm);background:var(--surface-hover);display:flex;align-items:center;justify-content:center;font:500 10px/1 var(--font-mono);color:var(--ink-muted)}
+.kv-streak-days > span.on{background:var(--success-soft);color:var(--success)}
+.kv-streak-days > span.today{outline:2px solid var(--accent);outline-offset:1px}
+
+/* Milestone toast: the normal toast with a milestone icon */
+.kv-toast .kv-milestone-icon{width:28px;height:31px;clip-path:path("M2 0H26Q28 0 28 2V13C28 22 22.4 27.4 14 31C5.6 27.4 0 22 0 13V2Q0 0 2 0Z")}
+.kv-toast .kv-milestone-icon svg{width:14px;height:14px}
+
+/* ---------- Skeleton loading ---------- */
+/* Shapes copy the real layout so nothing jumps when data lands. Show after 300ms; never longer than the request. */
+.kv-skel--title{height:20px;width:40%}
+.kv-skel--line{height:12px}
+.kv-skel--sm{height:10px}
+.kv-skel--tile{width:32px;height:32px;border-radius:var(--radius-lg);flex:none}
+.kv-skel--btn{width:110px;height:40px;border-radius:var(--radius-lg)}
+.kv-skel--ring{width:112px;height:112px;border-radius:50%}
+.kv-skel--on-brand{background:linear-gradient(90deg,var(--brand-rule),var(--brand-texture),var(--brand-rule));background-size:200% 100%}
+.kv-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* Celebration: a calm pop-in card for milestones. Scale rows rise once behind the badge (no confetti: banking and legal
+   palettes rule out playful effects). Reduced motion: card appears without movement. */
+.kv-celebrate{position:relative;overflow:hidden;width:380px;max-width:calc(100% - 32px);background:var(--brand-surface);color:var(--on-brand);border-radius:var(--radius-xl);box-shadow:var(--shadow-lg);padding:var(--space-8) var(--space-6) var(--space-6);display:flex;flex-direction:column;align-items:center;text-align:center;gap:var(--space-3);animation:kv-pop .32s cubic-bezier(.2,.8,.2,1) both}
+.kv-celebrate::after{content:"";position:absolute;inset:0;background:url(./assets/brand/scales-texture.svg) no-repeat center -40px;opacity:.55;animation:kv-rise .9s ease-out both;pointer-events:none}
+.kv-celebrate > *{position:relative;z-index:1}
+.kv-celebrate .kv-milestone-icon{width:56px;height:62px;background:var(--on-brand);color:var(--brand-surface);clip-path:path("M4 0H52Q56 0 56 4V27C56 44 45 55 28 62C11 55 0 44 0 27V4Q0 0 4 0Z")}
+.kv-celebrate .kv-milestone-icon svg{width:26px;height:26px}
+.kv-celebrate .kv-eyebrow-gold{font:600 12px/16px var(--font-sans);letter-spacing:.08em;text-transform:uppercase;color:var(--accent-gold)}
+.kv-celebrate h2{margin:0;font:700 20px/28px var(--font-sans)}
+.kv-celebrate p{margin:0;color:var(--on-brand-muted);font-size:14px;line-height:22px}
+.kv-celebrate .kv-progress{width:100%;background:var(--brand-rule)}
+.kv-celebrate .kv-progress > span{background:#8FB2E8}
+@keyframes kv-pop{from{opacity:0;transform:translateY(8px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes kv-rise{from{opacity:0;transform:translateY(24px)}to{opacity:.55;transform:none}}
+@media (prefers-reduced-motion:reduce){.kv-celebrate,.kv-celebrate::after{animation:none}}
+
+
+/* App glue (not in the bundle): where the floating pieces sit, and the arrow following the target. */
+.kv-coach[data-arrow="top"]::before,.kv-coach[data-arrow="bottom"]::before{left:var(--ax,44px);right:auto}
+.kv-drawer-wrap{position:fixed;top:0;right:0;bottom:0;z-index:var(--z-menu);display:flex;animation:kv-pop .18s ease-out both}
+.kv-drawer-head .icon-btn{flex:none}
+.kv-article{display:flex;flex-direction:column;gap:var(--space-3);font-size:14px;line-height:22px;color:var(--ink-2)}
+.kv-article h3{margin:0;font:700 16px/24px var(--font-sans);color:var(--ink)}
+.kv-article p,.kv-article ul{margin:0}
+.kv-article ul{padding-left:18px;display:flex;flex-direction:column;gap:6px}
+.kv-article kbd{font:500 12px/18px var(--font-mono);padding:0 6px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface-subtle)}
+.kv-screentip-wrap{position:fixed;right:24px;bottom:24px;z-index:var(--z-toast)}
+.kv-celebrate-wrap{position:fixed;inset:0;z-index:var(--z-dialog);background:var(--scrim);display:flex;align-items:center;justify-content:center}
+.kv-celebrate .btn{margin-top:var(--space-2)}
+.kv-health{display:flex;gap:var(--space-6);align-items:center}
+.kv-health-copy{display:flex;flex-direction:column;gap:var(--space-2);min-width:0}
+.kv-progress-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--space-4);margin-bottom:var(--space-5)}
+.kv-checklist .kv-task-text a{font-size:13px}
+.kv-checklist-compact .kv-checklist-head button{margin-left:var(--space-2)}
+.toast-milestone .kv-milestone-icon{width:28px;height:31px;flex:none;clip-path:path("M2 0H26Q28 0 28 2V13C28 22 22.4 27.4 14 31C5.6 27.4 0 22 0 13V2Q0 0 2 0Z")}
+.toast-milestone .kv-milestone-icon svg{width:14px;height:14px;margin:0}
+@media (max-width:820px){
+  .kv-drawer-wrap{left:0}
+  .kv-drawer{width:100%;border-left:0}
+  .kv-screentip-wrap{right:16px;left:16px;bottom:calc(72px + env(safe-area-inset-bottom,0px))}
+  .kv-screentip{width:auto;max-width:none}
+  .kv-progress-grid{grid-template-columns:1fr}
+  .kv-health{flex-direction:column;align-items:flex-start}
+}
+button.kv-topic{background:none;border:0;cursor:pointer;text-align:left;font:inherit;width:calc(100% + var(--space-6))}
+@media (max-width:820px){.kv-guidebtn{display:none}}
+.card-title{margin:0 0 var(--space-3)}

@@ -1,27 +1,44 @@
-/** Vault set-up checklist (gamification), worked out from real data only. */
-export interface SetupFacts {
-  hrAccounts: number;
-  employees: number;
-  documents: number;
-  chainOk: boolean;
-  checkpoints: number;
-  tourDone: boolean;
+/**
+ * What changed since the user last looked at their progress (Invaq's celebrate.ts pattern, calmer).
+ * The server decides what is done; this only decides which toast or card to show, once.
+ */
+import type { Milestone, Progress, ProgressTask } from "./api";
+
+export type Card = { kind: "milestone"; milestone: Milestone } | { kind: "complete" };
+
+export interface ProgressNews {
+  steps: ProgressTask[];
+  milestones: Milestone[];
+  /** At most one card: the checklist just completed, or the user's first milestone. */
+  card: Card | null;
+  seen: string[];
 }
 
-export interface SetupStep {
-  id: string;
-  label: string;
-  href: string;
-  done: boolean;
+const doneIds = (p: Progress) => [
+  ...p.tasks.filter((t) => t.done).map((t) => `task:${t.id}`),
+  ...p.milestones.filter((m) => m.done).map((m) => `ms:${m.id}`),
+];
+
+export function progressNews(seen: string[] | null, p: Progress): ProgressNews {
+  const now = doneIds(p);
+  // First load on this device: whatever is already done was done before; nothing to celebrate.
+  if (seen === null) return { steps: [], milestones: [], card: null, seen: now };
+  const old = new Set(seen);
+  const steps = p.tasks.filter((t) => t.done && !old.has(`task:${t.id}`));
+  const milestones = p.milestones.filter((m) => m.done && !old.has(`ms:${m.id}`));
+  const hadMilestone = seen.some((id) => id.startsWith("ms:"));
+  const card: Card | null =
+    steps.length > 0 && p.done === p.total
+      ? { kind: "complete" }
+      : milestones.length > 0 && !hadMilestone
+        ? { kind: "milestone", milestone: milestones[0] }
+        : null;
+  return { steps, milestones, card, seen: [...new Set([...seen, ...now])] };
 }
 
-export function setupSteps(f: SetupFacts): SetupStep[] {
-  return [
-    { id: "hr", label: "Add an HR account", href: "#/people", done: f.hrAccounts > 0 },
-    { id: "employees", label: "Add employees", href: "#/people", done: f.employees > 0 },
-    { id: "upload", label: "Upload the first document", href: "#/upload", done: f.documents > 0 },
-    { id: "chain", label: "Verify the audit chain", href: "#/audit", done: f.chainOk },
-    { id: "seal", label: "Seal a signed checkpoint", href: "#/audit", done: f.checkpoints > 0 },
-    { id: "guide", label: "Take the guided tour", href: "#/documents", done: f.tourDone },
-  ];
-}
+/** The task to do next: the first one not done. */
+export const nextTask = (p: Progress): ProgressTask | undefined => p.tasks.find((t) => !t.done);
+
+/** The failing check worth the most points, for the vault-health sentence. */
+export const nextCheck = (p: Progress) =>
+  p.health?.checks.filter((c) => !c.ok).sort((a, b) => b.points - a.points)[0];

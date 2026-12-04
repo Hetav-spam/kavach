@@ -33,7 +33,7 @@ export function Audit() {
   const runVerify = async () => {
     setVerifying(true);
     try {
-      setVerify(await api.auditVerify());
+      setVerify(await api.auditVerify(true));
     } catch {
       /* toast */
     } finally {

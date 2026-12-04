@@ -21,3 +21,4 @@ One line per exchange: date (IST) · owner input → response.
 - 2026-12-05 04:48 · "Merge all proper PRs, fix the conflicted one; before-vs-after deck slide; is Gemini real; is post-quantum in?" → merging, then slide, Gemini check; branding/colour refinement goes to the design thread.
 - 2026-12-05 05:00 · "Gamification, skeleton loading, a guide like Invaq; Armour branded is final" → brand card + split sign-in, skeletons, spotlight tour + tips, set-up checklist (PR 12).
 - 2026-12-05 05:02 · "Public website separate from the dashboard like Invaq; Ollama free plan only" → Ollama free plan gives this key no API calls (402 on gemma4:31b, gpt-oss:20b); asked owner to choose Gemini free tier; website waits on design.
+- 2026-12-05 05:27 · Design handoff R3 (guide, progress, website) → guide built behind `guide` flag with server-computed progress; website next.
