@@ -1,0 +1,9 @@
+{
+  "$schema": "https://turborepo.com/schema.json",
+  "tasks": {
+    "lint": {},
+    "typecheck": {},
+    "test": { "outputs": [] },
+    "build": { "dependsOn": ["^build"], "outputs": ["dist/**"] }
+  }
+}

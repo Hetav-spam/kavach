@@ -1,0 +1,166 @@
+import { useCallback, useEffect, useState } from "react";
+import { ChevronLeft, ChevronRight, Link2, Lock, RefreshCw, ShieldAlert, ShieldCheck, Stamp, XCircle } from "lucide-react";
+import { AUDIT_ACTIONS, api, type AuditPage, type AuditVerify } from "../api";
+import { PageHeader } from "../components/Layout";
+import { ActionBadge } from "../components/Badges";
+import { useToast } from "../components/Toast";
+import { formatDate, shortHash } from "../format";
+
+const LIMIT = 50;
+
+export function Audit() {
+  const toast = useToast();
+  const [page, setPage] = useState<AuditPage | null>(null);
+  const [offset, setOffset] = useState(0);
+  const [action, setAction] = useState("");
+  const [verify, setVerify] = useState<AuditVerify | null>(null);
+  const [verifying, setVerifying] = useState(false);
+  const [sealing, setSealing] = useState(false);
+
+  const load = useCallback(async () => {
+    try {
+      setPage(await api.audit(LIMIT, offset, action));
+    } catch {
+      setPage((p) => p ?? { total: 0, entries: [] });
+    }
+  }, [offset, action]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const runVerify = async () => {
+    setVerifying(true);
+    try {
+      setVerify(await api.auditVerify());
+    } catch {
+      /* toast */
+    } finally {
+      setVerifying(false);
+    }
+  };
+
+  const seal = async () => {
+    setSealing(true);
+    try {
+      await api.auditSeal();
+      toast.success("Checkpoint sealed with ML-DSA-65");
+      await Promise.all([runVerify(), load()]);
+    } catch {
+      /* toast */
+    } finally {
+      setSealing(false);
+    }
+  };
+
+  const total = page?.total ?? 0;
+  const from = total === 0 ? 0 : offset + 1;
+  const to = Math.min(offset + LIMIT, total);
+
+  return (
+    <>
+      <PageHeader title="Audit log" subtitle="Every login, upload, view, download, search and denial — hash-chained and signed." />
+
+      <div className="card integrity">
+        <div className="integrity-main">
+          <div>
+            <div className="label">Chain integrity</div>
+            {!verify ? (
+              <p className="muted">Recompute every SHA3-256 link and check the post-quantum signed checkpoints.</p>
+            ) : verify.ok ? (
+              <div className="verdict verdict-ok">
+                <ShieldCheck size={22} /> Chain intact: {verify.checked} entries, {verify.hash_alg}
+              </div>
+            ) : (
+              <div className="verdict verdict-bad">
+                <ShieldAlert size={22} /> Broken at #{verify.broken_at} ({verify.checked} entries checked)
+              </div>
+            )}
+          </div>
+          <div className="row-actions">
+            <button className="btn btn-primary" onClick={runVerify} disabled={verifying}>
+              <Link2 size={16} /> {verifying ? "Verifying…" : "Verify chain"}
+            </button>
+            <button className="btn" onClick={seal} disabled={sealing}>
+              <Stamp size={16} /> {sealing ? "Sealing…" : "Seal now"}
+            </button>
+          </div>
+        </div>
+
+        {verify && (
+          <div className="checkpoints">
+            <div className="label">Signed checkpoints</div>
+            {verify.checkpoints.length === 0 ? (
+              <p className="muted small">No checkpoints yet. Use “Seal now” to sign the current chain head.</p>
+            ) : (
+              <ul>
+                {verify.checkpoints.map((c) => (
+                  <li key={c.id}>
+                    {c.valid ? <ShieldCheck size={16} className="ok-text" /> : <XCircle size={16} className="bad-text" />}
+                    <span>Checkpoint #{c.id} · up to entry #{c.upto_id}</span>
+                    <span className="muted small">{formatDate(c.ts, true)}</span>
+                    <span className={`badge ${c.valid ? "act-ok" : "act-bad"}`}>{c.signature_alg} {c.valid ? "valid" : "invalid"}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+        <p className="note"><Lock size={13} /> Read-only: the database rejects UPDATE and DELETE on this log.</p>
+      </div>
+
+      <div className="card">
+        <div className="toolbar">
+          <select className="input input-auto" value={action} onChange={(e) => { setOffset(0); setAction(e.target.value); }}>
+            <option value="">All actions</option>
+            {AUDIT_ACTIONS.map((a) => <option key={a} value={a}>{a}</option>)}
+          </select>
+          <span className="muted small grow">{from}–{to} of {total}</span>
+          <button className="btn btn-ghost" onClick={load} title="Refresh"><RefreshCw size={16} /></button>
+          <button className="btn btn-sm" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - LIMIT))}>
+            <ChevronLeft size={15} /> Newer
+          </button>
+          <button className="btn btn-sm" disabled={offset + LIMIT >= total} onClick={() => setOffset(offset + LIMIT)}>
+            Older <ChevronRight size={15} />
+          </button>
+        </div>
+        {page === null ? (
+          <div className="empty"><span className="spinner" /> Loading…</div>
+        ) : page.entries.length === 0 ? (
+          <div className="empty"><p>No audit entries{action && ` for "${action}"`}.</p></div>
+        ) : (
+          <div className="table-wrap">
+            <table className="table table-compact">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Time</th>
+                  <th>User</th>
+                  <th>Role</th>
+                  <th>Action</th>
+                  <th>Document</th>
+                  <th>Detail</th>
+                  <th>Hash</th>
+                </tr>
+              </thead>
+              <tbody>
+                {page.entries.map((e) => (
+                  <tr key={e.id}>
+                    <td className="mono muted">{e.id}</td>
+                    <td className="nowrap">{formatDate(e.ts, true)}</td>
+                    <td>{e.username ?? "–"}</td>
+                    <td>{e.role ?? "–"}</td>
+                    <td><ActionBadge action={e.action} /></td>
+                    <td className="truncate" title={e.doc_name ?? ""}>{e.doc_name ?? (e.doc_id ? `#${e.doc_id}` : "–")}</td>
+                    <td className="truncate detail" title={e.detail ?? ""}>{e.detail || "–"}</td>
+                    <td className="mono small" title={`hash ${e.hash}\nprev ${e.prev_hash}`}>{shortHash(e.hash)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </>
+  );
+}

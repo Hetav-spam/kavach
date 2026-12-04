@@ -1,0 +1,8 @@
+{
+  "_note": "Roles live here and in the roles table, not in code. A new role (e.g. manager) is one more entry. search_scope: own | dept | all.",
+  "roles": [
+    {"name": "employee", "search_scope": "own",  "permissions": ["doc.read"]},
+    {"name": "hr",       "search_scope": "dept", "permissions": ["doc.read", "doc.upload", "doc.retype"]},
+    {"name": "admin",    "search_scope": "all",  "permissions": ["doc.read", "doc.upload", "doc.retype", "audit.read", "doc.delete", "admin.manage"]}
+  ]
+}

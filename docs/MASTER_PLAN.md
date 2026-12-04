@@ -1,0 +1,49 @@
+# Master plan
+
+Living plan. **Update after every change**: task added, started, finished, decision made.
+Brief: [MASTER_PROMPT.md](MASTER_PROMPT.md) · Log: [chat-log.md](chat-log.md) · Checklist: [FINALE_CHECKLIST.md](FINALE_CHECKLIST.md)
+
+_Last updated: 5 Dec 2026, 01:40 IST_
+
+## Timeline
+| When | What |
+|---|---|
+| 4 Dec night | Build, test, docs, push (this plan) |
+| 5 Dec morning | Owner: Ollama key, Docker build on laptop, backup video, deck ticks |
+| 5 Dec finale | Present (flags off) → change request → switch on / build in 3 h → present again |
+
+## Status board
+| # | Task | Owner | Status |
+|---|---|---|---|
+| 0.1 | Read deck, playbook, Invaq repo (system design, docs, CI) | Lead | ✅ |
+| 0.2 | Questions to owner (account, hosting, AI, keys) | Lead | ✅ answered |
+| 0.3 | Private repo `Hetav-spam/kavach` via Composio | Lead | ✅ |
+| 1.1 | Monorepo: pnpm + Turborepo, apps/api (Python) + apps/web (React) | Lead | ✅ |
+| 1.2 | Crypto: AES-256-GCM per file, hybrid ML-KEM-768 + X25519 wrap, HKDF-SHA3 key derivation | Lead | ✅ |
+| 1.3 | OCR in memory (Tesseract stdin/stdout, PyMuPDF render) | Lead | ✅ |
+| 1.4 | Type detection: rules table → Ollama (Cloud) → Other; HR correction | Lead | ✅ |
+| 1.5 | FTS5 + bm25 search, scope filter in SQL, safe highlighted snippets | Lead | ✅ |
+| 1.6 | RBAC: roles table, one gate, role re-read per request | Lead | ✅ |
+| 1.7 | Audit: append-only triggers, SHA3-256 chain, ML-DSA-65 checkpoints, verify | Lead | ✅ |
+| 1.8 | Web: Login, Documents, Upload, Search, Audit (+ flagged admin pages) | Web agent | ✅ |
+| 1.9 | Samples: 10 fictional docs, 4 scans; 6 demo users | Lead | ✅ |
+| 2.1 | Finale features behind flags: watermark, retention, two-person delete, roles UI, types UI | Lead | ✅ off by default |
+| 2.2 | Tests: deck evidence sheet as code (23) + web unit tests (11) | Lead | ✅ |
+| 2.3 | Browser QA of the full demo script (22 checks) | QA agent | ✅ |
+| 3.1 | Docker: one image, keygen one-shot, read-only container, compose | Lead | ✅ built + smoke-tested in CI |
+| 3.2 | CI: GitHub Actions (api tests, web checks, docker build) | Lead | ✅ green on PR #1 |
+| 3.3 | Docs: README, ARCHITECTURE, SECURITY_NOTE, API, runbooks, final-round changes | Lead | ✅ |
+| 3.4 | graphify knowledge graph | Lead | ✅ GRAPH_REPORT.md committed |
+| 4.1 | Owner manual steps (see checklist) | Owner | ⏳ |
+
+## Decisions
+- **Backend in Python (FastAPI)**, not TypeScript like Invaq: the deck promises Tesseract + PyMuPDF; Python has the best
+  bindings. Monorepo shape, docs and CI style follow Invaq.
+- **Post-quantum, stated precisely**: ML-KEM-768 + X25519 hybrid for key wrapping, ML-DSA-65 for audit checkpoints,
+  SHA3-256 hashing; AES-256-GCM stays for file contents. Not in the submitted deck: mention when asked.
+- **AI via Ollama Cloud** (owner's Mac can't run models); same Ollama `/api/chat` API, so a local Ollama also works.
+  Rules classify all samples, so AI is never on the critical path.
+- **No hosting**: Hostinger shared hosting can't run Docker/Python; Render free tier loses files. Laptop demo.
+- **No Cloudflare / paid services.** Base images from `mirror.gcr.io` to avoid Docker Hub pull limits on venue Wi-Fi.
+- Finale features are **off by default** and not claimed in the deck.
+- Sample company "Orion BPO Services (fictional)"; all people invented.

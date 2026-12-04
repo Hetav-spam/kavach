@@ -1,0 +1,34 @@
+# Demo runbook (finale, 5 Dec 2026)
+
+## Before you leave
+- [ ] `git pull`, `docker compose up --build` once at home (images cached), log in, check 10 documents.
+- [ ] `.env` has `OLLAMA_API_KEY` (or accept rules-only detection). Keep a copy of `secrets/master_key` on the pen drive.
+- [ ] Record the backup demo video (deck promises one). Copy repo zip + video to Google Drive and a pen drive.
+- [ ] On an IMS machine without Docker: `apps/api` dev setup in README (needs Python 3.12 + Tesseract) is the fallback.
+
+## Clean start right before presenting
+```bash
+docker compose down -v && docker compose up -d   # fresh vault, fresh audit log, same master key
+```
+
+## The four proofs (deck slide 4)
+1. **Unreadable on disk**: admin → Documents → `offer_EMP0142.scan.pdf` → "Show vault bytes": random hex, entropy ≈ 8.
+   Terminal alternative: `docker compose exec kavach python -c "import glob;print(open(sorted(glob.glob('/data/vault/*.bin'))[0],'rb').read(96).hex(' '))"`.
+2. **Search inside a scan**: Search `relocation bonus` → offer letter scan with the phrase highlighted → open it.
+3. **Wrong role refused**: log in as `hr.ops` → search `masked` → 0 results (the Finance ID card exists, admin finds it).
+   Show the 403 with the terminal call below (the UI never even lists the file for hr.ops).
+4. **Every action on record**: admin → Audit log → the search, view and `denied` rows → "Verify chain" (SHA3-256 intact)
+   → "Seal now" (ML-DSA-65 checkpoint). Then show the database refusing an edit:
+   `docker compose exec kavach python -c "import sqlite3;sqlite3.connect('/data/kavach.db').execute('UPDATE audit_log SET username=\"x\"')"`
+   → `audit log is append-only: UPDATE blocked`.
+
+403 from the terminal:
+```bash
+T=$(curl -s localhost:8080/api/auth/login -H 'content-type: application/json' -d '{"username":"hr.ops","password":"kavach123"}' | python3 -c 'import sys,json;print(json.load(sys.stdin)["token"])')
+curl -i localhost:8080/api/documents/<finance-doc-id>/view -H "Authorization: Bearer $T"   # → 403
+```
+
+## If something breaks
+- Port busy → set `KAVACH_PORT=8090` in `.env`.
+- Ollama errors in logs → harmless; rules still classify. 
+- "Master key not found" → the keygen service didn't run: `docker compose up keygen` then `up -d`.

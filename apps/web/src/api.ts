@@ -1,0 +1,284 @@
+// Typed client for the Kavach HTTP API (see docs/API.md).
+
+export type SearchScope = "own" | "dept" | "all";
+
+export interface User {
+  username: string;
+  name: string;
+  role: string;
+  department: string | null;
+  employee_id: string | null;
+  permissions: string[];
+  search_scope: SearchScope;
+}
+
+export interface Features {
+  watermark: boolean;
+  retention: boolean;
+  two_person_delete: boolean;
+  roles_ui: boolean;
+  types_ui: boolean;
+}
+
+export interface AppConfig {
+  features: Features;
+  doc_types: string[];
+  departments: string[];
+  key_wrap: string;
+  version: string;
+}
+
+export type TypeSource = "rules" | "ollama" | "manual" | "fallback";
+
+export interface KDocument {
+  id: string;
+  filename: string;
+  mime: string;
+  size: number;
+  doc_type: string;
+  type_source: TypeSource;
+  department: string | null;
+  owner_employee_id: string | null;
+  owner_name: string | null;
+  is_scan: boolean;
+  ocr_chars: number;
+  uploaded_by: string;
+  created_at: string;
+  expires_at: string | null;
+  delete_pending: boolean;
+}
+
+export interface Classification {
+  doc_type: string;
+  source: TypeSource | string;
+  confidence: number;
+  matched?: string[];
+}
+
+export type UploadResult = KDocument & { classification: Classification };
+
+export interface VaultProof {
+  path: string;
+  size: number;
+  head_hex: string;
+  entropy_bits_per_byte: number;
+  key_wrap: string;
+}
+
+export interface SearchHit {
+  document: KDocument;
+  score: number;
+  snippet_html: string;
+}
+
+export interface SearchResponse {
+  query: string;
+  scope: SearchScope;
+  total: number;
+  results: SearchHit[];
+}
+
+export interface Employee {
+  employee_id: string;
+  name: string;
+  department: string;
+}
+
+export interface AuditEntry {
+  id: number;
+  ts: string;
+  username: string | null;
+  role: string | null;
+  action: string;
+  doc_id: string | null;
+  doc_name: string | null;
+  detail: string | null;
+  prev_hash: string;
+  hash: string;
+}
+
+export interface AuditPage {
+  total: number;
+  entries: AuditEntry[];
+}
+
+export interface Checkpoint {
+  id: number;
+  upto_id: number;
+  ts: string;
+  signature_alg: string;
+  valid: boolean;
+}
+
+export interface AuditVerify {
+  ok: boolean;
+  checked: number;
+  broken_at: number | null;
+  hash_alg: string;
+  checkpoints: Checkpoint[];
+}
+
+/** Assumed shape; the contract only says "pending requests with requester/reason". */
+export interface DeletionRequest {
+  id: number;
+  doc_id: string;
+  doc_name?: string | null;
+  requested_by: string;
+  reason: string;
+  created_at?: string;
+  status?: string;
+}
+
+export interface Role {
+  name: string;
+  search_scope: SearchScope;
+  permissions: string[];
+}
+
+export interface DocTypeDef {
+  name: string;
+  keywords: string[];
+}
+
+export const AUDIT_ACTIONS = [
+  "login", "login_failed", "upload", "view", "download", "search", "retype", "denied",
+  "delete_request", "delete_approve", "delete_reject", "purge", "seal", "role_create", "type_create",
+] as const;
+
+// ---------------------------------------------------------------- token + events
+
+const TOKEN_KEY = "kavach.token";
+
+export const tokenStore = {
+  get: (): string | null => sessionStorage.getItem(TOKEN_KEY),
+  set: (t: string) => sessionStorage.setItem(TOKEN_KEY, t),
+  clear: () => sessionStorage.removeItem(TOKEN_KEY),
+};
+
+export class ApiError extends Error {
+  status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+
+type Listener = (err: ApiError) => void;
+const listeners = new Set<Listener>();
+/** Subscribe to every API error (used by the app shell for 401 → login, 403 → toast). */
+export function onApiError(fn: Listener): () => void {
+  listeners.add(fn);
+  return () => listeners.delete(fn);
+}
+
+/** Pull a readable message out of a FastAPI-style error body. */
+export function errorMessage(body: unknown, fallback: string): string {
+  if (body && typeof body === "object" && "detail" in body) {
+    const d = (body as { detail: unknown }).detail;
+    if (typeof d === "string") return d;
+    if (Array.isArray(d) && d.length) {
+      const first = d[0] as { msg?: string; loc?: unknown[] };
+      if (first?.msg) return first.loc ? `${first.loc.slice(1).join(".")}: ${first.msg}` : first.msg;
+    }
+  }
+  return fallback;
+}
+
+/** Build a query string, dropping empty values. */
+export function qs(params: Record<string, string | number | null | undefined>): string {
+  const sp = new URLSearchParams();
+  for (const [k, v] of Object.entries(params)) {
+    if (v === null || v === undefined || v === "") continue;
+    sp.set(k, String(v));
+  }
+  const s = sp.toString();
+  return s ? `?${s}` : "";
+}
+
+async function raw(path: string, init: RequestInit = {}, opts: { silent?: boolean } = {}): Promise<Response> {
+  const headers = new Headers(init.headers);
+  const token = tokenStore.get();
+  if (token) headers.set("Authorization", `Bearer ${token}`);
+  if (init.body && typeof init.body === "string") headers.set("Content-Type", "application/json");
+  let res: Response;
+  try {
+    res = await fetch(`/api${path}`, { ...init, headers });
+  } catch {
+    const err = new ApiError(0, "Cannot reach the Kavach API. Is the server running?");
+    if (!opts.silent) listeners.forEach((l) => l(err));
+    throw err;
+  }
+  if (!res.ok) {
+    let body: unknown = null;
+    try {
+      body = await res.json();
+    } catch {
+      /* not JSON */
+    }
+    const err = new ApiError(res.status, errorMessage(body, `${res.status} ${res.statusText || "error"}`));
+    // 401 always reaches the shell (→ login), except for the login call itself.
+    if (!opts.silent || (res.status === 401 && path !== "/auth/login")) listeners.forEach((l) => l(err));
+    throw err;
+  }
+  return res;
+}
+
+async function json<T>(path: string, init: RequestInit = {}, opts: { silent?: boolean } = {}): Promise<T> {
+  const res = await raw(path, init, opts);
+  if (res.status === 204) return undefined as T;
+  return (await res.json()) as T;
+}
+
+const post = (body?: unknown): RequestInit => ({
+  method: "POST",
+  body: body === undefined ? undefined : JSON.stringify(body),
+});
+
+/** Accept either a bare array or an object wrapping one (e.g. {requests: [...]}) for loosely specified routes. */
+export function asList<T>(data: unknown): T[] {
+  if (Array.isArray(data)) return data as T[];
+  if (data && typeof data === "object") {
+    for (const v of Object.values(data)) if (Array.isArray(v)) return v as T[];
+  }
+  return [];
+}
+
+// ---------------------------------------------------------------- endpoints
+
+export const api = {
+  health: () => json<unknown>("/health", {}, { silent: true }),
+  config: () => json<AppConfig>("/config"),
+
+  login: (username: string, password: string) =>
+    json<{ token: string; user: User }>("/auth/login", post({ username, password }), { silent: true }),
+  me: () => json<User>("/me", {}, { silent: true }),
+
+  documents: () => json<KDocument[]>("/documents"),
+  upload: (form: FormData) => json<UploadResult>("/documents", { method: "POST", body: form }),
+  retype: (id: string, doc_type: string) =>
+    json<KDocument>(`/documents/${id}`, { method: "PATCH", body: JSON.stringify({ doc_type }) }),
+  fileBlob: async (id: string, kind: "view" | "download"): Promise<Blob> =>
+    (await raw(`/documents/${id}/${kind}`)).blob(),
+  vaultProof: (id: string) => json<VaultProof>(`/documents/${id}/vault-proof`),
+
+  search: (q: string) => json<SearchResponse>(`/search${qs({ q })}`),
+  employees: () => json<Employee[]>("/employees"),
+
+  audit: (limit: number, offset: number, action: string) =>
+    json<AuditPage>(`/audit${qs({ limit, offset, action })}`),
+  auditVerify: () => json<AuditVerify>("/audit/verify"),
+  auditSeal: () => json<unknown>("/audit/seal", post()),
+
+  deleteRequest: (id: string, reason: string) => json<unknown>(`/documents/${id}/delete-request`, post({ reason })),
+  deletions: async () => asList<DeletionRequest>(await json<unknown>("/deletions")),
+  // silent: the page shows the API's message inline (e.g. "cannot approve your own request")
+  approveDeletion: (id: number) => json<unknown>(`/deletions/${id}/approve`, post(), { silent: true }),
+  rejectDeletion: (id: number) => json<unknown>(`/deletions/${id}/reject`, post(), { silent: true }),
+
+  purge: () => json<{ purged: number }>("/retention/purge", post()),
+
+  roles: async () => asList<Role>(await json<unknown>("/roles")),
+  createRole: (r: Role) => json<Role>("/roles", post(r)),
+  docTypes: async () => asList<DocTypeDef>(await json<unknown>("/doc-types")),
+  createDocType: (t: DocTypeDef) => json<DocTypeDef>("/doc-types", post(t)),
+};
