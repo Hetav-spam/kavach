@@ -3,7 +3,11 @@
 **Read [docs/MASTER_PROMPT.md](docs/MASTER_PROMPT.md) and [docs/MASTER_PLAN.md](docs/MASTER_PLAN.md) first.**
 Update MASTER_PLAN.md whenever a task is added, started, finished or a decision is made. Log every owner exchange
 (one line) in [docs/chat-log.md](docs/chat-log.md). Keep [docs/FINALE_CHECKLIST.md](docs/FINALE_CHECKLIST.md) current:
-tick items only when done and verified.
+tick items only when done and verified. **Keep [docs/LAUNCH_CHECKLIST.md](docs/LAUNCH_CHECKLIST.md) current** (owner rule, as Invaq):
+every PR that creates something to do before production adds it there.
+
+- **Production, not prototype** (owner, 4 Dec): no placeholders or demo-only paths outside `KAVACH_SEED_DEMO=1`.
+  One install per company. Ponytail is enabled in `.claude/settings.json`.
 
 - Smallest complete change, reuse first, no speculative code; never weaken encryption, the role gate or the audit log.
   Feature work must not touch `crypto.py` or `audit.py` unless that is the feature.

@@ -37,6 +37,11 @@ _Last updated: 5 Dec 2026, 01:40 IST_
 | 4.1 | Owner manual steps (see checklist) | Owner | 🔄 laptop set up + key backed up (5 Dec 02:30) |
 | 5.1 | AI provider switch: Gemini for the product, Ollama kept for the finale | Lead | ✅ PR |
 | 2.4 | Finale extras behind flags: live security proofs page, "who opened my file", Aadhaar/PAN masking (+3 tests) | Lead | ✅ PR |
+| 6.1 | Gap review vs Invaq (`docs/research/invaq-gap-review-2026-12.md`) | Lead | ✅ |
+| 6.2 | Production accounts: first-run setup, People admin, temporary passwords, lockout, session revocation; demo only with `KAVACH_SEED_DEMO=1` | Lead | ✅ PR |
+| 6.3 | CI safety nets from Invaq: CodeQL, pnpm audit + pip-audit, gitleaks, Dependabot, pinned actions; vulnerable libs upgraded | Lead | ✅ PR |
+| 6.4 | Pricing redo: one server per company, ≥ 50% profit after server cost | Lead | ⏳ next |
+| 6.5 | Provisioning runbook, email resets/invites, rate limits, legal pages, export/delete (LAUNCH_CHECKLIST.md) | Lead | ⏳ |
 | 5.2 | Product track like Invaq: Expo Android/iOS + Tauri desktop, Play internal testing, pricing ≥40% margin, BillDesk | Lead | ⏳ after the finale deck; questions sent to owner |
 
 ## Decisions
@@ -49,6 +54,10 @@ _Last updated: 5 Dec 2026, 01:40 IST_
 - **Finale: laptop demo.** Hostinger shared hosting can't run Docker/Python; Render free tier loses files.
 - **Product hosting (5 Dec, owner: ≤ ₹100/month, Cloudflare allowed)**: Oracle Cloud Always Free ARM VM running the same
   compose file + free Cloudflare Tunnel for HTTPS on kavach.vaquah.in → ₹0/month. Not set up yet.
+- **4 Dec (owner): one install per company** (not a shared multi-company app). Each customer gets their own server;
+  prices must leave **≥ 50% profit after that customer's server costs** (replaces the 40% target for this model).
+  Production installs start empty: first-run setup creates the company and first admin; demo data only with
+  `KAVACH_SEED_DEMO=1`. Gap review vs Invaq: `docs/research/invaq-gap-review-2026-12.md`.
 - **No paid services.** Base images from `mirror.gcr.io` to avoid Docker Hub pull limits on venue Wi-Fi.
 - Finale features are **off by default** and not claimed in the deck.
 - **5 Dec: AI provider is a setting** (`KAVACH_AI_PROVIDER`): Gemini for the hosted product, Ollama for the finale (playbook rule).

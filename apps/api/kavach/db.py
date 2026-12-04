@@ -1,6 +1,6 @@
 """SQLite storage: metadata, roles, FTS5 full-text index, append-only audit log.
 
-One connection guarded by a lock: the demo is single-node and SQLite serialises writes anyway.
+One connection guarded by a lock: one container per company, and SQLite serialises writes anyway.
 """
 from __future__ import annotations
 
@@ -34,6 +34,12 @@ CREATE TABLE IF NOT EXISTS users (
     role TEXT NOT NULL REFERENCES roles(name),
     department TEXT NOT NULL,
     employee_id TEXT REFERENCES employees(employee_id)
+);
+
+-- Company-level settings (company name, ...): key/value.
+CREATE TABLE IF NOT EXISTS app_settings (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS doc_types (
@@ -118,6 +124,23 @@ class Database:
         self.lock = threading.RLock()
         with self.lock:
             self.conn.executescript(SCHEMA)
+            self._migrate()
+
+    # Columns added after v1. ALTER TABLE ADD COLUMN is idempotent here because we check first.
+    _USER_COLUMNS = {
+        "active": "INTEGER NOT NULL DEFAULT 1",
+        "token_version": "INTEGER NOT NULL DEFAULT 0",       # bumped on password change / sign out everywhere
+        "must_change_password": "INTEGER NOT NULL DEFAULT 0",  # set when an admin creates or resets the account
+        "failed_logins": "INTEGER NOT NULL DEFAULT 0",
+        "locked_until": "TEXT",
+        "created_at": "TEXT",
+    }
+
+    def _migrate(self) -> None:
+        have = {r["name"] for r in self.conn.execute("PRAGMA table_info(users)")}
+        for name, ddl in self._USER_COLUMNS.items():
+            if name not in have:
+                self.conn.execute(f"ALTER TABLE users ADD COLUMN {name} {ddl}")
 
     @contextmanager
     def tx(self) -> Iterator[sqlite3.Connection]:

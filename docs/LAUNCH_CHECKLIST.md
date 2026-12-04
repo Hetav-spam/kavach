@@ -1,0 +1,47 @@
+# Launch checklist: everything before Kavach goes to a paying company
+
+Owner rule (from Invaq): every PR that creates something to do before production adds it here; tick an item only when
+it is done and verified. The finale (5 Dec) has its own list: [FINALE_CHECKLIST.md](FINALE_CHECKLIST.md).
+
+Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit after that company's server costs.
+
+## 1. Accounts and access
+- [x] No default accounts in production: a fresh install shows first-time setup (company + first admin)
+- [x] Admin People page: employees, accounts, roles, deactivate, reset password (temporary, must change)
+- [x] Password policy (≥ 10 chars, not the username), Argon2id, lockout after 5 failures for 15 min
+- [x] Sessions end on password change, reset, deactivation, role change and "sign out everywhere"
+- [ ] Email for password reset and invites (Resend, as Invaq) instead of admin-typed temporary passwords
+- [ ] Two-factor sign-in for admins (TOTP)
+- [ ] Per-IP rate limits on login, upload and search (Invaq ADR-0007 pattern)
+
+## 2. Data protection and compliance (DPDP Act 2023)
+- [ ] Privacy policy, terms, refund policy, cookie notice pages (Invaq `apps/site` pattern); lawyer review
+- [ ] Data processing agreement template for customer companies (Kavach is their processor)
+- [ ] Data map + retention policy (what, where, how long), as Invaq ADR-0013
+- [ ] Employee data export and deletion on request (crypto-shred exists; add an export ZIP)
+- [ ] Master key escrow procedure per customer (lost key = lost data): runbook + owner sign-off
+- [ ] Encrypted off-site backups of `/data` (vault + DB) per install; restore drill done once
+
+## 3. Per-company server
+- [ ] Pick the server per customer and price it (pricing redo at ≥ 50% profit after server cost)
+- [ ] Provisioning runbook: server, Docker, compose, master key, HTTPS (Cloudflare Tunnel), domain `<company>.kavach.vaquah.in`
+- [ ] `KAVACH_SEED_DEMO=0`, `KAVACH_FEATURES` chosen per plan, `KAVACH_CORS_ORIGINS` unset
+- [ ] Uptime check + alert per install; error reporting (Sentry, PII scrubbed)
+- [ ] Update procedure (pull image, migrate, roll back) tested on a staging install
+
+## 4. Billing
+- [ ] Plans and seat limits enforced by the API (Invaq `packages/billing` pattern)
+- [ ] BillDesk checkout + signed webhook (owner setting up the account); invoices with GST
+- [ ] Trial length and what happens when it ends
+
+## 5. CI/CD and security
+- [x] CI: API tests, web lint/typecheck/test/build, Docker build + first-run smoke test
+- [x] CodeQL (Python, TypeScript, Actions), weekly + every PR
+- [x] Dependency audit (`pnpm audit`, `pip-audit`) and gitleaks on every PR; Dependabot weekly
+- [x] Actions pinned to commit SHAs
+- [ ] Turn on Dependabot alerts + security updates: GitHub → Settings → Code security (owner, Hetav-spam account)
+- [ ] OWASP Top 10 review written (`docs/security/`), as Invaq's
+- [ ] ZAP baseline scan against a staging install
+
+## 6. Apps
+- [ ] Android + iOS (Expo) and desktop (Tauri) shells; Play internal testing (owner confirms before submitting)

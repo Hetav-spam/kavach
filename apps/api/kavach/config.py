@@ -67,7 +67,7 @@ def load_settings() -> Settings:
         ollama_timeout=float(os.environ.get("OLLAMA_TIMEOUT", "25")),
         jwt_ttl_minutes=int(os.environ.get("KAVACH_JWT_TTL_MINUTES", "480")),
         web_dist=web_dist,
-        seed_demo=os.environ.get("KAVACH_SEED_DEMO", "1") == "1",
+        seed_demo=os.environ.get("KAVACH_SEED_DEMO", "0") == "1",  # fictional data + demo logins; off in production
         max_upload_mb=int(os.environ.get("KAVACH_MAX_UPLOAD_MB", "20")),
         cors_origins=[o for o in os.environ.get("KAVACH_CORS_ORIGINS", "").split(",") if o],
     )

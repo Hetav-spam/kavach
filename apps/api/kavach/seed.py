@@ -1,4 +1,8 @@
-"""Seed roles and types from config/*.json (always, INSERT OR IGNORE) and fictional demo data (first start only)."""
+"""Seed roles and types from config/*.json (always, INSERT OR IGNORE).
+
+Demo mode only (KAVACH_SEED_DEMO=1): fictional company, people and documents on first start. Production installs
+start empty and the first admin is created through the setup screen (POST /api/setup).
+"""
 from __future__ import annotations
 
 import json
@@ -24,6 +28,17 @@ EMPLOYEES = [
     ("EMP0302", "Nisha Joshi", "HR"),
     ("EMP0001", "Asha Admin", "IT"),
     ("EMP0002", "Rohan Admin", "IT"),
+]
+
+DEMO_COMPANY = "Orion BPO Services Pvt Ltd (fictional)"
+
+# Shown on the sign-in screen in demo mode only.
+DEMO_LOGINS = [
+    {"username": "emp.riya", "label": "Employee", "hint": "Riya · Operations"},
+    {"username": "hr.ops", "label": "HR", "hint": "HR · Operations"},
+    {"username": "admin", "label": "Admin", "hint": "Full access + audit"},
+    {"username": "hr.fin", "label": "HR", "hint": "HR · Finance"},
+    {"username": "admin2", "label": "Admin", "hint": "Second admin (two-person delete)"},
 ]
 
 USERS = [
@@ -68,6 +83,7 @@ def seed_people(db: Database) -> bool:
         return False
     pw = hash_password(DEMO_PASSWORD)
     with db.tx() as c:
+        c.execute("INSERT OR IGNORE INTO app_settings VALUES ('company', ?)", (DEMO_COMPANY,))
         c.executemany("INSERT OR IGNORE INTO employees VALUES (?,?,?)", EMPLOYEES)
         for u in USERS:
             c.execute("INSERT INTO users (username, name, password_hash, role, department, employee_id)"

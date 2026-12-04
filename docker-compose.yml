@@ -22,6 +22,7 @@ services:
       - "${KAVACH_PORT:-8080}:8000"
     environment:
       KAVACH_FEATURES: ${KAVACH_FEATURES:-}
+      KAVACH_SEED_DEMO: ${KAVACH_SEED_DEMO:-0}
       KAVACH_AI_PROVIDER: ${KAVACH_AI_PROVIDER:-ollama}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.8-flash}

@@ -10,6 +10,7 @@ export interface User {
   employee_id: string | null;
   permissions: string[];
   search_scope: SearchScope;
+  must_change_password?: boolean;
 }
 
 export interface Features {
@@ -48,8 +49,18 @@ export interface AccessEntry {
   detail: string;
 }
 
+export interface DemoLogin {
+  username: string;
+  label: string;
+  hint: string;
+}
+
 export interface AppConfig {
   features: Features;
+  company: string;
+  setup_needed: boolean;
+  /** Present only when the server runs in demo mode (fictional data). */
+  demo: { password: string; logins: DemoLogin[] } | null;
   doc_types: string[];
   departments: string[];
   key_wrap: string;
@@ -146,7 +157,27 @@ export interface AuditVerify {
   checkpoints: Checkpoint[];
 }
 
-/** Assumed shape; the contract only says "pending requests with requester/reason". */
+export interface Account {
+  username: string;
+  name: string;
+  role: string;
+  department: string;
+  employee_id: string | null;
+  active: boolean;
+  must_change_password: boolean;
+  locked_until: string | null;
+  created_at: string | null;
+}
+
+export interface SetupBody {
+  company: string;
+  name: string;
+  username: string;
+  password: string;
+  employee_id: string;
+  department: string;
+}
+
 export interface DeletionRequest {
   id: number;
   doc_id: string;
@@ -171,7 +202,8 @@ export interface DocTypeDef {
 export const AUDIT_ACTIONS = [
   "login", "login_failed", "upload", "view", "download", "search", "retype", "denied",
   "delete_request", "delete_approve", "delete_reject", "purge", "seal", "role_create", "type_create",
-  "proofs_run", "tamper_detected",
+  "proofs_run", "tamper_detected", "setup", "user_create", "user_update", "password_reset", "password_change",
+  "sign_out_all", "employee_create", "employee_update",
 ] as const;
 
 // ---------------------------------------------------------------- token + events
@@ -281,6 +313,22 @@ export const api = {
   login: (username: string, password: string) =>
     json<{ token: string; user: User }>("/auth/login", post({ username, password }), { silent: true }),
   me: () => json<User>("/me", {}, { silent: true }),
+  setup: (body: SetupBody) => json<{ token: string; user: User }>("/setup", post(body), { silent: true }),
+  changePassword: (current_password: string, new_password: string) =>
+    json<{ token: string; user: User }>("/me/password", post({ current_password, new_password }), { silent: true }),
+  signOutEverywhere: () => json<void>("/me/sign-out-everywhere", post()),
+
+  users: () => json<Account[]>("/users"),
+  createUser: (u: Omit<Account, "active" | "must_change_password" | "locked_until" | "created_at"> & { temporary_password: string }) =>
+    json<Account>("/users", post(u), { silent: true }),
+  updateUser: (username: string, patch: Partial<Pick<Account, "name" | "role" | "department" | "employee_id" | "active">>) =>
+    json<Account>(`/users/${encodeURIComponent(username)}`, { method: "PATCH", body: JSON.stringify(patch) }, { silent: true }),
+  resetPassword: (username: string, temporary_password: string) =>
+    json<Account>(`/users/${encodeURIComponent(username)}/reset-password`, post({ temporary_password }), { silent: true }),
+  createEmployee: (e: Employee) => json<Employee>("/employees", post(e), { silent: true }),
+  updateEmployee: (id: string, patch: Partial<Pick<Employee, "name" | "department">>) =>
+    json<Employee>(`/employees/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(patch) }, { silent: true }),
+  roleNames: async () => (await json<{ name: string }[]>("/role-names")).map((r) => r.name),
 
   documents: () => json<KDocument[]>("/documents"),
   upload: (form: FormData) => json<UploadResult>("/documents", { method: "POST", body: form }),

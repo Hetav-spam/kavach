@@ -1,22 +1,15 @@
 import { useState, type FormEvent } from "react";
 import { KeyRound, Lock, LogIn, ShieldCheck, User as UserIcon, Users } from "lucide-react";
+import type { ReactNode } from "react";
 import { useAuth } from "../auth";
 import { ApiError } from "../api";
 import { Wordmark } from "../components/Logo";
 
-const DEMO_PASSWORD = "kavach123";
-const PRIMARY = [
-  { username: "emp.riya", label: "Employee", hint: "Riya · Operations", icon: <UserIcon size={18} /> },
-  { username: "hr.ops", label: "HR", hint: "HR · Operations", icon: <Users size={18} /> },
-  { username: "admin", label: "Admin", hint: "Full access + audit", icon: <ShieldCheck size={18} /> },
-];
-const MORE = [
-  { username: "hr.fin", hint: "HR · Finance" },
-  { username: "admin2", hint: "second admin (two-person delete)" },
-];
-
 export function Login() {
-  const { login } = useAuth();
+  const { login, config } = useAuth();
+  const demo = config?.demo ?? null;
+  const icon = (label: string): ReactNode =>
+    label === "Admin" ? <ShieldCheck size={18} /> : label === "HR" ? <Users size={18} /> : <UserIcon size={18} />;
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -53,6 +46,7 @@ export function Login() {
       </div>
       <div className="login-card card">
         <h1>Sign in</h1>
+        {config?.company && <p className="muted">{config.company}</p>}
         <form onSubmit={submit} className="stack">
           <label className="field">
             <span>Username</span>
@@ -71,33 +65,37 @@ export function Login() {
           <Lock size={13} /> Files are encrypted with AES-256-GCM; keys wrapped with ML-KEM-768 + X25519
         </p>
 
-        <div className="demo">
-          <div className="label">Demo login</div>
-          <div className="demo-grid">
-            {PRIMARY.map((d) => (
-              <button key={d.username} className="demo-btn" disabled={busy} onClick={() => doLogin(d.username, DEMO_PASSWORD)}>
-                {d.icon}
-                <strong>{d.label}</strong>
-                <span className="mono small">{d.username}</span>
-                <span className="muted small">{d.hint}</span>
-              </button>
-            ))}
-          </div>
-          <details className="more-demo">
-            <summary>More demo users</summary>
-            <ul>
-              {MORE.map((d) => (
-                <li key={d.username}>
-                  <button className="link-btn" disabled={busy} onClick={() => doLogin(d.username, DEMO_PASSWORD)}>
-                    {d.username}
-                  </button>
-                  <span className="muted small"> {d.hint}</span>
-                </li>
+        {demo && (
+          <div className="demo">
+            <div className="label">Demo login (fictional data)</div>
+            <div className="demo-grid">
+              {demo.logins.slice(0, 3).map((d) => (
+                <button key={d.username} className="demo-btn" disabled={busy} onClick={() => doLogin(d.username, demo.password)}>
+                  {icon(d.label)}
+                  <strong>{d.label}</strong>
+                  <span className="mono small">{d.username}</span>
+                  <span className="muted small">{d.hint}</span>
+                </button>
               ))}
-            </ul>
-            <p className="muted small">All demo passwords: <span className="mono">{DEMO_PASSWORD}</span></p>
-          </details>
-        </div>
+            </div>
+            {demo.logins.length > 3 && (
+              <details className="more-demo">
+                <summary>More demo users</summary>
+                <ul>
+                  {demo.logins.slice(3).map((d) => (
+                    <li key={d.username}>
+                      <button className="link-btn" disabled={busy} onClick={() => doLogin(d.username, demo.password)}>
+                        {d.username}
+                      </button>
+                      <span className="muted small"> {d.hint}</span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="muted small">All demo passwords: <span className="mono">{demo.password}</span></p>
+              </details>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );
