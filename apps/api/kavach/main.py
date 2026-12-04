@@ -28,6 +28,8 @@ from .ocr import tesseract_available
 from .seed import DEMO_LOGINS, DEMO_PASSWORD, seed_config, seed_people
 from .vault import VaultError, crypto_shred, doc_types, open_plaintext, store
 
+AUDIT_CHAIN_NAME = "SHA3-256 hash chain, ML-DSA-65 signed checkpoints"
+
 log = logging.getLogger("kavach")
 
 DOC_COLUMNS = ("SELECT d.id, d.filename, d.mime, d.size, d.doc_type, d.type_source, d.type_confidence, d.department,"
@@ -202,6 +204,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "demo": {"password": DEMO_PASSWORD, "logins": DEMO_LOGINS} if settings.seed_demo else None,
             "key_wrap": KEY_WRAP_NAME,
             "file_cipher": FILE_CIPHER_NAME,
+            "audit_chain": AUDIT_CHAIN_NAME,
             "version": VERSION,
         }
 

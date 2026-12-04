@@ -48,3 +48,8 @@ export function shortHash(h: string | null | undefined, n = 10): string {
 export function filenameParts(name: string): string[] {
   return name.split(/(?<=[_-])|(?=\.)/).filter(Boolean);
 }
+
+/** 24-hour "10:42", as the design system asks. */
+export function formatTime(d: Date): string {
+  return d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+}

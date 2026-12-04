@@ -3,11 +3,13 @@ import { Lock, ShieldCheck, User as UserIcon, Users } from "lucide-react";
 import type { ReactNode } from "react";
 import { useAuth } from "../auth";
 import { ApiError } from "../api";
-import { StackedLogo } from "../components/Logo";
+import { StackedLogo, Wordmark } from "../components/Logo";
+import { useProtectionFacts } from "../components/BrandCard";
 
 export function Login() {
   const { login, config } = useAuth();
   const demo = config?.demo ?? null;
+  const facts = useProtectionFacts();
   const icon = (label: string): ReactNode =>
     label === "Admin" ? <ShieldCheck size={18} /> : label === "HR" ? <Users size={18} /> : <UserIcon size={18} />;
   const [username, setUsername] = useState("");
@@ -34,14 +36,28 @@ export function Login() {
   };
 
   return (
-    <div className="login-page">
-      <div className="login-brand">
-        <StackedLogo height={88} />
-        {config?.company && <span className="muted">{config.company}</span>}
+    <div className="login-split">
+      <section className="login-panel" aria-label="About Kavach">
+        <div className="stripe" aria-hidden="true"><i /><i /><i /></div>
+        <Wordmark size={34} onDark />
+        <div className="login-panel-copy">
+          <span className="eyebrow-gold">{config?.company ? `${config.company} · HR vault` : "HR vault"}</span>
+          <h1>Encrypted HR documents, with proof.</h1>
+          <p>Offer letters, payslips and IDs are encrypted before they are stored. Each person sees only what their role allows, and every view is written to a tamper-evident log.</p>
+        </div>
+        <dl className="login-facts">
+          {facts.map((f) => (
+            <div key={f.label}><dt>{f.label}</dt><dd>{f.value}</dd></div>
+          ))}
+        </dl>
+      </section>
+      <main className="login-page">
+      <div className="login-brand phone-only">
+        <StackedLogo height={80} />
       </div>
       <div className="login-card card">
-        <h1>Sign in to Kavach</h1>
-        <p className="muted" style={{ marginBottom: 20 }}>Encrypted HR document vault</p>
+        <h2>Sign in</h2>
+        <p className="muted" style={{ marginBottom: 20 }}>Use the username your HR admin gave you.</p>
         <form onSubmit={submit} className="stack">
           <label className="field">
             <span>Username</span>
@@ -56,7 +72,7 @@ export function Login() {
             {busy ? <><span className="spinner" /> Signing in…</> : "Sign in"}
           </button>
         </form>
-        <p className="login-foot">Every sign-in is recorded in the audit log.</p>
+        <p className="login-foot"><Lock size={14} /> Every sign-in is recorded in the audit log.</p>
 
         {demo && (
           <div className="demo">
@@ -90,9 +106,7 @@ export function Login() {
           </div>
         )}
       </div>
-      <p className="crypto-line">
-        <Lock size={13} /> AES-256-GCM per file · keys wrapped with {config?.key_wrap ?? "ML-KEM-768 + X25519"}
-      </p>
+      </main>
     </div>
   );
 }

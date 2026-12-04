@@ -64,6 +64,8 @@ export interface AppConfig {
   doc_types: string[];
   departments: string[];
   key_wrap: string;
+  file_cipher: string;
+  audit_chain: string;
   version: string;
 }
 

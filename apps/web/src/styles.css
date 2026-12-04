@@ -286,6 +286,66 @@ svg { flex-shrink: 0; vertical-align: middle; }
 .more-demo summary { cursor: pointer; color: var(--ink-2); font-weight: 500; }
 .more-demo ul { margin: 8px 0; padding-left: 18px; }
 
+/* Brand card (one per screen) and the navy buttons that sit on it */
+.brandcard {
+  position: relative; overflow: hidden; background: var(--brand-surface); color: var(--on-brand);
+  border-radius: 14px; padding: 30px 32px; display: flex; flex-direction: column; gap: 22px;
+}
+.brandcard::after {
+  content: ""; position: absolute; right: -40px; top: 0; width: 620px; height: 100%;
+  background: url(./assets/brand/scales-texture.svg) no-repeat right top; pointer-events: none; z-index: 0;
+}
+.brandcard > * { position: relative; z-index: 1; }
+.brandcard-head { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-5); }
+.brandcard-copy { display: flex; flex-direction: column; gap: 8px; max-width: 620px; }
+.eyebrow-gold { font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--accent-gold); }
+.brandcard h1, .brandcard h2 { color: var(--on-brand); letter-spacing: -.02em; }
+.brandcard h1 { font-size: 30px; line-height: 38px; }
+.brandcard h2 { font-size: 20px; line-height: 28px; }
+.brandcard p { color: var(--on-brand-muted); font-size: 15px; line-height: 24px; }
+.brandcard-actions { margin-left: auto; display: flex; gap: 10px; flex-wrap: wrap; }
+.brandcard .facts { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); border-top: 1px solid var(--brand-rule); padding-top: 18px; max-width: 860px; }
+.brandcard .facts > div { display: flex; flex-direction: column; gap: 4px; padding: 0 20px; border-left: 1px solid var(--brand-rule); }
+.brandcard .facts > div:first-child { padding-left: 0; border-left: 0; }
+.brandcard dt, .login-facts dt { font-size: 12px; color: var(--on-brand-muted); }
+.brandcard dd, .login-facts dd { margin: 0; font: 14px/20px var(--font-mono); color: var(--on-brand); }
+.brandcard.compact { padding: 22px 24px; gap: 16px; }
+.brandcard.compact::after { width: 420px; }
+.kv-chain-fact { display: inline-flex; align-items: center; gap: 8px; font-family: var(--font-sans); }
+.dot-ok, .dot-bad { width: 8px; height: 8px; border-radius: 50%; display: inline-block; background: var(--success); }
+.brandcard .dot-ok, .login-panel .dot-ok { background: #6FD3A8; }
+.dot-bad { background: #F59A92; }
+.btn-on-brand { background: var(--on-brand); border-color: var(--on-brand); color: var(--brand-surface); font-weight: 700; }
+.btn-on-brand:hover:not(:disabled) { background: var(--surface-subtle); color: var(--brand-surface); }
+.btn-outline-brand { background: transparent; color: var(--on-brand); border-color: var(--brand-rule); }
+.btn-outline-brand:hover:not(:disabled) { background: rgba(255, 255, 255, .06); color: var(--on-brand); }
+
+/* Split sign-in: navy brand panel left, form right; phones show only the form */
+.login-split { min-height: 100%; display: flex; background: var(--bg); }
+.login-panel {
+  position: relative; overflow: hidden; flex: 1 1 480px; max-width: 600px; background: var(--brand-surface); color: var(--on-brand);
+  padding: 48px 56px; display: flex; flex-direction: column; gap: 40px;
+}
+.login-panel .stripe { position: absolute; top: 0; left: 0; right: 0; }
+.login-panel::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 300px;
+  background: url(./assets/brand/scales-texture.svg) no-repeat left bottom; pointer-events: none; z-index: 0;
+}
+.login-panel > * { position: relative; z-index: 1; }
+.login-panel-copy { display: flex; flex-direction: column; gap: 16px; margin-top: 56px; }
+.login-panel h1 { font-size: 38px; line-height: 46px; letter-spacing: -.025em; color: var(--on-brand); }
+.login-panel p { font-size: 16px; line-height: 26px; color: var(--on-brand-muted); max-width: 440px; }
+.login-facts { margin: 0; display: flex; flex-direction: column; gap: 14px; max-width: 440px; }
+.login-facts > div { display: flex; justify-content: space-between; gap: 16px; padding-bottom: 14px; border-bottom: 1px solid var(--brand-rule); }
+.login-facts > div:last-child { border-bottom: 0; padding-bottom: 0; }
+.login-facts dt { font-size: 14px; }
+.login-facts dd { text-align: right; }
+.login-split .login-page { flex: 999 1 480px; justify-content: center; background: var(--bg); }
+.login-split .login-card { border-radius: 14px; padding: 36px; }
+.login-card h2 { font-size: 24px; line-height: 32px; letter-spacing: -.015em; margin-bottom: 4px; }
+.login-foot { display: flex; gap: 8px; align-items: center; justify-content: center; }
+.phone-only { display: none; }
+
 /* Upload */
 .dropzone {
   border: 1.5px dashed var(--border-control); border-radius: var(--radius-xl); padding: var(--space-8) var(--space-5); cursor: pointer;
@@ -419,4 +479,10 @@ svg { flex-shrink: 0; vertical-align: middle; }
   .toolbar > .input:first-child:not(select) { flex: 1; max-width: none; min-width: 0; }
   .menu { position: fixed; left: var(--space-3); right: var(--space-3); top: 64px; }
   .menu-phone { display: flex; flex-direction: column; }
+  .login-panel { display: none; }
+  .phone-only { display: flex; }
+  .brandcard { padding: 22px 20px; }
+  .brandcard h1 { font-size: 26px; line-height: 34px; }
+  .brandcard-actions { margin-left: 0; width: 100%; }
+  .brandcard .facts > div { padding: 8px 0; border-left: 0; }
 }

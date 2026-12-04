@@ -3,6 +3,7 @@ import { Download, Eye, FileStack, HardDrive, Pencil, RefreshCw, Timer, Trash2, 
 import { api, type KDocument } from "../api";
 import { useAuth } from "../auth";
 import { PageHeader } from "../components/Layout";
+import { BrandCard } from "../components/BrandCard";
 import { ScanBadge, TypeBadge } from "../components/Badges";
 import { DocumentViewer } from "../components/DocumentViewer";
 import { VaultProofModal } from "../components/VaultProof";
@@ -25,6 +26,7 @@ export function Documents() {
 
   const f = config?.features;
   const isAdmin = user?.role === "admin";
+  const isEmployee = user?.role === "employee";
   const canRetype = can("doc.retype");
   const canProof = can("audit.read");
   const canDelete = !!f?.two_person_delete && isAdmin;
@@ -96,26 +98,41 @@ export function Documents() {
     }
   };
 
+  const count = docs ? `${docs.length} document${docs.length === 1 ? "" : "s"} you are allowed to open` : "Loading…";
+
   return (
     <>
-      <PageHeader
-        title="Documents"
-        subtitle={docs ? `${docs.length} document${docs.length === 1 ? "" : "s"} you are allowed to open` : "Loading…"}
-        actions={
-          <>
-            {f?.retention && isAdmin && (
-              <button className="btn" onClick={purge}>
-                <Timer size={16} /> Run retention purge now
-              </button>
-            )}
-            {can("doc.upload") && (
-              <a className="btn btn-primary" href="#/upload">
-                <Upload size={16} /> Upload
-              </a>
-            )}
-          </>
-        }
-      />
+      {isEmployee ? (
+        <>
+          <PageHeader title="My documents" subtitle={count} />
+          <div style={{ marginBottom: 20 }}>
+            <BrandCard compact heading="h2" eyebrow="Your files" title="How your files are protected"
+              text="Each file is encrypted before it is stored. Only you, HR for your department and admins can open it, and every view is logged." />
+          </div>
+        </>
+      ) : (
+        <div style={{ marginBottom: 20 }}>
+          <BrandCard
+            eyebrow={isAdmin ? "All departments" : `${user?.department ?? ""} vault`}
+            title="Documents"
+            text={count}
+            actions={
+              <>
+                {f?.retention && isAdmin && (
+                  <button className="btn btn-outline-brand" onClick={purge}>
+                    <Timer size={16} /> Run retention purge now
+                  </button>
+                )}
+                {can("doc.upload") && (
+                  <a className="btn btn-on-brand" href="#/upload">
+                    <Upload size={16} /> Upload
+                  </a>
+                )}
+              </>
+            }
+          />
+        </div>
+      )}
 
       <div className="card">
         <div className="toolbar">

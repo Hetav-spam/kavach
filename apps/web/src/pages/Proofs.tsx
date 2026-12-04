@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { BadgeCheck, CircleX, Play, ShieldCheck } from "lucide-react";
 import { api, type ProofRun } from "../api";
-import { PageHeader } from "../components/Layout";
+import { BrandCard } from "../components/BrandCard";
 import { formatDate } from "../format";
 
 /** Live security proofs: the deck's slide-5 test sheet, run against this vault right now. */
@@ -23,10 +23,13 @@ export function Proofs() {
   const allOk = run && run.passed === run.total;
   return (
     <>
-      <PageHeader
-        title="Security proofs"
-        subtitle="The 8 checks from our test sheet, run live against this vault. Read-only: tamper and edit attempts happen in memory or in a rolled-back transaction."
-      />
+      <div style={{ marginBottom: 20 }}>
+        <BrandCard
+          eyebrow="Live checks"
+          title="Security proofs"
+          text="The 8 checks from our test sheet, run live against this vault. Read-only: tamper and edit attempts happen in memory or in a rolled-back transaction."
+        />
+      </div>
       <div className="card integrity">
         <div className="integrity-main">
           <div>
