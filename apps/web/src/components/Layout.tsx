@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { Activity, ChevronDown, FileStack, LogOut, Search, Upload } from "lucide-react";
+import { Activity, ChevronDown, Compass, FileStack, LogOut, Search, Upload } from "lucide-react";
 import { useAuth } from "../auth";
 import type { Route } from "../router";
 import { Wordmark } from "./Logo";
 import { RoleBadge } from "./Badges";
+import { ScreenTip, Tour } from "./Guide";
+import { replayTour } from "../guide";
 
 export interface NavItem {
   route: Route;
@@ -95,7 +97,7 @@ function AccountMenu({ route, items, phoneExtra }: { route: Route; items: NavIte
 
   return (
     <div className="account" ref={box}>
-      <button className="account-btn" aria-haspopup="menu" aria-expanded={open} aria-label={`Account menu: ${name}`} onClick={() => setOpen((o) => !o)}>
+      <button className="account-btn" data-tour="account" aria-haspopup="menu" aria-expanded={open} aria-label={`Account menu: ${name}`} onClick={() => setOpen((o) => !o)}>
         <span className="avatar" aria-hidden="true">{initials(name)}</span>
         <span className="who">
           <b>{name}</b>
@@ -131,6 +133,9 @@ function AccountMenu({ route, items, phoneExtra }: { route: Route; items: NavIte
           ))}
           {admin.length > 0 && <hr />}
           <a role="menuitem" href="#/account" aria-current={route === "account" ? "page" : undefined}>Account and sessions</a>
+          <button role="menuitem" onClick={() => { replayTour(user.username); setOpen(false); }}>
+            <Compass size={16} /> Show the guide again
+          </button>
           <button role="menuitem" onClick={logout}>
             <LogOut size={16} /> Sign out
           </button>
@@ -162,7 +167,7 @@ function TabBar({ route, tabs }: { route: Route; tabs: [Route, string, ReactNode
   return (
     <nav className="tabbar" aria-label="Main">
       {tabs.map(([r, label, icon]) => (
-        <a key={r} href={`#/${r}`} aria-current={route === r ? "page" : undefined}>
+        <a key={r} href={`#/${r}`} data-tour={r} aria-current={route === r ? "page" : undefined}>
           {icon}
           {label}
         </a>
@@ -190,7 +195,7 @@ export function Layout({ route, children }: { route: Route; children: ReactNode 
           </a>
           <nav className="topnav" aria-label="Main">
             {main.map((n) => (
-              <a key={n.route} href={`#/${n.route}`} aria-current={route === n.route ? "page" : undefined}>
+              <a key={n.route} href={`#/${n.route}`} data-tour={n.route} aria-current={route === n.route ? "page" : undefined}>
                 {n.label}
               </a>
             ))}
@@ -203,6 +208,8 @@ export function Layout({ route, children }: { route: Route; children: ReactNode 
       </header>
       <main className="content">{children}</main>
       <TabBar route={route} tabs={tabs} />
+      <Tour routes={nav.map((n) => n.route)} />
+      <ScreenTip route={route} />
     </div>
   );
 }

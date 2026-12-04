@@ -19,3 +19,5 @@ One line per exchange: date (IST) · owner input → response.
 - 2026-12-05 04:20 · Per-install pricing done: ₹39/79/129 per employee + ₹2,699/month platform fee (Starter, Business; included in Enterprise), ≥ 50% worst case.
 - 2026-12-05 04:40 · Design thread: owner picked "Armour, refined", no sidebar ("too AI slop") → web app restyled to the design system (top bar, account menu, phone tab bar, tokens, self-hosted fonts); separate PR, demo laptop untouched.
 - 2026-12-05 04:48 · "Merge all proper PRs, fix the conflicted one; before-vs-after deck slide; is Gemini real; is post-quantum in?" → merging, then slide, Gemini check; branding/colour refinement goes to the design thread.
+- 2026-12-05 05:00 · "Gamification, skeleton loading, a guide like Invaq; Armour branded is final" → brand card + split sign-in, skeletons, spotlight tour + tips, set-up checklist (PR 12).
+- 2026-12-05 05:02 · "Public website separate from the dashboard like Invaq; Ollama free plan only" → Ollama free plan gives this key no API calls (402 on gemma4:31b, gpt-oss:20b); asked owner to choose Gemini free tier; website waits on design.

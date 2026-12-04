@@ -4,6 +4,7 @@ import { api, type AccessEntry } from "../api";
 import { PageHeader } from "../components/Layout";
 import { ActionBadge, RoleBadge } from "../components/Badges";
 import { formatDate } from "../format";
+import { SkeletonRows } from "../components/Skeleton";
 
 /** "Who opened my file": every access anyone made to the signed-in employee's own documents. */
 export function AccessHistory() {
@@ -22,9 +23,9 @@ export function AccessHistory() {
       />
       <div className="card">
         {!data ? (
-          <span className="spinner" />
+          <SkeletonRows label="Loading activity" rows={4} />
         ) : data.entries.length === 0 ? (
-          <p className="muted">No activity on your {data.documents} document(s) yet.</p>
+          <div className="empty"><h3>Nobody else has opened your files yet.</h3><p className="small">Activity on your {data.documents} document(s) shows up here.</p></div>
         ) : (
           <>
             <p className="muted small" style={{ marginTop: 0 }}>

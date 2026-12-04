@@ -4,6 +4,7 @@ import { api, type KDocument } from "../api";
 import { useAuth } from "../auth";
 import { PageHeader } from "../components/Layout";
 import { BrandCard } from "../components/BrandCard";
+import { SetupProgress } from "../components/SetupProgress";
 import { ScanBadge, TypeBadge } from "../components/Badges";
 import { DocumentViewer } from "../components/DocumentViewer";
 import { VaultProofModal } from "../components/VaultProof";
@@ -11,6 +12,7 @@ import { Modal } from "../components/Modal";
 import { downloadDocument } from "../components/download";
 import { useToast } from "../components/Toast";
 import { filenameParts, formatDate } from "../format";
+import { SkeletonRows } from "../components/Skeleton";
 
 export function Documents() {
   const { can, config, user } = useAuth();
@@ -134,6 +136,8 @@ export function Documents() {
         </div>
       )}
 
+      {isAdmin && docs && <SetupProgress documents={docs.length} />}
+
       <div className="card">
         <div className="toolbar">
           <input className="input" placeholder="Filter by name, type, owner…" value={filter} onChange={(e) => setFilter(e.target.value)} />
@@ -143,7 +147,7 @@ export function Documents() {
         </div>
 
         {docs === null ? (
-          <div className="empty"><span className="spinner" /> Loading documents…</div>
+          <SkeletonRows label="Loading documents" />
         ) : shown.length === 0 ? (
           <div className="empty">
             <FileStack size={36} />

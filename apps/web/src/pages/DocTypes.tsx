@@ -4,6 +4,7 @@ import { api, type DocTypeDef } from "../api";
 import { useAuth } from "../auth";
 import { PageHeader } from "../components/Layout";
 import { useToast } from "../components/Toast";
+import { SkeletonRows } from "../components/Skeleton";
 
 export function DocTypes() {
   const toast = useToast();
@@ -49,7 +50,7 @@ export function DocTypes() {
       <div className="grid-2 grid-wide-left">
         <div className="card">
           {types === null ? (
-            <div className="empty"><span className="spinner" /> Loading…</div>
+            <SkeletonRows label="Loading document types" />
           ) : (
             <div className="table-wrap">
               <table className="table">

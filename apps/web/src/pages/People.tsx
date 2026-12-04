@@ -6,6 +6,7 @@ import { PageHeader } from "../components/Layout";
 import { Modal } from "../components/Modal";
 import { useToast } from "../components/Toast";
 import { formatDate } from "../format";
+import { SkeletonRows } from "../components/Skeleton";
 
 const EMPTY_USER = { username: "", name: "", role: "employee", department: "", employee_id: "", temporary_password: "" };
 
@@ -81,7 +82,7 @@ export function People() {
       <div className="card">
         <h3>Accounts</h3>
         {users === null ? (
-          <div className="empty"><span className="spinner" /> Loading…</div>
+          <SkeletonRows label="Loading people" />
         ) : (
           <div className="table-wrap">
             <table className="table">

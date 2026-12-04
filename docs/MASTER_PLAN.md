@@ -42,6 +42,8 @@ _Last updated: 5 Dec 2026, 01:40 IST_
 | 6.3 | CI safety nets from Invaq: CodeQL, pnpm audit + pip-audit, gitleaks, Dependabot, pinned actions; vulnerable libs upgraded | Lead | ✅ PR |
 | 6.4 | Pricing redo: one server per company, ≥ 50% profit after server cost (pricing doc §0, `costing/per_install.py`) | Lead | ✅ PR; fee level open with owner |
 | 6.6 | Restyle web app to the chosen "Armour, refined" design: no sidebar; brand stripe + top-bar tabs + account menu; phone tab bar; tokens; self-hosted Public Sans / IBM Plex Mono; dark follows OS | Lead | ✅ PR |
+| 6.7 | Armour branded (navy brand card, split sign-in), skeleton loading, in-app guide (spotlight tour + screen tips, as Invaq), vault set-up checklist with celebration | Lead | ✅ PR 12 |
+| 6.8 | Public product website separate from the dashboard (as Invaq's site) | Lead | ⏳ waiting on design |
 | 6.5 | Provisioning runbook, email resets/invites, rate limits, legal pages, export/delete (LAUNCH_CHECKLIST.md) | Lead | ⏳ |
 | 5.2 | Product track like Invaq: Expo Android/iOS + Tauri desktop, Play internal testing, pricing ≥40% margin, BillDesk | Lead | ⏳ after the finale deck; questions sent to owner |
 
