@@ -19,5 +19,6 @@ Owner rule (from Invaq): every change that creates something to do before the ev
 - [x] Docker Desktop installed + image built once at home: running at /Volumes/IMP-DATA/Desktop/kavach, 10 docs, search OK
 - [x] Master key backed up to /Volumes/IMP-DATA/Kavach-backup/master_key (copy to pen drive too)
 - [ ] Record backup demo video; copy repo zip + video to Drive and pen drive
-- [ ] Fill deck slide 5 ticks from the test run; slide 4 "git clone <repo>" → repo is private: show it from the laptop
-- [ ] Decide whether to mention post-quantum crypto (not in the submitted deck)
+- [x] Deck v2 (`Kavach_NUC-09_2AM_Coders_v2.pdf`): slide 5 results ticked from the test run, PQC on slides 2, 3, 5
+- [ ] Slide 4 "git clone <repo>": repo is private, show it from the laptop
+- [x] Post-quantum crypto: in deck v2 (owner asked, 5 Dec)
