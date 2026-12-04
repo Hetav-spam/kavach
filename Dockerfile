@@ -2,7 +2,7 @@
 # Base images come from Google's public Docker Hub mirror (mirror.gcr.io) so a shared venue Wi-Fi IP does not hit
 # Docker Hub's anonymous pull limit. Same official images.
 
-FROM mirror.gcr.io/library/node:22-slim AS web
+FROM mirror.gcr.io/library/node:26-slim AS web
 WORKDIR /src
 RUN corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
