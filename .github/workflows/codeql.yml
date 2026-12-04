@@ -9,7 +9,7 @@ on:
 
 permissions:
   contents: read
-  security-events: write
+  security-events: read
 
 jobs:
   analyze:
@@ -26,6 +26,16 @@ jobs:
         with:
           languages: ${{ matrix.language }}
           queries: security-extended
+      # Private repo on a free plan: GitHub code scanning (upload) needs Advanced Security, so the SARIF stays in the
+      # run and the job fails on any finding instead. Switch to upload: always if the repo gets code scanning.
       - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           category: /language:${{ matrix.language }}
+          upload: never
+          output: ${{ runner.temp }}/sarif
+      - name: Fail on findings
+        run: |
+          n=$(jq '[.runs[].results[]] | length' "$RUNNER_TEMP"/sarif/*.sarif)
+          jq -r '.runs[].results[] | "\(.ruleId): \(.message.text) (\(.locations[0].physicalLocation.artifactLocation.uri):\(.locations[0].physicalLocation.region.startLine))"' "$RUNNER_TEMP"/sarif/*.sarif
+          echo "CodeQL findings: $n"
+          test "$n" -eq 0
