@@ -18,12 +18,15 @@
   "16": "compilerOptions",
   "17": "auth.tsx",
   "18": "CLAUDE.md",
-  "19": "test_units.py",
+  "19": "crypto.py",
   "20": "KeyRing",
   "21": "Settings",
-  "22": "audit.py",
+  "22": "auth.py",
   "23": "scripts",
   "24": "Upload.tsx",
   "25": "tasks",
-  "26": "pnpm-workspace.yaml"
+  "26": "pnpm-workspace.yaml",
+  "27": "classify.py",
+  "28": "visible_clause",
+  "29": "feature"
 }

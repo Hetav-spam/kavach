@@ -42,3 +42,20 @@ def test_rules_pick_best_and_tie_defers():
     assert by_rules("Payslip ... Net pay: 100", "x.pdf", types).doc_type == "Payslip"
     assert by_rules("nothing here", "x.pdf", types) is None
     assert by_rules("payslip and offer letter", "x.pdf", types) is None
+
+
+def test_provider_switch(monkeypatch):
+    from kavach import classify as c
+
+    calls = []
+    monkeypatch.setattr(c, "by_gemini", lambda *a: calls.append("gemini") or c.Classification("Payslip", "gemini", 0.9))
+    monkeypatch.setattr(c, "by_ollama", lambda *a: calls.append("ollama") or None)
+    types = {"Payslip": ["payslip"], "Other": []}
+    monkeypatch.setenv("KAVACH_AI_PROVIDER", "gemini")
+    assert c.classify("no keywords", "x.pdf", types, "", "", 1).source == "gemini"
+    monkeypatch.setenv("KAVACH_AI_PROVIDER", "ollama")
+    assert c.classify("no keywords", "x.pdf", types, "", "", 1).source == "fallback"
+    monkeypatch.setenv("KAVACH_AI_PROVIDER", "none")
+    assert c.classify("no keywords", "x.pdf", types, "", "", 1).source == "fallback"
+    assert c.classify("payslip", "x.pdf", types, "", "", 1).source == "rules"
+    assert calls == ["gemini", "ollama"]

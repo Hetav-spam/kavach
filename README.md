@@ -39,8 +39,10 @@ Open **http://localhost:8080**. Demo users, password `kavach123`:
 The first start creates `secrets/master_key` (git-ignored). **Back it up**: without it the vault cannot be opened.
 To start from a clean vault: `docker compose down -v` (deletes the data volume; the key stays).
 
-### AI (Ollama)
-Type detection calls an Ollama-compatible `/api/chat` endpoint. Default is **Ollama Cloud** (`OLLAMA_URL=https://ollama.com`
+### AI (Ollama or Gemini)
+`KAVACH_AI_PROVIDER` picks the model used when no keyword rule matches: `ollama` (default, as the playbook requires),
+`gemini` (set `GEMINI_API_KEY`; used for the hosted product) or `none`.
+With Ollama, type detection calls an Ollama-compatible `/api/chat` endpoint. Default is **Ollama Cloud** (`OLLAMA_URL=https://ollama.com`
 with `OLLAMA_API_KEY` from ollama.com → Settings → Keys). A local Ollama works too: `OLLAMA_URL=http://host.docker.internal:11434`.
 If the model is unreachable, keyword rules still detect every sample type, so the demo never depends on the network.
 
