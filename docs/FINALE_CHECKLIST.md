@@ -12,12 +12,13 @@ Owner rule (from Invaq): every change that creates something to do before the ev
 - [x] Deck test sheet automated (23 backend tests) + browser walk-through
 - [x] Final-round changes behind flags (see FINAL_ROUND_CHANGES.md)
 - [x] CI green on GitHub Actions (Hetav-spam/kavach, PR #1): API tests, web checks, Docker build + login smoke test
-- [ ] `docker compose up --build` verified on the team laptop (CI already builds and boots it on Linux)
+- [x] `docker compose up --build` verified on the team laptop (Docker 29.1.5, healthy)
 
 ## Owner (manual)
 - [ ] Ollama Cloud API key → `.env` (`OLLAMA_API_KEY=`)
-- [ ] Docker Desktop installed + image built once at home (Wi-Fi at venue may be slow)
-- [ ] Back up `secrets/master_key` to the pen drive
+- [x] Docker Desktop installed + image built once at home: running at /Volumes/IMP-DATA/Desktop/kavach, 10 docs, search OK
+- [x] Master key backed up to /Volumes/IMP-DATA/Kavach-backup/master_key (copy to pen drive too)
 - [ ] Record backup demo video; copy repo zip + video to Drive and pen drive
-- [ ] Fill deck slide 5 ticks from the test run; slide 4 "git clone <repo>" → repo is private: show it from the laptop
-- [ ] Decide whether to mention post-quantum crypto (not in the submitted deck)
+- [x] Deck v2 (`Kavach_NUC-09_2AM_Coders_v2.pdf`): slide 5 results ticked from the test run, PQC on slides 2, 3, 5
+- [ ] Slide 4 "git clone <repo>": repo is private, show it from the laptop
+- [x] Post-quantum crypto: in deck v2 (owner asked, 5 Dec)

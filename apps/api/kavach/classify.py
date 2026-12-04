@@ -1,4 +1,7 @@
-"""Document type detection: keyword rules first, Ollama (local or Ollama Cloud) as fallback, then "Other".
+"""Document type detection: keyword rules first, then the AI provider, then "Other".
+
+AI provider (`KAVACH_AI_PROVIDER`): `ollama` (default; local Ollama or Ollama Cloud, as the hackathon playbook requires),
+`gemini` (Google Gemini API, for the hosted product), or `none` (rules only).
 
 Rules come from the doc_types table, so a new type is one row with its keywords: no code change.
 """
@@ -19,7 +22,7 @@ FALLBACK_TYPE = "Other"
 @dataclass
 class Classification:
     doc_type: str
-    source: str  # rules | ollama | fallback | manual
+    source: str  # rules | ollama | gemini | fallback | manual
     confidence: float
     matched: list[str] = field(default_factory=list)
 
@@ -42,6 +45,43 @@ def by_rules(text: str, filename: str, types: dict[str, list[str]]) -> Classific
     return Classification(best, "rules", round(confidence, 2), hits)
 
 
+def _prompt(text: str, filename: str, allowed: list[str]) -> str:
+    return (
+        "You label HR documents. Choose exactly one type from this list: "
+        + ", ".join(allowed)
+        + '. Reply with JSON only: {"doc_type": "<one of the list>", "confidence": <0..1>}.\n\n'
+        f"File name: {filename}\nText (first 2,000 characters):\n{text[:2000]}"
+    )
+
+
+def _pick(content: str, allowed: list[str], source: str) -> Classification | None:
+    data = json.loads(content[content.find("{"): content.rfind("}") + 1])
+    label = str(data.get("doc_type", "")).strip()
+    match = next((t for t in allowed if t.lower() == label.lower()), None)
+    if not match:
+        return None
+    conf = float(data.get("confidence", 0.6))
+    return Classification(match, source, round(max(0.0, min(conf, 1.0)), 2))
+
+
+def by_gemini(text: str, filename: str, allowed: list[str], timeout: float) -> Classification | None:
+    key = os.environ.get("GEMINI_API_KEY")
+    if not key:
+        return None
+    model = os.environ.get("GEMINI_MODEL", "gemini-3.8-flash")
+    body = {"contents": [{"role": "user", "parts": [{"text": _prompt(text, filename, allowed)}]}],
+            "generationConfig": {"temperature": 0, "responseMimeType": "application/json"}}
+    try:
+        r = httpx.post(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+                       json=body, headers={"x-goog-api-key": key}, timeout=timeout)
+        r.raise_for_status()
+        parts = r.json()["candidates"][0]["content"]["parts"]
+        return _pick("".join(p.get("text", "") for p in parts), allowed, "gemini")
+    except Exception as exc:  # network, quota, bad JSON: never block an upload on the model
+        log.warning("Gemini classification unavailable: %s", exc)
+        return None
+
+
 def by_ollama(text: str, filename: str, allowed: list[str], url: str, model: str, timeout: float) -> Classification | None:
     if not url or os.environ.get("KAVACH_OLLAMA_DISABLED") == "1":
         return None
@@ -49,25 +89,13 @@ def by_ollama(text: str, filename: str, allowed: list[str], url: str, model: str
     key = os.environ.get("OLLAMA_API_KEY")
     if key:
         headers["Authorization"] = f"Bearer {key}"
-    prompt = (
-        "You label HR documents. Choose exactly one type from this list: "
-        + ", ".join(allowed)
-        + '. Reply with JSON only: {"doc_type": "<one of the list>", "confidence": <0..1>}.\n\n'
-        f"File name: {filename}\nText (first 2,000 characters):\n{text[:2000]}"
-    )
+    prompt = _prompt(text, filename, allowed)
     body = {"model": model, "stream": False, "format": "json", "options": {"temperature": 0},
             "messages": [{"role": "user", "content": prompt}]}
     try:
         r = httpx.post(f"{url}/api/chat", json=body, headers=headers, timeout=timeout)
         r.raise_for_status()
-        content = r.json()["message"]["content"]
-        data = json.loads(content[content.find("{"): content.rfind("}") + 1])
-        label = str(data.get("doc_type", "")).strip()
-        match = next((t for t in allowed if t.lower() == label.lower()), None)
-        if not match:
-            return None
-        conf = float(data.get("confidence", 0.6))
-        return Classification(match, "ollama", round(max(0.0, min(conf, 1.0)), 2))
+        return _pick(r.json()["message"]["content"], allowed, "ollama")
     except Exception as exc:  # network, auth, bad JSON: never block an upload on the model
         log.warning("Ollama classification unavailable: %s", exc)
         return None
@@ -75,8 +103,13 @@ def by_ollama(text: str, filename: str, allowed: list[str], url: str, model: str
 
 def classify(text: str, filename: str, types: dict[str, list[str]], url: str, model: str,
              timeout: float) -> Classification:
-    return (
-        by_rules(text, filename, types)
-        or by_ollama(text, filename, list(types), url, model, timeout)
-        or Classification(FALLBACK_TYPE, "fallback", 0.0)
-    )
+    rules = by_rules(text, filename, types)
+    if rules:
+        return rules
+    provider = os.environ.get("KAVACH_AI_PROVIDER", "ollama").lower()
+    ai = None
+    if provider == "gemini":
+        ai = by_gemini(text, filename, list(types), timeout)
+    elif provider == "ollama":
+        ai = by_ollama(text, filename, list(types), url, model, timeout)
+    return ai or Classification(FALLBACK_TYPE, "fallback", 0.0)

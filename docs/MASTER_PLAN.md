@@ -34,7 +34,9 @@ _Last updated: 5 Dec 2026, 01:40 IST_
 | 3.2 | CI: GitHub Actions (api tests, web checks, docker build) | Lead | ✅ green on PR #1 |
 | 3.3 | Docs: README, ARCHITECTURE, SECURITY_NOTE, API, runbooks, final-round changes | Lead | ✅ |
 | 3.4 | graphify knowledge graph | Lead | ✅ GRAPH_REPORT.md committed |
-| 4.1 | Owner manual steps (see checklist) | Owner | ⏳ |
+| 4.1 | Owner manual steps (see checklist) | Owner | 🔄 laptop set up + key backed up (5 Dec 02:30) |
+| 5.1 | AI provider switch: Gemini for the product, Ollama kept for the finale | Lead | ✅ PR |
+| 5.2 | Product track like Invaq: Expo Android/iOS + Tauri desktop, Play internal testing, pricing ≥40% margin, BillDesk | Lead | ⏳ after the finale deck; questions sent to owner |
 
 ## Decisions
 - **Backend in Python (FastAPI)**, not TypeScript like Invaq: the deck promises Tesseract + PyMuPDF; Python has the best
@@ -46,4 +48,5 @@ _Last updated: 5 Dec 2026, 01:40 IST_
 - **No hosting**: Hostinger shared hosting can't run Docker/Python; Render free tier loses files. Laptop demo.
 - **No Cloudflare / paid services.** Base images from `mirror.gcr.io` to avoid Docker Hub pull limits on venue Wi-Fi.
 - Finale features are **off by default** and not claimed in the deck.
+- **5 Dec: AI provider is a setting** (`KAVACH_AI_PROVIDER`): Gemini for the hosted product, Ollama for the finale (playbook rule).
 - Sample company "Orion BPO Services (fictional)"; all people invented.
