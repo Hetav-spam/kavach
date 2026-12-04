@@ -23,7 +23,8 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 - [ ] Encrypted off-site backups of `/data` (vault + DB) per install; restore drill done once
 
 ## 3. Per-company server
-- [ ] Pick the server per customer and price it (pricing redo at ≥ 50% profit after server cost)
+- [x] Server per customer priced: Hostinger KVM 1/2/4 by tier, platform fee ₹2,699 (Starter, Business), ≥ 50% worst case (pricing §0)
+- [ ] Owner confirms the platform fee and India-only hosting
 - [ ] Provisioning runbook: server, Docker, compose, master key, HTTPS (Cloudflare Tunnel), domain `<company>.kavach.vaquah.in`
 - [ ] `KAVACH_SEED_DEMO=0`, `KAVACH_FEATURES` chosen per plan, `KAVACH_CORS_ORIGINS` unset
 - [ ] Uptime check + alert per install; error reporting (Sentry, PII scrubbed)
