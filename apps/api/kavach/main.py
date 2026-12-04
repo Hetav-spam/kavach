@@ -652,8 +652,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         def index():
             return FileResponse(settings.web_dist / "index.html")
 
-        @app.get("/favicon.svg", include_in_schema=False)
-        def favicon():
-            return FileResponse(settings.web_dist / "favicon.svg")
+        # Brand icons from the logo kit (favicon, PWA, Apple touch icon). Allowlist: nothing else at the root is served.
+        root_files = ("favicon.svg", "favicon.ico", "apple-touch-icon.png", "icon-192.png", "icon-512.png",
+                      "icon-maskable-192.png", "icon-maskable-512.png", "site.webmanifest")
+
+        @app.get("/{name}", include_in_schema=False)
+        def root_file(name: str):
+            if name not in root_files or not (settings.web_dist / name).exists():
+                raise HTTPException(404, "Not found")
+            media = "application/manifest+json" if name.endswith(".webmanifest") else None
+            return FileResponse(settings.web_dist / name, media_type=media)
 
     return app

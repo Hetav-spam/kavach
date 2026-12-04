@@ -15,3 +15,4 @@ One line per exchange: date (IST) · owner input → response.
 - 2026-12-05 03:26 · "Build the actual production app, no placeholders; design looks AI-made; logo changed" → production accounts + demo-only mode; redesign + logo kit handed to a design thread.
 - 2026-12-05 03:28 · "You haven't gone through Invaq's repo thoroughly" → full gap review (docs/research/invaq-gap-review-2026-12.md); CI safety nets ported.
 - 2026-12-05 03:32 · Chose one install per company, ≥ 50% profit after each company's server → recorded; pricing redo next.
+- 2026-12-05 03:45 · Design thread: restore the original logo (deck) → logo kit SVGs + favicon/PWA/Apple icons wired in; restyle waits for the chosen design.
