@@ -4,7 +4,8 @@
 
 FROM mirror.gcr.io/library/node:26-slim AS web
 WORKDIR /src
-RUN corepack enable
+# Node 25+ no longer ships corepack: install the pnpm version package.json pins.
+RUN npm install -g pnpm@10.28.0
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/web/package.json apps/web/
 COPY apps/api/package.json apps/api/
