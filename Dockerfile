@@ -12,7 +12,7 @@ RUN pnpm install --frozen-lockfile --filter @kavach/web
 COPY apps/web apps/web
 RUN pnpm --filter @kavach/web build
 
-FROM mirror.gcr.io/library/python:3.12-slim AS api
+FROM mirror.gcr.io/library/python:3.15-slim AS api
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
     KAVACH_DATA_DIR=/data KAVACH_WEB_DIST=/app/web KAVACH_MASTER_KEY_FILE=/run/secrets/master_key
 RUN apt-get update \
