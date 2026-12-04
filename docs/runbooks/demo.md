@@ -28,6 +28,17 @@ T=$(curl -s localhost:8080/api/auth/login -H 'content-type: application/json' -d
 curl -i localhost:8080/api/documents/<finance-doc-id>/view -H "Authorization: Bearer $T"   # → 403
 ```
 
+## Extras (switch on with `KAVACH_FEATURES=proofs_page,access_view,id_masking`, then `docker compose down -v && up -d`)
+- **Security proofs**: admin → Security proofs → Run. Do the four proofs above first so audit coverage passes (8/8).
+- **Who opened my files**: log in as `emp.riya` → Who opened my files → shows hr.ops opening her offer letter.
+- **ID masking**: search `0124` as admin → the bank details file shows `XXXX XXXX 0124`, and `2345` finds nothing; the downloaded original is intact. Masking happens before AI type detection, so ID numbers never leave the machine.
+
+## If asked "why Ollama Cloud, not a local model?"
+Our laptops can't run a useful model at demo speed. The cloud tiers we use are paid and don't train on our data, and only
+the first ~2,000 characters of OCR text leave the machine, only when the keyword rules can't decide (they decide all
+samples). Switching to a local model is one setting: `OLLAMA_URL=http://host.docker.internal:11434` with the key empty.
+`KAVACH_AI_PROVIDER=none` turns AI off entirely.
+
 ## If something breaks
 - Port busy → set `KAVACH_PORT=8090` in `.env`.
 - Ollama errors in logs → harmless; rules still classify. 

@@ -15,6 +15,13 @@ Switch on: set `KAVACH_FEATURES` in `.env` (comma list, or `all`) and run `docke
 | New role (e.g. Manager) | none needed: add a row to `apps/api/config/roles.json` and restart; or `roles_ui` for an admin page | Role = scope + permission list. No code change. | `test_new_role_and_type_without_code` | `config/roles.json`, `auth.visible_clause()` |
 | New document type | none needed: add to `apps/api/config/doc_types.json`; or `types_ui` for an admin page | Keyword rule; Ollama fallback already exists. | same test | `config/doc_types.json`, `classify.py` |
 
+| Live security proofs (extra) | `proofs_page` | Admin page runs the 8 slide-5 checks against the live vault: entropy, bit-flip tamper, OCR phrase, role on open, role on search, audit coverage, audit integrity (rolled-back UPDATE/DELETE + chain), type detection. | `test_live_proofs_all_pass` | `apps/api/kavach/proofs.py`, `Proofs.tsx` |
+| Who opened my file (extra) | `access_view` | Employee sees every upload, view, download, type change and refused attempt on their own documents, from the audit log. | `test_who_opened_my_file` | `my_access()` in `main.py`, `AccessHistory.tsx` |
+| Aadhaar / PAN masking (extra) | `id_masking` | At upload, valid Aadhaar (Verhoeff) and PAN numbers are masked in the search index (`XXXX XXXX 1234`); the encrypted file stays original. Masked counts in the upload result and audit detail. Applies to new uploads, so reset the vault after switching on. | `test_aadhaar_and_pan_masked_in_index`, `test_mask_ids` | `apps/api/kavach/masking.py`, `store()` in `vault.py` |
+
+Audit coverage on the proofs page fails on a fresh vault until someone views, downloads and searches once. That is the
+honest result: do the four live proofs first, then run the page.
+
 Manager with a real "team" scope (only their reports) would need a `manager_id` on employees and one more scope value:
 roughly 30 minutes (schema column + one branch in `visible_clause()` + test).
 

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { ClipboardList, FileStack, LogOut, Search, ShieldCheck, Tags, Trash2, Upload, Users } from "lucide-react";
+import { BadgeCheck, ClipboardList, Eye, FileStack, LogOut, Search, ShieldCheck, Tags, Trash2, Upload, Users } from "lucide-react";
 import { useAuth } from "../auth";
 import type { Route } from "../router";
 import { Wordmark } from "./Logo";
@@ -20,7 +20,9 @@ export function useNav(): NavItem[] {
     { route: "documents", label: "Documents", icon: <FileStack size={18} /> },
     can("doc.upload") && { route: "upload", label: "Upload", icon: <Upload size={18} /> },
     { route: "search", label: "Search", icon: <Search size={18} /> },
+    !!f?.access_view && !!user?.employee_id && { route: "access", label: "Who opened my files", icon: <Eye size={18} /> },
     can("audit.read") && { route: "audit", label: "Audit log", icon: <ClipboardList size={18} /> },
+    !!f?.proofs_page && can("audit.read") && { route: "proofs", label: "Security proofs", icon: <BadgeCheck size={18} /> },
     !!f?.two_person_delete && isAdmin && { route: "deletions", label: "Deletions", icon: <Trash2 size={18} /> },
     !!f?.roles_ui && isAdmin && { route: "roles", label: "Roles", icon: <Users size={18} /> },
     !!f?.types_ui && isAdmin && { route: "types", label: "Doc types", icon: <Tags size={18} /> },

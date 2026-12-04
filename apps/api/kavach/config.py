@@ -7,7 +7,8 @@ from pathlib import Path
 
 VERSION = "1.0.0"
 
-ALL_FEATURES = ("watermark", "retention", "two_person_delete", "roles_ui", "types_ui")
+ALL_FEATURES = ("watermark", "retention", "two_person_delete", "roles_ui", "types_ui", "proofs_page", "access_view",
+                "id_masking")
 
 
 def _features(raw: str) -> frozenset[str]:

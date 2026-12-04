@@ -144,6 +144,7 @@ def main() -> None:
         "Employee: Arjun Mehta   Employee ID: EMP0207   Department: Finance", "",
         "Bank: Sample Co-operative Bank (fictional)", "Account number: 000123456789 (fictional)",
         "IFSC: SMPL0000123", "Beneficiary name: Arjun Mehta", "A cancelled cheque is attached on file.",
+        "KYC: Aadhaar 2345 6789 0124, PAN ABCPM1234Z (both fictional, for the masking demo)",
     ])
 
     # 8. DOCX: appointment letter.

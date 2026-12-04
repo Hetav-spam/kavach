@@ -10,3 +10,5 @@ One line per exchange: date (IST) · owner input → response.
 - 2026-12-05 02:18 · "Do the laptop steps, other steps, update deck with PQC" → merged PR #1; Kavach running on the Mac, key backed up; deck source not on Mac → editing the PDF.
 - 2026-12-05 02:26 · New scope: web/Android/iOS/desktop like Invaq, Play internal testing, Gemini, pricing ≥40% → plan + 4 questions; AI provider switch added (Ollama stays for finale).
 - 2026-12-05 02:35 · Answers: same Play Console (vaquahedits) as a new app, kavach.vaquah.in, Invaq-style pricing, reuse Invaq's Gemini project → noted; deck v2 with PQC delivered.
+- 2026-12-05 02:50 · Approved 3 finale extras (proofs page, who opened my file, Aadhaar/PAN masking) + Ollama-vs-local answer → built behind flags, PR opened; answer in demo runbook.
+- 2026-12-05 03:00 · Hosting: cheapest, ≤ ₹100/month, Cloudflare allowed → Oracle Cloud Always Free + Cloudflare Tunnel (₹0); recorded in MASTER_PLAN.

@@ -88,3 +88,9 @@ def visible_clause(user: User, alias: str = "d") -> tuple[str, tuple]:
         # HR sees their department plus their own personal documents.
         return f"({alias}.department = ? OR {alias}.owner_employee_id = ?)", (user.department, user.employee_id or "")
     return f"{alias}.owner_employee_id = ?", (user.employee_id or "",)
+
+
+def can_open(db: Database, user: User, doc_id: str) -> bool:
+    """The role gate for one document: used by view/download/retype (403 when False) and by the live proofs."""
+    cond, params = visible_clause(user, "d")
+    return db.one(f"SELECT 1 FROM documents d WHERE d.id = ? AND {cond}", (doc_id, *params)) is not None

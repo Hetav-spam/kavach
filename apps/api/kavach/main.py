@@ -15,10 +15,11 @@ from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from . import proofs as proofs_mod
 from . import search as search_mod
 from . import watermark
 from .audit import AuditLog, now_iso
-from .auth import User, authenticate, issue_token, user_from_token, visible_clause
+from .auth import User, authenticate, can_open, issue_token, user_from_token, visible_clause
 from .config import ALL_FEATURES, VERSION, Settings, load_settings
 from .crypto import FILE_CIPHER_NAME, KEY_WRAP_NAME, KeyRing, read_master_secret, shannon_entropy
 from .db import Database
@@ -123,8 +124,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return dep
 
     def visible_doc(user: User, doc_id: str) -> dict:
-        cond, params = visible_clause(user, "d")
-        row = db.one(f"{DOC_COLUMNS} WHERE d.id = ? AND {cond}", (doc_id, *params))
+        row = db.one(f"{DOC_COLUMNS} WHERE d.id = ?", (doc_id,)) if can_open(db, user, doc_id) else None
         if row is None:
             exists = db.one("SELECT filename FROM documents WHERE id = ?", (doc_id,))
             if exists is None:
@@ -204,10 +204,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             raise HTTPException(422, str(exc))
         c = stored.classification
         doc = _doc_json(db.one(f"{DOC_COLUMNS} WHERE d.id = ?", (stored.doc_id,)))
+        masked = f"; masked aadhaar={stored.masked['aadhaar']} pan={stored.masked['pan']}" if stored.masked else ""
         audit.record(user.username, user.role, "upload", doc["id"], doc["filename"],
-                     f"type={c.doc_type} via {c.source}; scan={doc['is_scan']}; ocr_chars={doc['ocr_chars']}")
+                     f"type={c.doc_type} via {c.source}; scan={doc['is_scan']}; ocr_chars={doc['ocr_chars']}{masked}")
         return {**doc, "classification": {"doc_type": c.doc_type, "source": c.source, "confidence": c.confidence,
-                                          "matched": c.matched}}
+                                          "matched": c.matched}, "masked": stored.masked}
 
     @app.patch("/api/documents/{doc_id}")
     def retype(doc_id: str, body: RetypeBody, user: Annotated[User, Depends(require("doc.retype"))]):
@@ -296,6 +297,26 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return cp
 
     # ---- finale features (feature-flagged) ---------------------------------------------------------------------
+    @app.post("/api/proofs/run", dependencies=[Depends(feature("proofs_page"))])
+    def proofs_run(user: Annotated[User, Depends(require("audit.read"))]):
+        results = proofs_mod.run_all(db, keys, audit, settings)
+        passed = sum(r["passed"] for r in results)
+        audit.record(user.username, user.role, "proofs_run", detail=f"{passed}/{len(results)} passed")
+        return {"passed": passed, "total": len(results), "results": results, "ran_at": now_iso()}
+
+    @app.get("/api/my-access", dependencies=[Depends(feature("access_view"))])
+    def my_access(user: Annotated[User, Depends(current_user)], limit: int = Query(200, ge=1, le=1000)):
+        """Every action anyone took on documents that belong to the signed-in employee ("who opened my file")."""
+        if not user.employee_id:
+            return {"entries": [], "documents": 0}
+        rows = db.all(
+            "SELECT a.id, a.ts, a.username, a.role, a.action, a.doc_id, a.doc_name, a.detail FROM audit_log a"
+            " JOIN documents d ON d.id = a.doc_id WHERE d.owner_employee_id = ?"
+            " AND a.action IN ('upload','view','download','retype','denied','delete_request','delete_approve',"
+            "'delete_reject','tamper_detected') ORDER BY a.id DESC LIMIT ?", (user.employee_id, limit))
+        n = db.one("SELECT COUNT(*) n FROM documents WHERE owner_employee_id = ?", (user.employee_id,))["n"]
+        return {"entries": [dict(r) for r in rows], "documents": n}
+
     @app.post("/api/documents/{doc_id}/delete-request", dependencies=[Depends(feature("two_person_delete"))])
     def delete_request(doc_id: str, body: DeleteRequestBody, user: Annotated[User, Depends(require("doc.delete"))]):
         doc = visible_doc(user, doc_id)
