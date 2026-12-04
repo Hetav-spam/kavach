@@ -61,13 +61,14 @@ jobs:
       - run: docker compose up -d
       - name: Wait for health, run first-time setup, log in
         run: |
+          PW="ci-$(openssl rand -hex 12)"   # throwaway, generated per run (nothing secret-looking in the repo)
           for i in $(seq 1 60); do curl -fs localhost:8080/api/health && break; sleep 3; done
           curl -fs localhost:8080/api/health
           curl -fs localhost:8080/api/config | grep -q '"setup_needed":true'
           curl -fs -X POST localhost:8080/api/setup -H 'content-type: application/json' \
-            -d '{"company":"CI Co","name":"CI Admin","username":"ci.admin","password":"ci-smoke-pass-2026","employee_id":"E1","department":"IT"}' | grep -q token
+            -d '{"company":"CI Co","name":"CI Admin","username":"ci.admin","password":"'"$PW"'","employee_id":"E1","department":"IT"}' | grep -q token
           curl -fs -X POST localhost:8080/api/auth/login -H 'content-type: application/json' \
-            -d '{"username":"ci.admin","password":"ci-smoke-pass-2026"}' | grep -q token
+            -d '{"username":"ci.admin","password":"'"$PW"'"}' | grep -q token
           test "$(curl -s -o /dev/null -w '%{http_code}' -X POST localhost:8080/api/auth/login -H 'content-type: application/json' -d '{"username":"admin","password":"kavach123"}')" = 401
           curl -fs localhost:8080/ | grep -qi '<div id="root"'
       - if: failure()
