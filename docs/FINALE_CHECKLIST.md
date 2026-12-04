@@ -11,8 +11,8 @@ Owner rule (from Invaq): every change that creates something to do before the ev
 - [x] 10 fictional samples, 4 scans; 6 demo users
 - [x] Deck test sheet automated (23 backend tests) + browser walk-through
 - [x] Final-round changes behind flags (see FINAL_ROUND_CHANGES.md)
-- [ ] CI green on GitHub Actions (Hetav-spam/kavach)
-- [ ] `docker compose up --build` verified on the team laptop (sandbox couldn't pull through its proxy; CI builds the image)
+- [x] CI green on GitHub Actions (Hetav-spam/kavach, PR #1): API tests, web checks, Docker build + login smoke test
+- [ ] `docker compose up --build` verified on the team laptop (CI already builds and boots it on Linux)
 
 ## Owner (manual)
 - [ ] Ollama Cloud API key → `.env` (`OLLAMA_API_KEY=`)

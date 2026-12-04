@@ -30,10 +30,10 @@ _Last updated: 5 Dec 2026, 01:40 IST_
 | 2.1 | Finale features behind flags: watermark, retention, two-person delete, roles UI, types UI | Lead | ✅ off by default |
 | 2.2 | Tests: deck evidence sheet as code (23) + web unit tests (11) | Lead | ✅ |
 | 2.3 | Browser QA of the full demo script (22 checks) | QA agent | ✅ |
-| 3.1 | Docker: one image, keygen one-shot, read-only container, compose | Lead | ✅ written; image build runs in CI |
-| 3.2 | CI: GitHub Actions (api tests, web checks, docker build) | Lead | 🔄 |
+| 3.1 | Docker: one image, keygen one-shot, read-only container, compose | Lead | ✅ built + smoke-tested in CI |
+| 3.2 | CI: GitHub Actions (api tests, web checks, docker build) | Lead | ✅ green on PR #1 |
 | 3.3 | Docs: README, ARCHITECTURE, SECURITY_NOTE, API, runbooks, final-round changes | Lead | ✅ |
-| 3.4 | graphify knowledge graph | Lead | 🔄 |
+| 3.4 | graphify knowledge graph | Lead | ✅ GRAPH_REPORT.md committed |
 | 4.1 | Owner manual steps (see checklist) | Owner | ⏳ |
 
 ## Decisions
