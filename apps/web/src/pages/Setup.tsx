@@ -1,8 +1,7 @@
 import { useState, type FormEvent } from "react";
-import { Building2, Check } from "lucide-react";
 import { api, ApiError } from "../api";
 import { useAuth } from "../auth";
-import { Wordmark } from "../components/Logo";
+import { StackedLogo } from "../components/Logo";
 
 /** First run of a new install: create the company and its first admin. The server refuses once any user exists. */
 export function Setup() {
@@ -31,18 +30,15 @@ export function Setup() {
   };
 
   return (
-    <div className="login-page">
-      <div className="login-hero">
-        <Wordmark size={44} />
-        <h2>Set up Kavach for your company.</h2>
-        <ul>
-          <li><Check size={16} /> You become the first admin</li>
-          <li><Check size={16} /> Then add HR staff and employees from People</li>
-          <li><Check size={16} /> Everyone else gets a temporary password they must change</li>
-        </ul>
+    <div className="login-page wide">
+      <div className="login-brand">
+        <StackedLogo height={88} />
       </div>
       <form className="login-card card stack" onSubmit={submit}>
-        <h1><Building2 size={22} /> First-time setup</h1>
+        <div>
+          <h1>Set up Kavach for your company</h1>
+          <p className="muted">You become the first admin. Then add HR staff and employees from People; each gets a temporary password they must change.</p>
+        </div>
         <label className="field"><span>Company name</span>
           <input className="input" value={f.company} onChange={set("company")} required minLength={2} maxLength={120} autoFocus />
         </label>
@@ -67,7 +63,7 @@ export function Setup() {
           <input className="input" type="password" value={f.confirm} onChange={set("confirm")} required minLength={10} autoComplete="new-password" />
         </label>
         {error && <div className="callout callout-bad">{error}</div>}
-        <button className="btn btn-primary btn-block" disabled={busy}>{busy ? "Setting up…" : "Create company and admin"}</button>
+        <button className="btn btn-primary btn-lg btn-block" disabled={busy}>{busy ? "Setting up…" : "Create company and admin"}</button>
       </form>
     </div>
   );

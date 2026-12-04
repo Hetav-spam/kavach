@@ -16,3 +16,5 @@ One line per exchange: date (IST) · owner input → response.
 - 2026-12-05 03:28 · "You haven't gone through Invaq's repo thoroughly" → full gap review (docs/research/invaq-gap-review-2026-12.md); CI safety nets ported.
 - 2026-12-05 03:32 · Chose one install per company, ≥ 50% profit after each company's server → recorded; pricing redo next.
 - 2026-12-05 03:45 · Design thread: restore the original logo (deck) → logo kit SVGs + favicon/PWA/Apple icons wired in; restyle waits for the chosen design.
+- 2026-12-05 04:40 · Design thread: owner picked "Armour, refined", no sidebar ("too AI slop") → web app restyled to the design system (top bar, account menu, phone tab bar, tokens, self-hosted fonts); separate PR, demo laptop untouched.
+- 2026-12-05 04:48 · "Merge all proper PRs, fix the conflicted one; before-vs-after deck slide; is Gemini real; is post-quantum in?" → merging, then slide, Gemini check; branding/colour refinement goes to the design thread.

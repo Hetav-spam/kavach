@@ -12,7 +12,7 @@ const EXAMPLES = ["relocation bonus", "\"notice period\"", "salary revision", "p
 
 export function Search() {
   const { user } = useAuth();
-  const [q, setQ] = useState("");
+  const [q, setQ] = useState(() => new URLSearchParams(location.hash.split("?")[1] ?? "").get("q") ?? "");
   const [res, setRes] = useState<SearchResponse | null>(null);
   const [busy, setBusy] = useState(false);
   const [docCount, setDocCount] = useState<number | null>(null);
@@ -20,6 +20,7 @@ export function Search() {
 
   useEffect(() => {
     api.documents().then((d) => setDocCount(d.length), () => setDocCount(null));
+    if (q) void run(q); // opened from the top-bar search
   }, []);
 
   const run = async (query: string) => {
@@ -60,8 +61,8 @@ export function Search() {
       <p className="scope-line">
         <ShieldCheck size={15} />
         <span>
-          Searching {docCount ?? "…"} document{docCount === 1 ? "" : "s"} you are allowed to see (scope:{" "}
-          <strong>{scopeLabel[scope] ?? scope}</strong>)
+          Results only come from the {docCount ?? "…"} document{docCount === 1 ? "" : "s"} you can open (
+          <strong>{scopeLabel[scope] ?? scope}</strong>). Every search is recorded in the audit log.
         </span>
       </p>
 
@@ -80,8 +81,8 @@ export function Search() {
           {res.results.length === 0 ? (
             <div className="card empty">
               <FileSearch size={36} />
-              <p>No documents you can access match “{res.query}”.</p>
-              <p className="muted small">Documents outside your scope are never searched, so they can’t show up here.</p>
+              <h3>No matches for “{res.query}”</h3>
+              <p className="small">Try a different word, or check the spelling.</p>
             </div>
           ) : (
             res.results.map((r) => (

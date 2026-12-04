@@ -1,9 +1,9 @@
 import { useState, type FormEvent } from "react";
-import { KeyRound, Lock, LogIn, ShieldCheck, User as UserIcon, Users } from "lucide-react";
+import { Lock, ShieldCheck, User as UserIcon, Users } from "lucide-react";
 import type { ReactNode } from "react";
 import { useAuth } from "../auth";
 import { ApiError } from "../api";
-import { Wordmark } from "../components/Logo";
+import { StackedLogo } from "../components/Logo";
 
 export function Login() {
   const { login, config } = useAuth();
@@ -35,35 +35,28 @@ export function Login() {
 
   return (
     <div className="login-page">
-      <div className="login-hero">
-        <Wordmark size={44} />
-        <h2>Every HR document, encrypted at rest and searchable by the people allowed to see it.</h2>
-        <ul>
-          <li><Lock size={16} /> Per-file AES-256-GCM keys</li>
-          <li><KeyRound size={16} /> Post-quantum hybrid key wrapping</li>
-          <li><ShieldCheck size={16} /> Tamper-evident, signed audit trail</li>
-        </ul>
+      <div className="login-brand">
+        <StackedLogo height={88} />
+        {config?.company && <span className="muted">{config.company}</span>}
       </div>
       <div className="login-card card">
-        <h1>Sign in</h1>
-        {config?.company && <p className="muted">{config.company}</p>}
+        <h1>Sign in to Kavach</h1>
+        <p className="muted" style={{ marginBottom: 20 }}>Encrypted HR document vault</p>
         <form onSubmit={submit} className="stack">
           <label className="field">
             <span>Username</span>
-            <input value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" autoFocus required />
+            <input value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" autoCapitalize="none" autoFocus required />
           </label>
           <label className="field">
             <span>Password</span>
             <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required />
           </label>
-          {error && <div className="callout callout-bad">{error}</div>}
-          <button className="btn btn-primary btn-block" disabled={busy}>
-            <LogIn size={16} /> {busy ? "Signing in…" : "Sign in"}
+          {error && <div className="callout callout-bad" role="alert">{error}</div>}
+          <button className="btn btn-primary btn-lg btn-block" disabled={busy}>
+            {busy ? <><span className="spinner" /> Signing in…</> : "Sign in"}
           </button>
         </form>
-        <p className="crypto-line">
-          <Lock size={13} /> Files are encrypted with AES-256-GCM; keys wrapped with ML-KEM-768 + X25519
-        </p>
+        <p className="login-foot">Every sign-in is recorded in the audit log.</p>
 
         {demo && (
           <div className="demo">
@@ -97,6 +90,9 @@ export function Login() {
           </div>
         )}
       </div>
+      <p className="crypto-line">
+        <Lock size={13} /> AES-256-GCM per file · keys wrapped with {config?.key_wrap ?? "ML-KEM-768 + X25519"}
+      </p>
     </div>
   );
 }
