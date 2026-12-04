@@ -1,0 +1,139 @@
+"""SQLite storage: metadata, roles, FTS5 full-text index, append-only audit log.
+
+One connection guarded by a lock: the demo is single-node and SQLite serialises writes anyway.
+"""
+from __future__ import annotations
+
+import sqlite3
+import threading
+from contextlib import contextmanager
+from pathlib import Path
+from typing import Iterator
+
+SCHEMA = """
+PRAGMA journal_mode=WAL;
+PRAGMA foreign_keys=ON;
+
+-- Roles live in a table, not in code: a new role is one row.
+CREATE TABLE IF NOT EXISTS roles (
+    name TEXT PRIMARY KEY,
+    search_scope TEXT NOT NULL CHECK (search_scope IN ('own','dept','all')),
+    permissions TEXT NOT NULL            -- JSON array of permission strings
+);
+
+CREATE TABLE IF NOT EXISTS employees (
+    employee_id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    department TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS users (
+    username TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    password_hash TEXT NOT NULL,
+    role TEXT NOT NULL REFERENCES roles(name),
+    department TEXT NOT NULL,
+    employee_id TEXT REFERENCES employees(employee_id)
+);
+
+CREATE TABLE IF NOT EXISTS doc_types (
+    name TEXT PRIMARY KEY,
+    keywords TEXT NOT NULL                -- JSON array, lower-case
+);
+
+CREATE TABLE IF NOT EXISTS documents (
+    id TEXT PRIMARY KEY,
+    filename TEXT NOT NULL,
+    mime TEXT NOT NULL,
+    size INTEGER NOT NULL,
+    doc_type TEXT NOT NULL,
+    type_source TEXT NOT NULL,
+    type_confidence REAL NOT NULL DEFAULT 0,
+    department TEXT NOT NULL,
+    owner_employee_id TEXT NOT NULL REFERENCES employees(employee_id),
+    is_scan INTEGER NOT NULL DEFAULT 0,
+    ocr_chars INTEGER NOT NULL DEFAULT 0,
+    wrapped_key BLOB NOT NULL,            -- per-file key, wrapped by ML-KEM-768 + X25519
+    cipher_sha3 TEXT NOT NULL,            -- SHA3-256 of the stored ciphertext
+    uploaded_by TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    expires_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_documents_scope ON documents(department, owner_employee_id);
+
+CREATE VIRTUAL TABLE IF NOT EXISTS docs_fts USING fts5(
+    doc_id UNINDEXED, filename, content, tokenize = 'unicode61 remove_diacritics 2'
+);
+
+CREATE TABLE IF NOT EXISTS delete_requests (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    doc_id TEXT NOT NULL,
+    doc_name TEXT NOT NULL,
+    requested_by TEXT NOT NULL,
+    reason TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','approved','rejected')),
+    decided_by TEXT,
+    created_at TEXT NOT NULL,
+    decided_at TEXT
+);
+
+-- Append-only audit log, hash-chained with SHA3-256.
+CREATE TABLE IF NOT EXISTS audit_log (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    ts TEXT NOT NULL,
+    username TEXT NOT NULL,
+    role TEXT NOT NULL,
+    action TEXT NOT NULL,
+    doc_id TEXT,
+    doc_name TEXT,
+    detail TEXT NOT NULL DEFAULT '',
+    prev_hash TEXT NOT NULL,
+    hash TEXT NOT NULL
+);
+CREATE TRIGGER IF NOT EXISTS audit_no_update BEFORE UPDATE ON audit_log
+BEGIN SELECT RAISE(ABORT, 'audit log is append-only: UPDATE blocked'); END;
+CREATE TRIGGER IF NOT EXISTS audit_no_delete BEFORE DELETE ON audit_log
+BEGIN SELECT RAISE(ABORT, 'audit log is append-only: DELETE blocked'); END;
+
+-- Signed checkpoints over the chain head (ML-DSA-65). Also append-only.
+CREATE TABLE IF NOT EXISTS audit_checkpoints (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    upto_id INTEGER NOT NULL,
+    chain_hash TEXT NOT NULL,
+    ts TEXT NOT NULL,
+    signature BLOB NOT NULL
+);
+CREATE TRIGGER IF NOT EXISTS ckpt_no_update BEFORE UPDATE ON audit_checkpoints
+BEGIN SELECT RAISE(ABORT, 'checkpoints are append-only'); END;
+CREATE TRIGGER IF NOT EXISTS ckpt_no_delete BEFORE DELETE ON audit_checkpoints
+BEGIN SELECT RAISE(ABORT, 'checkpoints are append-only'); END;
+"""
+
+
+class Database:
+    def __init__(self, path: Path):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        self.conn = sqlite3.connect(path, check_same_thread=False, isolation_level=None)
+        self.conn.row_factory = sqlite3.Row
+        self.lock = threading.RLock()
+        with self.lock:
+            self.conn.executescript(SCHEMA)
+
+    @contextmanager
+    def tx(self) -> Iterator[sqlite3.Connection]:
+        with self.lock:
+            self.conn.execute("BEGIN IMMEDIATE")
+            try:
+                yield self.conn
+                self.conn.execute("COMMIT")
+            except BaseException:
+                self.conn.execute("ROLLBACK")
+                raise
+
+    def one(self, sql: str, params: tuple = ()) -> sqlite3.Row | None:
+        with self.lock:
+            return self.conn.execute(sql, params).fetchone()
+
+    def all(self, sql: str, params: tuple = ()) -> list[sqlite3.Row]:
+        with self.lock:
+            return self.conn.execute(sql, params).fetchall()

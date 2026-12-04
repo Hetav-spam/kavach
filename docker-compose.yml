@@ -1,0 +1,41 @@
+# Run everything: docker compose up --build   → http://localhost:8080
+# First start creates the master key in ./secrets/master_key (kept out of git and out of the image)
+# and seeds 10 fictional sample documents and 6 demo users (password kavach123).
+
+services:
+  keygen:
+    # One-shot: creates the 32-byte master key if missing. Never overwrites an existing key.
+    build: .
+    image: kavach:local
+    user: "0:0"
+    command: ["sh", "-c", "python scripts/init_secrets.py /secrets/master_key && chown 10001 /secrets/master_key && chmod 400 /secrets/master_key"]
+    volumes:
+      - ./secrets:/secrets
+    restart: "no"
+
+  kavach:
+    image: kavach:local
+    depends_on:
+      keygen:
+        condition: service_completed_successfully
+    ports:
+      - "${KAVACH_PORT:-8080}:8000"
+    environment:
+      KAVACH_FEATURES: ${KAVACH_FEATURES:-}
+      OLLAMA_URL: ${OLLAMA_URL:-https://ollama.com}
+      OLLAMA_API_KEY: ${OLLAMA_API_KEY:-}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-gemma4:31b}
+    volumes:
+      - kavach-data:/data                 # ciphertext + SQLite only
+      - ./secrets:/run/secrets:ro          # master key, mounted read-only like a Docker secret
+    extra_hosts:
+      - "host.docker.internal:host-gateway" # for a local Ollama, if you have one
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+volumes:
+  kavach-data:

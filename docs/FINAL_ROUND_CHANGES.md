@@ -1,0 +1,24 @@
+# Final-round changes: ready to switch on
+
+Team-internal. The submitted deck (slide 6) lists the changes the panel is likely to ask for. Each one is already built,
+tested, and **off by default**. Nothing here is claimed in the deck. If the panel asks for one of these, switch it on,
+walk through the code, run its test, and present it honestly as the change made on the day. If the panel asks for
+something else, the same structure (flags, roles table, types table) keeps the change small.
+
+Switch on: set `KAVACH_FEATURES` in `.env` (comma list, or `all`) and run `docker compose up -d`.
+
+| Likely ask (deck) | Flag / where | What it does | Test | Code to show |
+|---|---|---|---|---|
+| Watermark on downloads | `watermark` | Stamps "Kavach · downloaded by <user> · <time> · CONFIDENTIAL" on every PDF page (+ faint diagonal mark); images get a footer band. Audit row says `watermarked`. | `test_watermark_on_download` | `apps/api/kavach/watermark.py`, `_serve()` in `main.py` |
+| Retention dates | `retention` | Optional expiry date on upload; daily purge job + "Run purge now" (admin). Each purge crypto-shreds the file and logs `purge`. | `test_retention_purge` | `purge_expired()` / `_retention_loop()` in `main.py` |
+| Two-person deletion | `two_person_delete` | Admin requests delete (reason) → pending; a *different* admin approves → crypto-shred (ciphertext + wrapped key gone). Same admin → 409. | `test_two_person_delete` | `_decide()` in `main.py`, `Deletions.tsx` |
+| New role (e.g. Manager) | none needed: add a row to `apps/api/config/roles.json` and restart; or `roles_ui` for an admin page | Role = scope + permission list. No code change. | `test_new_role_and_type_without_code` | `config/roles.json`, `auth.visible_clause()` |
+| New document type | none needed: add to `apps/api/config/doc_types.json`; or `types_ui` for an admin page | Keyword rule; Ollama fallback already exists. | same test | `config/doc_types.json`, `classify.py` |
+
+Manager with a real "team" scope (only their reports) would need a `manager_id` on employees and one more scope value:
+roughly 30 minutes (schema column + one branch in `visible_clause()` + test).
+
+## Rehearsal
+1. `KAVACH_FEATURES=all docker compose up -d`, run `pnpm --filter @kavach/api test` (or `pytest` in apps/api).
+2. Practise each flow once in the browser; note the time each takes.
+3. For the day: start with all flags off (matches the deck), flip only the one the panel asks for.

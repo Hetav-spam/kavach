@@ -1,0 +1,48 @@
+# Security note
+
+## What is encrypted
+- **File contents**: AES-256-GCM, a fresh random 256-bit key (DEK) per file, 96-bit random nonce. The document id is
+  bound as associated data. The GCM tag makes any edited file fail to open (API answers 409 and logs `tamper_detected`).
+- **File keys**: each DEK is wrapped with a **hybrid KEM**: X25519 + **ML-KEM-768** (NIST FIPS 203). Both shared
+  secrets go through HKDF-SHA3-256 into the key-encryption key, so the wrap holds as long as *either* algorithm holds.
+  This protects stored files against "harvest now, decrypt later" by a future quantum computer.
+  AES-256 itself is already considered quantum-resistant (Grover's algorithm only halves the effective strength to 128 bits).
+- **Plaintext never reaches the disk**: OCR runs in memory (Tesseract via stdin/stdout, PDF pages rendered in memory by
+  PyMuPDF). The container runs with a read-only root filesystem and `/tmp` on tmpfs.
+
+## Where the keys are
+- One 32-byte **master secret** in a Docker secret file (`/run/secrets/master_key`, created by the `keygen` one-shot,
+  mode 400, git-ignored, not in the image). X25519, ML-KEM-768, ML-DSA-65 and JWT keys are derived from it with HKDF
+  and separate labels. Nothing secret is in the code or the database.
+- The database holds only wrapped keys.
+
+## Access control
+- One gate (`require(permission)`) on every route; the role is re-read from the database on every request, so a role
+  change applies immediately. Roles are rows (`roles` table / `config/roles.json`).
+- Search applies the role filter **inside the SQL query**, before bm25 ranking: out-of-scope files are never ranked,
+  counted or listed. Opening an out-of-scope file returns 403 and is logged as `denied`.
+- Passwords: Argon2id. Sessions: JWT HS256, 8 h. Unknown users take the same time as wrong passwords.
+
+## Audit log
+- Every login, upload, view, download, search, type change and denial is logged with user, role, time and document.
+- Append-only: SQLite triggers abort any UPDATE or DELETE, for every user including admins.
+- Tamper-evident: each entry stores SHA3-256(previous hash ‖ entry). "Verify chain" recomputes it.
+- Signed checkpoints: "Seal" signs the chain head with **ML-DSA-65** (NIST FIPS 204). A rewritten log can't be re-signed
+  without the master key.
+
+## What is not protected yet (honest gaps)
+- OCR text in the search index is stored in plain form inside SQLite. File names, types and sizes are visible to anyone
+  with the database file.
+- A fully compromised running server can read files while they are open, and can read the master key.
+- The master key sits on the same machine (as a file). Losing it means losing the vault: back it up offline.
+- Watermarking covers PDFs and images; TXT/DOCX downloads are not stamped.
+- Demo users share one password; no MFA; HTTP on localhost (no TLS) in the demo setup.
+
+## What we would add in production
+Encrypted index (SQLCipher), master key in a KMS/HSM with rotation and re-wrapping, SSO with MFA, TLS everywhere,
+off-site signed audit checkpoints, malware scanning of uploads, rate limiting on login.
+
+## Compliance pointer
+DPDP Act 2023 s. 8(5) asks for reasonable security safeguards; DPDP Rules 2025 Rule 6 lists encryption, access
+control, logging and log retention (1 year). Kavach covers encryption, access control and logging; retention dates
+and a purge job are available as a switchable feature.

@@ -1,0 +1,14 @@
+{
+  "_note": "Keyword rules for type detection (lower-case, whole-word match). A new type is one more entry. Ollama is asked only when no rule wins.",
+  "types": [
+    {"name": "Offer letter",      "keywords": ["offer letter", "letter of offer", "pleased to offer", "joining bonus", "relocation bonus", "date of joining", "cost to company", "ctc"]},
+    {"name": "Appointment letter","keywords": ["appointment letter", "letter of appointment", "probation period", "terms of employment"]},
+    {"name": "ID proof",          "keywords": ["aadhaar", "permanent account number", "pan card", "passport", "date of birth", "identity card", "employee id card"]},
+    {"name": "Payslip",           "keywords": ["payslip", "pay slip", "salary slip", "gross earnings", "net pay", "basic salary", "provident fund"]},
+    {"name": "Appraisal",         "keywords": ["appraisal", "performance review", "rating", "key result areas", "kra", "increment"]},
+    {"name": "Relieving letter",  "keywords": ["relieving letter", "relieved from", "last working day", "experience letter"]},
+    {"name": "Bank details",      "keywords": ["ifsc", "account number", "cancelled cheque", "bank account", "beneficiary"]},
+    {"name": "Policy",            "keywords": ["policy", "code of conduct", "leave policy", "applies to all employees"]},
+    {"name": "Other",             "keywords": []}
+  ]
+}
