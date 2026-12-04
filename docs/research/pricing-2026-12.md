@@ -1,5 +1,32 @@
 # Kavach pricing research (4 Dec 2026)
 
+> **Update, 4 Dec (owner decision): one install per company, at least 50% profit after that company's own server.**
+> Section 0 below replaces the shared-hosting assumption for this model. Sections 1 to 6 stay as the source of the
+> per-employee cost lines.
+
+## 0. Per-install pricing (current)
+
+Each customer gets its own VPS in India (Hostinger, renewal prices), its own master key and its own backups.
+Model: [`costing/per_install.py`](costing/per_install.py) (run it to reproduce). Worst case everywhere: renewal price,
+full storage and AI quotas on Gemini 3.8 Flash at the 2027 price, overheads as at 10 customers, BillDesk worst card
+mix (4.18%), 2% bad debt, 10% contingency, plus ₹300/month per install for backups, uptime alerts and updates (*assumption*).
+
+| Tier | Per employee (monthly / annual) | **Platform fee per install** | Server | Minimum seats | Worst-case margin |
+|---|---|---|---|---|---|
+| **Starter** | ₹39 / ₹35 | **₹2,699/month** | KVM 1 (1 vCPU, 4 GB), ₹999 | 50 (up to 200) | 50.1% at 50 seats annual; 60.6% at 200 monthly |
+| **Business** | ₹79 / ₹67 | **₹2,699/month** | KVM 2 (2 vCPU, 8 GB), ₹1,199 | 75 | 51.5% at 75 seats annual; 65.4% at 1,000 monthly |
+| **Enterprise** | ₹129 / ₹110 | **included** | KVM 4 (4 vCPU, 16 GB), ₹2,399 | 300 | 52.5% at 300 seats annual; 64.0% at 1,000 monthly |
+
+Smallest bills (annual, ex-GST): Starter 50 seats ₹4,449/month, Business 75 seats ₹7,724/month, Enterprise 300 seats
+₹33,000/month. The platform fee is what makes the server pay for itself at small seat counts; without it Starter at 50
+seats would fall below 50%. Hostinger's intro prices (24-month term) and Gemini Flash-Lite are upside, not in the margins.
+The old "Dedicated" tier is now the default for everyone and is dropped.
+
+Without a platform fee, Starter would need about 290 seats to reach 50% after its own server, so a fee (or a much
+higher per-seat price) is unavoidable for small companies under one-server-per-company. Open for the owner: is
+₹2,699/month acceptable for a 50-person company, and confirm customer data stays in India (Hostinger Mumbai).
+
+
 Product: Kavach, encrypted HR document vault with OCR search, at **kavach.vaquah.in** (web, Android, iOS, desktop).
 Buyer: HR teams at Indian companies first (BPOs with 50 to 1,000 employees), US later.
 Method: the same one the owner approved for Invaq (sai-ac-services-micro-app `docs/research/pricing-round-2-2026-11.md`):
