@@ -19,12 +19,13 @@ from . import proofs as proofs_mod
 from . import search as search_mod
 from . import watermark
 from .audit import AuditLog, now_iso
-from .auth import User, authenticate, can_open, issue_token, user_from_token, visible_clause
+from .auth import (LOCKOUT_MINUTES, LoginRefused, User, authenticate, can_open, hash_password, issue_token,
+                   password_problem, user_from_token, visible_clause)
 from .config import ALL_FEATURES, VERSION, Settings, load_settings
 from .crypto import FILE_CIPHER_NAME, KEY_WRAP_NAME, KeyRing, read_master_secret, shannon_entropy
 from .db import Database
 from .ocr import tesseract_available
-from .seed import seed_config, seed_people
+from .seed import DEMO_LOGINS, DEMO_PASSWORD, seed_config, seed_people
 from .vault import VaultError, crypto_shred, doc_types, open_plaintext, store
 
 log = logging.getLogger("kavach")
@@ -64,6 +65,56 @@ class RoleBody(BaseModel):
 class TypeBody(BaseModel):
     name: str = Field(min_length=2, max_length=64)
     keywords: list[str] = Field(default_factory=list, max_length=50)
+
+
+_USERNAME = r"^[a-z0-9][a-z0-9._-]{1,63}$"
+_EMP_ID = r"^[A-Za-z0-9][A-Za-z0-9_-]{0,31}$"
+
+
+class SetupBody(BaseModel):
+    company: str = Field(min_length=2, max_length=120)
+    name: str = Field(min_length=2, max_length=80)
+    username: str = Field(pattern=_USERNAME)
+    password: str = Field(max_length=256)
+    employee_id: str = Field(pattern=_EMP_ID)
+    department: str = Field(min_length=2, max_length=60)
+
+
+class PasswordBody(BaseModel):
+    current_password: str = Field(max_length=256)
+    new_password: str = Field(max_length=256)
+
+
+class EmployeeBody(BaseModel):
+    employee_id: str = Field(pattern=_EMP_ID)
+    name: str = Field(min_length=2, max_length=80)
+    department: str = Field(min_length=2, max_length=60)
+
+
+class EmployeePatch(BaseModel):
+    name: str | None = Field(None, min_length=2, max_length=80)
+    department: str | None = Field(None, min_length=2, max_length=60)
+
+
+class NewUserBody(BaseModel):
+    username: str = Field(pattern=_USERNAME)
+    name: str = Field(min_length=2, max_length=80)
+    role: str = Field(max_length=32)
+    department: str = Field(min_length=2, max_length=60)
+    employee_id: str | None = Field(None, pattern=_EMP_ID)
+    temporary_password: str = Field(max_length=256)
+
+
+class UserPatch(BaseModel):
+    name: str | None = Field(None, min_length=2, max_length=80)
+    role: str | None = Field(None, max_length=32)
+    department: str | None = Field(None, min_length=2, max_length=60)
+    employee_id: str | None = Field(None, pattern=_EMP_ID)
+    active: bool | None = None
+
+
+class ResetBody(BaseModel):
+    temporary_password: str = Field(max_length=256)
 
 
 KNOWN_PERMISSIONS = {"doc.read", "doc.upload", "doc.retype", "audit.read", "doc.delete", "admin.manage"}
@@ -111,6 +162,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     def require(permission: str) -> Callable[[User], User]:
         def dep(user: Annotated[User, Depends(current_user)]) -> User:
+            if user.must_change_password:
+                raise HTTPException(403, "Change your temporary password first")
             if not user.can(permission):
                 audit.record(user.username, user.role, "denied", detail=f"missing permission {permission}")
                 raise HTTPException(403, "Not allowed for your role")
@@ -144,6 +197,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "features": {f: settings.on(f) for f in ALL_FEATURES},
             "doc_types": list(doc_types(db)),
             "departments": [r["department"] for r in db.all("SELECT DISTINCT department FROM employees ORDER BY 1")],
+            "company": _company(),
+            "setup_needed": db.one("SELECT 1 FROM users LIMIT 1") is None,
+            "demo": {"password": DEMO_PASSWORD, "logins": DEMO_LOGINS} if settings.seed_demo else None,
             "key_wrap": KEY_WRAP_NAME,
             "file_cipher": FILE_CIPHER_NAME,
             "version": VERSION,
@@ -151,16 +207,77 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.post("/api/auth/login")
     def login(body: LoginBody):
-        user = authenticate(db, body.username.strip(), body.password)
-        if user is None:
-            audit.record(body.username.strip()[:64] or "?", "-", "login_failed")
+        username = body.username.strip().lower()
+        try:
+            user = authenticate(db, username, body.password)
+        except LoginRefused as exc:
+            audit.record(username[:64] or "?", "-", "login_failed", detail=exc.reason)
+            if exc.locked:
+                raise HTTPException(429, f"Too many failed attempts. Try again in {LOCKOUT_MINUTES} minutes "
+                                         "or ask an admin to reset your password.")
             raise HTTPException(401, "Wrong username or password")
         audit.record(user.username, user.role, "login")
         return {"token": issue_token(user, keys.jwt_secret, settings.jwt_ttl_minutes), "user": user.public()}
 
+    def _company() -> str:
+        row = db.one("SELECT value FROM app_settings WHERE key = 'company'")
+        return row["value"] if row else ""
+
+    @app.post("/api/setup")
+    def setup(body: SetupBody):
+        """First run only: create the company and its first admin. Refused once any user exists."""
+        problem = password_problem(body.password, body.username)
+        if problem:
+            raise HTTPException(422, problem)
+        pw = hash_password(body.password)
+        with db.tx() as c:
+            if c.execute("SELECT 1 FROM users LIMIT 1").fetchone():
+                raise HTTPException(409, "Kavach is already set up. Sign in instead.")
+            c.execute("INSERT OR REPLACE INTO app_settings VALUES ('company', ?)", (body.company.strip(),))
+            c.execute("INSERT OR IGNORE INTO employees VALUES (?,?,?)",
+                      (body.employee_id, body.name.strip(), body.department.strip()))
+            c.execute("INSERT INTO users (username, name, password_hash, role, department, employee_id, created_at)"
+                      " VALUES (?,?,?,?,?,?,?)", (body.username, body.name.strip(), pw, "admin",
+                                                  body.department.strip(), body.employee_id, now_iso()))
+        user = load_user_or_401(body.username)
+        audit.record(user.username, user.role, "setup", detail=f"company={body.company.strip()}")
+        return {"token": issue_token(user, keys.jwt_secret, settings.jwt_ttl_minutes), "user": user.public()}
+
+    def load_user_or_401(username: str) -> User:
+        from .auth import load_user
+        user = load_user(db, username)
+        if user is None:
+            raise HTTPException(401, "Account not found or deactivated")
+        return user
+
     @app.get("/api/me")
     def me(user: Annotated[User, Depends(current_user)]):
         return user.public()
+
+    @app.post("/api/me/password")
+    def change_password(body: PasswordBody, user: Annotated[User, Depends(current_user)]):
+        try:
+            authenticate(db, user.username, body.current_password)
+        except LoginRefused as exc:
+            audit.record(user.username, user.role, "login_failed", detail=f"password change: {exc.reason}")
+            raise HTTPException(429 if exc.locked else 422,
+                                "Too many failed attempts" if exc.locked else "Current password is wrong")
+        problem = password_problem(body.new_password, user.username)
+        if problem or body.new_password == body.current_password:
+            raise HTTPException(422, problem or "Choose a password different from the current one")
+        with db.tx() as c:
+            c.execute("UPDATE users SET password_hash = ?, must_change_password = 0, token_version = token_version + 1"
+                      " WHERE username = ?", (hash_password(body.new_password), user.username))
+        fresh = load_user_or_401(user.username)
+        audit.record(user.username, user.role, "password_change", detail="other sessions signed out")
+        return {"token": issue_token(fresh, keys.jwt_secret, settings.jwt_ttl_minutes), "user": fresh.public()}
+
+    @app.post("/api/me/sign-out-everywhere", status_code=204)
+    def sign_out_everywhere(user: Annotated[User, Depends(current_user)]):
+        with db.tx() as c:
+            c.execute("UPDATE users SET token_version = token_version + 1 WHERE username = ?", (user.username,))
+        audit.record(user.username, user.role, "sign_out_all")
+        return Response(status_code=204)
 
     # ---- documents ---------------------------------------------------------------------------------------------
     @app.get("/api/documents")
@@ -407,6 +524,125 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             c.execute("INSERT INTO doc_types VALUES (?,?)", (name, json.dumps(kws)))
         audit.record(user.username, user.role, "type_create", detail=f"{name}: {', '.join(kws)}")
         return {"name": name, "keywords": kws}
+
+    # ---- people (admin) ----------------------------------------------------------------------------------------
+    def _role_exists(name: str) -> None:
+        if not db.one("SELECT 1 FROM roles WHERE name = ?", (name,)):
+            raise HTTPException(422, f"Unknown role {name}")
+
+    def _employee_exists(employee_id: str | None) -> None:
+        if employee_id and not db.one("SELECT 1 FROM employees WHERE employee_id = ?", (employee_id,)):
+            raise HTTPException(422, f"Unknown employee {employee_id}")
+
+    def _active_admins(c, excluding: str) -> int:
+        rows = c.execute("SELECT r.permissions FROM users u JOIN roles r ON r.name = u.role"
+                         " WHERE u.active = 1 AND u.username != ?", (excluding,)).fetchall()
+        return sum("admin.manage" in json.loads(r["permissions"]) for r in rows)
+
+    _USER_FIELDS = ("SELECT username, name, role, department, employee_id, active, must_change_password,"
+                    " locked_until, created_at FROM users")
+
+    def _user_json(row) -> dict:
+        d = dict(row)
+        d["active"], d["must_change_password"] = bool(d["active"]), bool(d["must_change_password"])
+        return d
+
+    @app.get("/api/role-names")
+    def role_names(user: Annotated[User, Depends(require("admin.manage"))]):
+        return [{"name": r["name"]} for r in db.all("SELECT name FROM roles ORDER BY rowid")]
+
+    @app.get("/api/users")
+    def list_users(user: Annotated[User, Depends(require("admin.manage"))]):
+        return [_user_json(r) for r in db.all(f"{_USER_FIELDS} ORDER BY active DESC, department, name")]
+
+    @app.post("/api/users", status_code=201)
+    def create_user(body: NewUserBody, user: Annotated[User, Depends(require("admin.manage"))]):
+        _role_exists(body.role)
+        _employee_exists(body.employee_id)
+        problem = password_problem(body.temporary_password, body.username)
+        if problem:
+            raise HTTPException(422, problem)
+        with db.tx() as c:
+            if c.execute("SELECT 1 FROM users WHERE username = ?", (body.username,)).fetchone():
+                raise HTTPException(409, "Username already taken")
+            c.execute("INSERT INTO users (username, name, password_hash, role, department, employee_id,"
+                      " must_change_password, created_at) VALUES (?,?,?,?,?,?,1,?)",
+                      (body.username, body.name.strip(), hash_password(body.temporary_password), body.role,
+                       body.department.strip(), body.employee_id, now_iso()))
+        audit.record(user.username, user.role, "user_create", detail=f"{body.username} role={body.role}")
+        return _user_json(db.one(f"{_USER_FIELDS} WHERE username = ?", (body.username,)))
+
+    @app.patch("/api/users/{username}")
+    def update_user(username: str, body: UserPatch, user: Annotated[User, Depends(require("admin.manage"))]):
+        changes = body.model_dump(exclude_unset=True)
+        if not changes:
+            raise HTTPException(422, "Nothing to change")
+        if "role" in changes:
+            _role_exists(changes["role"])
+        _employee_exists(changes.get("employee_id"))
+        with db.tx() as c:
+            if not c.execute("SELECT 1 FROM users WHERE username = ?", (username,)).fetchone():
+                raise HTTPException(404, "User not found")
+            demoting = changes.get("active") is False or (
+                "role" in changes and "admin.manage" not in json.loads(
+                    c.execute("SELECT permissions FROM roles WHERE name = ?", (changes["role"],)).fetchone()[0]))
+            if demoting and _active_admins(c, username) == 0:
+                raise HTTPException(409, "Kavach needs at least one active admin")
+            if username == user.username and changes.get("active") is False:
+                raise HTTPException(409, "You cannot deactivate your own account")
+            if "active" in changes:
+                changes["active"] = int(changes["active"])
+            sets = ", ".join(f"{k} = ?" for k in changes)
+            # Any change to access ends the user's current sessions so it applies immediately.
+            c.execute(f"UPDATE users SET {sets}, token_version = token_version + 1 WHERE username = ?",
+                      (*changes.values(), username))
+        audit.record(user.username, user.role, "user_update",
+                     detail=f"{username}: " + ", ".join(f"{k}={v}" for k, v in changes.items()))
+        return _user_json(db.one(f"{_USER_FIELDS} WHERE username = ?", (username,)))
+
+    @app.post("/api/users/{username}/reset-password")
+    def reset_password(username: str, body: ResetBody, user: Annotated[User, Depends(require("admin.manage"))]):
+        problem = password_problem(body.temporary_password, username)
+        if problem:
+            raise HTTPException(422, problem)
+        with db.tx() as c:
+            cur = c.execute("UPDATE users SET password_hash = ?, must_change_password = 1, failed_logins = 0,"
+                            " locked_until = NULL, token_version = token_version + 1 WHERE username = ?",
+                            (hash_password(body.temporary_password), username))
+            if cur.rowcount == 0:
+                raise HTTPException(404, "User not found")
+        audit.record(user.username, user.role, "password_reset", detail=f"{username}: temporary password set, unlocked")
+        return _user_json(db.one(f"{_USER_FIELDS} WHERE username = ?", (username,)))
+
+    @app.post("/api/employees", status_code=201)
+    def create_employee(body: EmployeeBody, user: Annotated[User, Depends(require("admin.manage"))]):
+        with db.tx() as c:
+            if c.execute("SELECT 1 FROM employees WHERE employee_id = ?", (body.employee_id,)).fetchone():
+                raise HTTPException(409, "Employee ID already exists")
+            c.execute("INSERT INTO employees VALUES (?,?,?)",
+                      (body.employee_id, body.name.strip(), body.department.strip()))
+        audit.record(user.username, user.role, "employee_create",
+                     detail=f"{body.employee_id} {body.name.strip()} dept={body.department.strip()}")
+        return {"employee_id": body.employee_id, "name": body.name.strip(), "department": body.department.strip()}
+
+    @app.patch("/api/employees/{employee_id}")
+    def update_employee(employee_id: str, body: EmployeePatch,
+                        user: Annotated[User, Depends(require("admin.manage"))]):
+        changes = {k: v.strip() for k, v in body.model_dump(exclude_unset=True).items() if v}
+        if not changes:
+            raise HTTPException(422, "Nothing to change")
+        with db.tx() as c:
+            if not c.execute("SELECT 1 FROM employees WHERE employee_id = ?", (employee_id,)).fetchone():
+                raise HTTPException(404, "Employee not found")
+            c.execute(f"UPDATE employees SET {', '.join(f'{k} = ?' for k in changes)} WHERE employee_id = ?",
+                      (*changes.values(), employee_id))
+            if "department" in changes:
+                # A transfer moves the employee's documents to the new department's HR scope.
+                c.execute("UPDATE documents SET department = ? WHERE owner_employee_id = ?",
+                          (changes["department"], employee_id))
+        audit.record(user.username, user.role, "employee_update",
+                     detail=f"{employee_id}: " + ", ".join(f"{k}={v}" for k, v in changes.items()))
+        return dict(db.one("SELECT * FROM employees WHERE employee_id = ?", (employee_id,)))
 
     # ---- web app -----------------------------------------------------------------------------------------------
     if settings.web_dist and (settings.web_dist / "index.html").exists():

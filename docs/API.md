@@ -1,23 +1,39 @@
 # Kavach HTTP API (v1)
 
-All routes are under `/api`. Every route except `POST /api/auth/login`, `GET /api/health` and `GET /api/config`
-needs `Authorization: Bearer <jwt>`. Errors are JSON: `{"detail": "message"}` with 400/401/403/404/409/422.
-Role checks happen on **every** request (one gate: `require(permission)` in `apps/api/kavach/rbac.py`).
+All routes are under `/api`. Every route except `POST /api/auth/login`, `POST /api/setup`, `GET /api/health` and
+`GET /api/config` needs `Authorization: Bearer <jwt>`. Errors are JSON: `{"detail": "message"}` with
+400/401/403/404/409/422/429. Role checks happen on **every** request (one gate: `require(permission)` in `main.py`).
+An account with a temporary password gets 403 on every permission route until it changes the password.
 
 ## Auth
 | Method | Path | Body | Returns |
 |---|---|---|---|
-| POST | `/api/auth/login` | `{username, password}` | `{token, user}` |
+| POST | `/api/setup` | `{company, name, username, password, employee_id, department}` | `{token, user}`; first run only, 409 once any user exists |
+| POST | `/api/auth/login` | `{username, password}` | `{token, user}`; 401 wrong/deactivated, 429 locked (5 failures → 15 min) |
 | GET | `/api/me` | – | `user` |
+| POST | `/api/me/password` | `{current_password, new_password}` | `{token, user}`; ends every other session |
+| POST | `/api/me/sign-out-everywhere` | – | 204; ends every session including this one |
 
-`user` = `{username, name, role, department, employee_id, permissions: string[], search_scope: "own"|"dept"|"all"}`
+`user` = `{username, name, role, department, employee_id, permissions: string[], search_scope: "own"|"dept"|"all",
+must_change_password: bool}`. Passwords: ≥ 10 characters, must not contain the username. Tokens carry a version that
+password changes, resets, deactivation and role changes bump, so old tokens stop working at once.
 
-Demo users (password `kavach123`): `emp.riya` (employee EMP0142, Operations), `emp.arjun` (employee EMP0207, Finance),
-`hr.ops` (HR, Operations), `hr.fin` (HR, Finance), `admin` (admin), `admin2` (second admin, for two-person delete).
-The authoritative list is `apps/api/kavach/seed.py`.
+Demo mode only (`KAVACH_SEED_DEMO=1`): users `emp.riya`, `emp.arjun`, `hr.ops`, `hr.fin`, `admin`, `admin2`, password
+`kavach123` (`apps/api/kavach/seed.py`). Production installs have no default accounts.
+
+## People (`admin.manage`)
+| Method | Path | Body | Notes |
+|---|---|---|---|
+| GET | `/api/users` | – | `[{username, name, role, department, employee_id, active, must_change_password, locked_until, created_at}]` |
+| POST | `/api/users` | `{username, name, role, department, employee_id?, temporary_password}` | 201; must change at first sign-in |
+| PATCH | `/api/users/{username}` | any of `{name, role, department, employee_id, active}` | ends the user's sessions; 409 if it would leave no active admin or deactivate yourself |
+| POST | `/api/users/{username}/reset-password` | `{temporary_password}` | unlocks, ends sessions, must change |
+| GET | `/api/role-names` | – | `[{name}]` |
+| POST | `/api/employees` | `{employee_id, name, department}` | 201 |
+| PATCH | `/api/employees/{id}` | `{name?, department?}` | a department change moves the employee's documents to that department's HR scope |
 
 ## Config
-`GET /api/config` → `{features: {watermark, retention, two_person_delete, roles_ui, types_ui, proofs_page, access_view, id_masking}, doc_types: string[],
+`GET /api/config` → `{company, setup_needed, demo: {password, logins[]} | null, features: {watermark, retention, two_person_delete, roles_ui, types_ui, proofs_page, access_view, id_masking}, doc_types: string[],
 departments: string[], key_wrap: string, file_cipher: string, version: string}`. Features are off by default and switched on with the
 `KAVACH_FEATURES` env var (comma list). The UI hides anything whose flag is off.
 
@@ -52,7 +68,8 @@ Quotes in `q` make a phrase; otherwise all words must match (prefix match on the
 | POST | `/api/audit/seal` | new checkpoint (signs the latest chain hash with ML-DSA-65) |
 
 Actions: `login`, `login_failed`, `upload`, `view`, `download`, `search`, `retype`, `denied`, `delete_request`,
-`delete_approve`, `delete_reject`, `purge`, `seal`, `role_create`, `type_create`, `tamper_detected`, `proofs_run`.
+`delete_approve`, `delete_reject`, `purge`, `seal`, `role_create`, `type_create`, `tamper_detected`, `proofs_run`, `setup`, `user_create`, `user_update`, `password_reset`, `password_change`, `sign_out_all`,
+`employee_create`, `employee_update`. `login_failed` details say why (wrong password, unknown user, locked, deactivated).
 
 A download/view of a file whose ciphertext was modified returns **409** (GCM tag check failed) and logs `tamper_detected`.
 

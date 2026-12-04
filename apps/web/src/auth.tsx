@@ -7,6 +7,8 @@ interface AuthState {
   config: AppConfig | null;
   ready: boolean;
   login: (username: string, password: string) => Promise<void>;
+  /** Store a token + user returned by setup or a password change. */
+  setSession: (token: string, user: User) => void;
   logout: () => void;
   can: (permission: string) => boolean;
   refreshConfig: () => Promise<void>;
@@ -80,17 +82,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [config, refreshConfig],
   );
 
+  const setSession = useCallback((token: string, u: User) => {
+    tokenStore.set(token);
+    setUser(u);
+  }, []);
+
   const value = useMemo<AuthState>(
     () => ({
       user,
       config,
       ready,
       login,
+      setSession,
       logout,
       refreshConfig,
       can: (p) => !!user?.permissions.includes(p),
     }),
-    [user, config, ready, login, logout, refreshConfig],
+    [user, config, ready, login, setSession, logout, refreshConfig],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

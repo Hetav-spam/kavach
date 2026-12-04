@@ -1,5 +1,9 @@
 # Demo runbook (finale, 5 Dec 2026)
 
+## Demo mode (required for the finale)
+`.env` must contain `KAVACH_SEED_DEMO=1`. Without it a fresh vault starts empty with the first-time setup screen
+(that is the production behaviour). Changing it needs a fresh vault: `docker compose down -v && docker compose up -d`.
+
 ## Before you leave
 - [ ] `git pull`, `docker compose up --build` once at home (images cached), log in, check 10 documents.
 - [ ] `.env` has `OLLAMA_API_KEY` (or accept rules-only detection). Keep a copy of `secrets/master_key` on the pen drive.
