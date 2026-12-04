@@ -59,3 +59,11 @@ def test_provider_switch(monkeypatch):
     assert c.classify("no keywords", "x.pdf", types, "", "", 1).source == "fallback"
     assert c.classify("payslip", "x.pdf", types, "", "", 1).source == "rules"
     assert calls == ["gemini", "ollama"]
+
+
+def test_mask_ids():
+    from kavach.masking import mask_ids
+
+    text, n = mask_ids("Aadhaar 2345-6789-0124 / 234567890124, acct 000123456789, bad 2345 6789 0125, PAN ABCPM1234Z")
+    assert "XXXX XXXX 0124" in text and "000123456789" in text and "2345 6789 0125" in text
+    assert "XXXXXX234Z" in text and n == {"aadhaar": 2, "pan": 1}

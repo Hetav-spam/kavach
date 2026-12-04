@@ -16,6 +16,7 @@ from .classify import Classification, classify
 from .config import Settings
 from .crypto import KeyRing, WrappedKey, decrypt_file, encrypt_file
 from .db import Database
+from .masking import mask_ids
 from .ocr import SUPPORTED, extract, sniff_mime
 
 
@@ -27,6 +28,7 @@ class VaultError(ValueError):
 class Stored:
     doc_id: str
     classification: Classification
+    masked: dict | None = None
 
 
 def doc_types(db: Database) -> dict[str, list[str]]:
@@ -52,13 +54,16 @@ def store(db: Database, keys: KeyRing, settings: Settings, *, data: bytes, filen
         raise VaultError("Unsupported file type. Use PDF, PNG, JPG, TIFF, DOCX or TXT.")
 
     extracted = extract(data, mime)  # in memory
+    index_text, masked = extracted.text, None
+    if settings.on("id_masking"):  # before classify, so ID numbers never reach the AI provider
+        index_text, masked = mask_ids(extracted.text)
     types = doc_types(db)
     if doc_type:
         if doc_type not in types:
             raise VaultError("Unknown document type")
         result = Classification(doc_type, "manual", 1.0)
     else:
-        result = classify(extracted.text, filename, types, settings.ollama_url, settings.ollama_model,
+        result = classify(index_text, filename, types, settings.ollama_url, settings.ollama_model,
                           settings.ollama_timeout)
 
     doc_id = uuid.uuid4().hex
@@ -82,11 +87,11 @@ def store(db: Database, keys: KeyRing, settings: Settings, *, data: bytes, filen
                  wrapped, hashlib.sha3_256(blob).hexdigest(), uploaded_by, now_iso(), expires_at),
             )
             c.execute("INSERT INTO docs_fts (doc_id, filename, content) VALUES (?,?,?)",
-                      (doc_id, _safe_name(filename), extracted.text))
+                      (doc_id, _safe_name(filename), index_text))
     except Exception:
         path.unlink(missing_ok=True)
         raise
-    return Stored(doc_id, result)
+    return Stored(doc_id, result, masked)
 
 
 def open_plaintext(db: Database, keys: KeyRing, settings: Settings, doc_id: str) -> tuple[bytes, dict]:

@@ -36,6 +36,7 @@ _Last updated: 5 Dec 2026, 01:40 IST_
 | 3.4 | graphify knowledge graph | Lead | ✅ GRAPH_REPORT.md committed |
 | 4.1 | Owner manual steps (see checklist) | Owner | 🔄 laptop set up + key backed up (5 Dec 02:30) |
 | 5.1 | AI provider switch: Gemini for the product, Ollama kept for the finale | Lead | ✅ PR |
+| 2.4 | Finale extras behind flags: live security proofs page, "who opened my file", Aadhaar/PAN masking (+3 tests) | Lead | ✅ PR |
 | 5.2 | Product track like Invaq: Expo Android/iOS + Tauri desktop, Play internal testing, pricing ≥40% margin, BillDesk | Lead | ⏳ after the finale deck; questions sent to owner |
 
 ## Decisions
@@ -45,8 +46,10 @@ _Last updated: 5 Dec 2026, 01:40 IST_
   SHA3-256 hashing; AES-256-GCM stays for file contents. Not in the submitted deck: mention when asked.
 - **AI via Ollama Cloud** (owner's Mac can't run models); same Ollama `/api/chat` API, so a local Ollama also works.
   Rules classify all samples, so AI is never on the critical path.
-- **No hosting**: Hostinger shared hosting can't run Docker/Python; Render free tier loses files. Laptop demo.
-- **No Cloudflare / paid services.** Base images from `mirror.gcr.io` to avoid Docker Hub pull limits on venue Wi-Fi.
+- **Finale: laptop demo.** Hostinger shared hosting can't run Docker/Python; Render free tier loses files.
+- **Product hosting (5 Dec, owner: ≤ ₹100/month, Cloudflare allowed)**: Oracle Cloud Always Free ARM VM running the same
+  compose file + free Cloudflare Tunnel for HTTPS on kavach.vaquah.in → ₹0/month. Not set up yet.
+- **No paid services.** Base images from `mirror.gcr.io` to avoid Docker Hub pull limits on venue Wi-Fi.
 - Finale features are **off by default** and not claimed in the deck.
 - **5 Dec: AI provider is a setting** (`KAVACH_AI_PROVIDER`): Gemini for the hosted product, Ollama for the finale (playbook rule).
 - Sample company "Orion BPO Services (fictional)"; all people invented.

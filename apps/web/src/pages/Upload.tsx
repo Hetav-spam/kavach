@@ -213,6 +213,16 @@ export function Upload() {
                 )}
                 <dt>OCR</dt>
                 <dd>{result.ocr_chars.toLocaleString()} characters indexed{result.is_scan ? " (scanned image)" : ""}</dd>
+                {result.masked && (
+                  <>
+                    <dt>ID masking</dt>
+                    <dd>
+                      {result.masked.aadhaar + result.masked.pan === 0
+                        ? "No Aadhaar or PAN numbers found"
+                        : `${result.masked.aadhaar} Aadhaar and ${result.masked.pan} PAN masked in the search index (last 4 kept)`}
+                    </dd>
+                  </>
+                )}
                 <dt>Storage</dt>
                 <dd className="ok-text"><Lock size={14} /> Encrypted (AES-256-GCM, per-file key)</dd>
                 {result.expires_at && (

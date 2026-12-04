@@ -10,6 +10,8 @@ import { Audit } from "./pages/Audit";
 import { Deletions } from "./pages/Deletions";
 import { Roles } from "./pages/Roles";
 import { DocTypes } from "./pages/DocTypes";
+import { Proofs } from "./pages/Proofs";
+import { AccessHistory } from "./pages/AccessHistory";
 import { ShieldIcon } from "./components/Logo";
 
 const PAGES: Record<Route, () => React.JSX.Element> = {
@@ -17,6 +19,8 @@ const PAGES: Record<Route, () => React.JSX.Element> = {
   upload: Upload,
   search: Search,
   audit: Audit,
+  proofs: Proofs,
+  access: AccessHistory,
   deletions: Deletions,
   roles: Roles,
   types: DocTypes,

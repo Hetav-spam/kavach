@@ -235,3 +235,42 @@ def test_flags_off_hide_finale_routes(tmp_path):
     assert client.get("/api/roles", headers=h).status_code == 404
     assert client.post("/api/retention/purge", headers=h).status_code == 404
     assert not any(client.get("/api/config").json()["features"].values())
+
+
+# ---- finale extras -----------------------------------------------------------------------------------------------
+
+def test_live_proofs_all_pass(env):
+    client, _ = env
+    h = login(client, "admin")
+    client.get(f"/api/documents/{docs(client, h)['payslip_EMP0142_oct2026.pdf']['id']}/view", headers=h)
+    client.get(f"/api/documents/{docs(client, h)['payslip_EMP0142_oct2026.pdf']['id']}/download", headers=h)
+    client.get("/api/search", params={"q": "payslip"}, headers=h)
+    r = client.post("/api/proofs/run", headers=h).json()
+    failed = [x for x in r["results"] if not x["passed"]]
+    assert r["total"] == 8 and not failed, failed
+    assert client.post("/api/proofs/run", headers=login(client, "hr.ops")).status_code == 403
+
+
+def test_who_opened_my_file(env):
+    client, _ = env
+    hr = login(client, "hr.ops")
+    offer = docs(client, hr)["offer_EMP0142.scan.pdf"]
+    client.get(f"/api/documents/{offer['id']}/view", headers=hr)
+    r = client.get("/api/my-access", headers=login(client, "emp.riya")).json()
+    assert any(e["username"] == "hr.ops" and e["action"] == "view" and e["doc_id"] == offer["id"] for e in r["entries"])
+    # Riya never sees accesses to other people's files
+    owned = set(docs(client, login(client, "emp.riya")))
+    assert {e["doc_name"] for e in r["entries"]} <= owned
+
+
+def test_aadhaar_and_pan_masked_in_index(env):
+    client, settings = env
+    h = login(client, "admin")
+    assert client.get("/api/search", params={"q": '"2345 6789 0124"'}, headers=h).json()["total"] == 0
+    assert client.get("/api/search", params={"q": "ABCPM1234Z"}, headers=h).json()["total"] == 0
+    assert client.get("/api/search", params={"q": '"XXXX XXXX 0124"'}, headers=h).json()["total"] == 1
+    # the encrypted original is untouched: opening it still shows the full number
+    d = docs(client, h)["bank_details_EMP0207.pdf"]
+    pdf = client.get(f"/api/documents/{d['id']}/view", headers=h).content
+    with fitz.open(stream=pdf, filetype="pdf") as doc:
+        assert "2345 6789 0124" in doc[0].get_text()

@@ -18,6 +18,34 @@ export interface Features {
   two_person_delete: boolean;
   roles_ui: boolean;
   types_ui: boolean;
+  proofs_page?: boolean;
+  access_view?: boolean;
+  id_masking?: boolean;
+}
+
+export interface ProofResult {
+  name: string;
+  criterion: string;
+  passed: boolean;
+  evidence: string;
+}
+
+export interface ProofRun {
+  passed: number;
+  total: number;
+  ran_at: string;
+  results: ProofResult[];
+}
+
+export interface AccessEntry {
+  id: number;
+  ts: string;
+  username: string;
+  role: string;
+  action: string;
+  doc_id: string;
+  doc_name: string | null;
+  detail: string;
 }
 
 export interface AppConfig {
@@ -55,7 +83,7 @@ export interface Classification {
   matched?: string[];
 }
 
-export type UploadResult = KDocument & { classification: Classification };
+export type UploadResult = KDocument & { classification: Classification; masked?: { aadhaar: number; pan: number } | null };
 
 export interface VaultProof {
   path: string;
@@ -143,6 +171,7 @@ export interface DocTypeDef {
 export const AUDIT_ACTIONS = [
   "login", "login_failed", "upload", "view", "download", "search", "retype", "denied",
   "delete_request", "delete_approve", "delete_reject", "purge", "seal", "role_create", "type_create",
+  "proofs_run", "tamper_detected",
 ] as const;
 
 // ---------------------------------------------------------------- token + events
@@ -274,6 +303,9 @@ export const api = {
   // silent: the page shows the API's message inline (e.g. "cannot approve your own request")
   approveDeletion: (id: number) => json<unknown>(`/deletions/${id}/approve`, post(), { silent: true }),
   rejectDeletion: (id: number) => json<unknown>(`/deletions/${id}/reject`, post(), { silent: true }),
+
+  runProofs: () => json<ProofRun>("/proofs/run", post()),
+  myAccess: () => json<{ entries: AccessEntry[]; documents: number }>("/my-access"),
 
   purge: () => json<{ purged: number }>("/retention/purge", post()),
 

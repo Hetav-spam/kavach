@@ -17,7 +17,7 @@ Demo users (password `kavach123`): `emp.riya` (employee EMP0142, Operations), `e
 The authoritative list is `apps/api/kavach/seed.py`.
 
 ## Config
-`GET /api/config` → `{features: {watermark, retention, two_person_delete, roles_ui, types_ui}, doc_types: string[],
+`GET /api/config` → `{features: {watermark, retention, two_person_delete, roles_ui, types_ui, proofs_page, access_view, id_masking}, doc_types: string[],
 departments: string[], key_wrap: string, file_cipher: string, version: string}`. Features are off by default and switched on with the
 `KAVACH_FEATURES` env var (comma list). The UI hides anything whose flag is off.
 
@@ -52,7 +52,7 @@ Quotes in `q` make a phrase; otherwise all words must match (prefix match on the
 | POST | `/api/audit/seal` | new checkpoint (signs the latest chain hash with ML-DSA-65) |
 
 Actions: `login`, `login_failed`, `upload`, `view`, `download`, `search`, `retype`, `denied`, `delete_request`,
-`delete_approve`, `delete_reject`, `purge`, `seal`, `role_create`, `type_create`, `tamper_detected`.
+`delete_approve`, `delete_reject`, `purge`, `seal`, `role_create`, `type_create`, `tamper_detected`, `proofs_run`.
 
 A download/view of a file whose ciphertext was modified returns **409** (GCM tag check failed) and logs `tamper_detected`.
 
@@ -64,3 +64,6 @@ A download/view of a file whose ciphertext was modified returns **409** (GCM tag
 | `roles_ui` | `GET /api/roles`, `POST /api/roles {name, search_scope, permissions[]}` |
 | `types_ui` | `GET /api/doc-types`, `POST /api/doc-types {name, keywords[]}` |
 | `watermark` | no new route: downloads get "user · time" stamped on every page |
+| `proofs_page` | `POST /api/proofs/run` (needs `audit.read`) → `{passed, total, ran_at, results: [{name, criterion, passed, evidence}]}`; read-only, logs `proofs_run` |
+| `access_view` | `GET /api/my-access` → `{documents, entries[]}`: audit rows on documents owned by the caller's employee id (upload, view, download, retype, denied, delete_*, tamper_detected) |
+| `id_masking` | no new route: Aadhaar (Verhoeff-checked) and PAN numbers are masked in the search index at upload; upload response gains `masked: {aadhaar, pan}`. The encrypted original is unchanged |
