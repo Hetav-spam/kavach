@@ -271,7 +271,7 @@ export const AUDIT_ACTIONS = [
   "login", "login_failed", "upload", "view", "download", "search", "view_denied", "download_denied", "retype", "denied",
   "delete_request", "delete_approve", "delete_reject", "purge", "seal", "role_create", "type_create",
   "proofs_run", "tamper_detected", "setup", "user_create", "user_update", "password_reset", "password_change",
-  "sign_out_all", "employee_create", "employee_update", "otp_sent", "search_mode",
+  "sign_out_all", "employee_create", "employee_update", "otp_sent", "search_mode", "llm_call", "audit_export",
 ] as const;
 
 /** Result of an access to a file, as the change request asks: allowed or denied. Other actions have none. */
@@ -447,6 +447,8 @@ export const api = {
   auditVerify: (record = false) => json<AuditVerify>(record ? "/audit/verify?record=true" : "/audit/verify"),
   myProgress: () => json<Progress>("/me/progress", {}, { silent: true }),
   auditSeal: () => json<unknown>("/audit/seal", post()),
+  auditExport: async (action: string, outcome: AuditOutcome | ""): Promise<Blob> =>
+    (await raw(`/audit/export.xlsx${qs({ action, outcome })}`)).blob(),
   searchStatus: () => json<SearchStatus>("/search/status", {}, { silent: true }),
   setSearchMode: (mode: SearchMode) => json<SearchStatus>("/search/mode", post({ mode })),
 

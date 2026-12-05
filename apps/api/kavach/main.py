@@ -534,6 +534,21 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         total, entries = audit.list(limit, offset, action or None, outcome)
         return {"total": total, "entries": entries}
 
+    @app.get("/api/audit/export.xlsx")
+    def audit_export(user: Annotated[User, Depends(require("audit.read"))], action: str | None = None,
+                     outcome: str | None = Query(None, pattern=r"^(allowed|denied)$")):
+        """The audit log as an Excel file, with the same filters as the Audit page. The export is itself audited."""
+        from .audit_export import build_xlsx  # openpyxl loaded only when someone exports
+
+        ts = now_iso()
+        data, rows = build_xlsx(audit, action=action or None, outcome=outcome, company=_company(),
+                                exported_by=f"{user.username} ({user.role})", exported_at=ts, chain=audit.verify())
+        audit.record(user.username, user.role, "audit_export",
+                     detail=f"rows={rows} action={action or 'all'} outcome={outcome or 'all'}")
+        name = f"kavach-audit-{ts[:10]}{'-' + outcome if outcome else ''}.xlsx"
+        return Response(content=data, headers={"Content-Disposition": f'attachment; filename="{name}"'},
+                        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+
     @app.get("/api/audit/verify")
     def audit_verify(user: Annotated[User, Depends(require("audit.read"))], record: bool = False):
         """record=true marks a verify the user asked for (the Verify button), which the guide's checklist counts."""
