@@ -3,7 +3,7 @@
 Living plan. **Update after every change**: task added, started, finished, decision made.
 Brief: [MASTER_PROMPT.md](MASTER_PROMPT.md) · Log: [chat-log.md](chat-log.md) · Checklist: [FINALE_CHECKLIST.md](FINALE_CHECKLIST.md)
 
-_Last updated: 5 Dec 2026, 07:15 IST_
+_Last updated: 5 Dec 2026, 08:10 IST_
 
 ## Timeline
 | When | What |
@@ -49,6 +49,7 @@ _Last updated: 5 Dec 2026, 07:15 IST_
 | 6.10 | Email sign-in codes behind `email_otp`: password + 6-digit code on sign-up and new browsers, trusted browser 90 days, SMTP per install (Resend free tier for kavach.vaquah.in) | Lead | ✅ PR; Resend domain + key waiting on owner |
 | 6.11 | Website polish: nav colours (dark mode), card hover, pricing cards without placeholder prices, closing CTA; new sign-in/setup screens | Lead | ✅ PR |
 | 6.12 | Desktop, Android, iOS: installable web app (manifest scoped to `/app`, install button, /download steps) | Lead | ✅ PR; store builds need paid developer accounts (owner) |
+| 7.1 | Pitch pack (owner, 5 Dec): deck v4 as editable PowerPoint + PDF (8 playbook slides + before/after appendix, speaker notes), pitch guide docx (pitch, demo script, final-round plan, judge Q&A, stack, technical depth), narrated demo video (4:32, 1080p, captions) recorded from a real run. Files in the project folder `kavach/` (not in git) | Pitch thread | ✅ |
 | 6.5 | Provisioning runbook, email resets/invites, rate limits, legal pages, export/delete (LAUNCH_CHECKLIST.md) | Lead | ⏳ |
 | 5.2 | Product track like Invaq: store builds (Play, App Store) of the installable app, BillDesk | Lead | ⏳ owner decides on developer accounts |
 
@@ -74,6 +75,6 @@ _Last updated: 5 Dec 2026, 07:15 IST_
 - **5 Dec: apps = installable web app first.** One codebase, instant updates, ₹0. Store listings need Google Play
   ($25 once) and Apple ($99/year) accounts: owner's call before any wrapper is built.
 - **No paid services.** Base images from `mirror.gcr.io` to avoid Docker Hub pull limits on venue Wi-Fi.
-- Finale features are **off by default** and not claimed in the deck.
+- Finale features are **off by default** in the code. Deck v3/v4 (owner's choice) presents them as built and switchable; the guide says to switch on only `proofs_page,access_view,id_masking,guide` for the first round and show the others' tests if asked.
 - **5 Dec: AI provider is a setting** (`KAVACH_AI_PROVIDER`): Gemini for the hosted product, Ollama for the finale (playbook rule).
 - Sample company "Orion BPO Services (fictional)"; all people invented.
