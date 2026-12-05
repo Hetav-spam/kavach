@@ -28,3 +28,4 @@ One line per exchange: date (IST) · owner input → response.
 - 2026-12-05 06:40 · "OTP sign-up/sign-in by email for free? be truthful; email related to kavach, not vaquah" → email sign-in codes behind `email_otp`, Resend free tier from no-reply@kavach.vaquah.in; described as a code on new browsers, not MFA.
 - 2026-12-05 06:55 · "Fix navbar link colours, card hover, pricing page, CTA, sign-up/in; build desktop, Android, iOS" → nav was unreadable in dark mode; hover lift on cards; plan cards show size and billing instead of "published soon"; CTA texture faded; new setup + code screens; installable app (manifest was broken under /app).
 - 2026-12-05 07:03 · "Update docs, MDs, graphify; pitch docx, deck, demo video" → docs and graphify updated in this PR; pitch docx, deck and video in a separate thread.
+- 2026-12-05 07:18 · Card: "merge and redeploy", then "add a read-only deploy key" → PR 15 merged, deploy key added, server rebuilt; live site shows the fixes.
