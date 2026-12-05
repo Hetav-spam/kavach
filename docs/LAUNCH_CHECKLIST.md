@@ -30,7 +30,7 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 - [x] Provisioning runbook: [docs/runbooks/deploy.md](runbooks/deploy.md) (Oracle Always Free, Caddy HTTPS, Hostinger A record, setup code)
 - [x] kavach.vaquah.in live (5 Dec): Oracle Always Free server, `kavach` A record at Hostinger, Caddy HTTPS (Let's Encrypt, HSTS)
 - [ ] First admin created at /app with the setup code (owner)
-- [ ] GitHub token `REPLACE_WITH_READ_ONLY_TOKEN` deleted on GitHub (a copy is in the instance user-data and `/opt/kavach-bootstrap.sh`); later updates use a new read-only token or a deploy key
+- [ ] GitHub token `REPLACE_WITH_READ_ONLY_TOKEN` deleted on GitHub (a copy is in the instance user-data and `/opt/kavach-bootstrap.sh`, delete that file too); updates now use the read-only deploy key (added 5 Dec)
 - [ ] Server master key `/opt/kavach/secrets/master_key` backed up offline (owner)
 - [ ] Reserve the public IP in Oracle (it is ephemeral now: a stop/start can change it, then the A record must change)
 - [ ] `KAVACH_SEED_DEMO=0`, `KAVACH_FEATURES` chosen per plan, `KAVACH_CORS_ORIGINS` unset

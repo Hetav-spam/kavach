@@ -38,5 +38,11 @@ Leave every other record as it is. Caddy gets the Let's Encrypt certificate once
    the update command below. Sign in from a new browser to see the code arrive.
 
 ## Update
-`ssh ubuntu@<ip>`, then `cd /opt/kavach && git pull` (with a fresh read-only token) and
+The server pulls with a read-only **deploy key** (`/root/.ssh/kavach_deploy`, listed in the repo's Settings → Deploy
+keys as "kavach-prod server"), so no token is needed. One-time setup, already done on kavach.vaquah.in: create the key
+with `ssh-keygen -t ed25519`, add its `.pub` as a read-only deploy key, then
+`git remote set-url origin git@github.com:Hetav-spam/kavach.git` and
+`git config core.sshCommand "ssh -i /root/.ssh/kavach_deploy -o StrictHostKeyChecking=accept-new"`.
+
+Each update: `ssh ubuntu@<ip>`, then `cd /opt/kavach && sudo git pull --ff-only` and
 `sudo docker compose -f docker-compose.yml -f deploy/docker-compose.prod.yml up -d --build`. Data and the key stay.

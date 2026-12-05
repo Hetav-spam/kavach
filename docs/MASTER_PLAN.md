@@ -45,6 +45,7 @@ _Last updated: 5 Dec 2026, 07:15 IST_
 | 6.7 | Armour branded (navy brand card, split sign-in), skeleton loading, in-app guide (spotlight tour + screen tips, as Invaq), vault set-up checklist with celebration | Lead | ✅ PR 12 |
 | 6.7b | Design handoff R3: guide behind `guide` flag. Server-ticked setup checklist, vault health, milestones and streak (`GET /api/me/progress`), Guide drawer (`?`), spec tour per role, spec screen tips, calm celebration card (confetti removed), skeletons after 300ms | Lead | ✅ PR 12 |
 | 6.8 | Public product website separate from the dashboard (as Invaq's site), behind `site` flag: pre-rendered pages from `apps/web/src/site/`, dashboard at `/app` | Lead | ✅ PR 12 |
+| 6.13 | Redeploy of PR 15 to kavach.vaquah.in; server updates via a read-only deploy key (no token on the server) | Lead | ✅ 5 Dec |
 | 6.9 | Go-live: Oracle Always Free (Mumbai) + Caddy, `kavach` A record at Hostinger, empty production vault, setup code | Lead | ✅ live at https://kavach.vaquah.in (5 Dec) |
 | 6.10 | Email sign-in codes behind `email_otp`: password + 6-digit code on sign-up and new browsers, trusted browser 90 days, SMTP per install (Resend free tier for kavach.vaquah.in) | Lead | ✅ PR; Resend domain + key waiting on owner |
 | 6.11 | Website polish: nav colours (dark mode), card hover, pricing cards without placeholder prices, closing CTA; new sign-in/setup screens | Lead | ✅ PR |

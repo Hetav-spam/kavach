@@ -30,3 +30,4 @@ One line per exchange: date (IST) · owner input → response.
 - 2026-12-05 06:54 · "High load makes query extraction slow: OCR under low load, RAG + TTL caching (Upstash) under high load; pick Haystack/LlamaIndex/RAGFlow/LightRAG; use the Gemini key" → Haystack chosen; `rag_search` flag, load meter, Upstash cache, FTS5 fallback.
 - 2026-12-05 07:00 · "Build a harness so RAG can't leak data to the LLM" → `llm_guard.py`: single exit to Gemini with scope re-check, PII masking, injection stripping, context cap, answer check, `llm_call` audit; 8 leak-attempt tests.
 - 2026-12-05 07:03 · "Update docs, MDs, graphify; pitch docx, deck, demo video" → docs and graphify updated in this PR; pitch docx, deck and video in a separate thread.
+- 2026-12-05 07:18 · Card: "merge and redeploy", then "add a read-only deploy key" → PR 15 merged, deploy key added, server rebuilt; live site shows the fixes.
