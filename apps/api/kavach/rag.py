@@ -287,12 +287,14 @@ class RagSearch:
             return True, "mode=always"
         return self.meter.high(self.cfg)
 
-    def _scope_key(self, user: User, q: str) -> str:
-        v = self.db.one("SELECT COUNT(*) AS n, COALESCE(MAX(rowid), 0) AS m FROM documents")
+    def _scope_key(self, user: User, q: str, allowed: list[str]) -> str:
+        # The exact set of files this user may see is part of the key: a transfer, delete or upload changes it,
+        # so a cached answer can never outlive a change in who may see what.
+        allowed_hash = hashlib.sha256("\n".join(sorted(allowed)).encode()).hexdigest()
         c = self.db.one("SELECT COUNT(*) AS n FROM rag_chunks")["n"]
         scope = {"all": "all", "dept": f"dept:{user.department}:{user.employee_id}"}.get(
             user.search_scope, f"own:{user.employee_id}")
-        raw = f"v1|{user.role}|{scope}|{v['n']}.{v['m']}.{c}|{mask(q).lower()}"
+        raw = f"v2|{user.role}|{scope}|{allowed_hash}.{c}|{mask(q).lower()}"
         return "kavach:rag:" + hashlib.sha256(raw.encode()).hexdigest()
 
     def _allowed_ids(self, user: User) -> list[str]:
@@ -312,11 +314,11 @@ class RagSearch:
 
     def search(self, user: User, q: str) -> dict | None:
         """Return {"hits": [...], "answer": str|None, "cached": bool} or None to fall back to FTS5."""
-        key = self._scope_key(user, q)
+        allowed = self._allowed_ids(user)
+        key = self._scope_key(user, q, allowed)
         hit = self.cache.get(key)
         if hit is not None:
             return {**hit, "cached": True}
-        allowed = self._allowed_ids(user)
         if not allowed:
             return {"hits": [], "answer": None, "cached": False}
         filters = {"field": "meta.doc_id", "operator": "in", "value": allowed}  # role gate BEFORE ranking

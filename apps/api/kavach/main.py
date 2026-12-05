@@ -507,6 +507,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     for r in db.all(f"{DOC_COLUMNS} WHERE d.id IN ({marks}) AND {cond}", (*ids, *params))}
         results = [{"document": docs[h["id"]], "score": h["score"], "snippet_html": h["snippet_html"]}
                    for h in hits if h["id"] in docs]
+        if extra.get("answer") and len(results) < len(hits):
+            extra["answer"] = None  # the answer was built from a file this user may no longer see: never return it
         if q:
             via = f' path={extra["path"]}{" cached" if extra["cached"] else ""}' if extra else ""
             audit.record(user.username, user.role, "search",

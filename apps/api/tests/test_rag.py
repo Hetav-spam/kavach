@@ -170,6 +170,21 @@ def test_role_filter_applies_before_ranking_and_cache_is_per_scope(tmp_path):
     assert "path=rag cached" in c.get("/api/audit?action=search", headers=h).json()["entries"][0]["detail"]
 
 
+def test_cached_answer_never_outlives_a_transfer(tmp_path):
+    """Finance HR's cached RAG answer about E200 must not be served after E200 moves to Ops."""
+    c = _client(tmp_path)
+    h = _vault(c)
+    _mode(c, h, "always")
+    fin = _user(c, h, "fin", "hr", "Finance")
+    first = c.get("/api/search?q=relocation bonus", headers=fin).json()
+    assert first["answer"] and [x["document"]["owner_employee_id"] for x in first["results"]] == ["E200"]
+
+    assert c.patch("/api/employees/E200", headers=h, json={"department": "Ops"}).status_code == 200
+    after = c.get("/api/search?q=relocation bonus", headers=fin).json()
+    assert after["cached"] is False  # the visible set changed, so the old cache key no longer matches
+    assert after["total"] == 0 and after["results"] == [] and after["answer"] is None
+
+
 def test_ids_are_masked_before_gemini_index_and_cache(tmp_path):
     c = _client(tmp_path)
     h = _vault(c)
