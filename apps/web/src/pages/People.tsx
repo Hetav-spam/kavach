@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { KeyRound, Plus, UserCheck, UserX } from "lucide-react";
+import { KeyRound, Mail, Plus, UserCheck, UserX } from "lucide-react";
 import { api, ApiError, type Account, type Employee } from "../api";
 import { useAuth } from "../auth";
 import { PageHeader } from "../components/Layout";
@@ -8,11 +8,11 @@ import { useToast } from "../components/Toast";
 import { formatDate } from "../format";
 import { SkeletonRows } from "../components/Skeleton";
 
-const EMPTY_USER = { username: "", name: "", role: "employee", department: "", employee_id: "", temporary_password: "" };
+const EMPTY_USER = { username: "", name: "", role: "employee", department: "", employee_id: "", email: "", temporary_password: "" };
 
 /** Admin: employees (document owners) and the accounts that sign in. */
 export function People() {
-  const { user, refreshConfig } = useAuth();
+  const { user, refreshConfig, config } = useAuth();
   const toast = useToast();
   const [users, setUsers] = useState<Account[] | null>(null);
   const [employees, setEmployees] = useState<Employee[]>([]);
@@ -56,7 +56,7 @@ export function People() {
 
   const addUser = async (e: FormEvent) => {
     e.preventDefault();
-    const body = { ...nu, username: nu.username.trim().toLowerCase(), employee_id: nu.employee_id || null };
+    const body = { ...nu, username: nu.username.trim().toLowerCase(), employee_id: nu.employee_id || null, email: nu.email.trim() || null };
     if (await run(() => api.createUser(body), `Account ${body.username} created. Share the temporary password privately.`)) {
       setNu(EMPTY_USER);
     }
@@ -65,6 +65,13 @@ export function People() {
   const pickEmployee = (id: string) => {
     const e = employees.find((x) => x.employee_id === id);
     setNu({ ...nu, employee_id: id, name: e?.name ?? nu.name, department: e?.department ?? nu.department });
+  };
+
+  const setEmail = (u: Account) => {
+    const email = window.prompt(`Work email for ${u.name}. Sign-in codes are sent here.`, u.email ?? "");
+    if (email && email.trim() && email.trim().toLowerCase() !== u.email) {
+      void run(() => api.updateUser(u.username, { email: email.trim() }), `Email saved for ${u.username}`);
+    }
   };
 
   const transfer = (e: Employee) => {
@@ -90,7 +97,7 @@ export function People() {
               <tbody>
                 {users.map((u) => (
                   <tr key={u.username}>
-                    <td><strong>{u.name}</strong><div className="muted small mono">{u.username}{u.employee_id && ` · ${u.employee_id}`}</div></td>
+                    <td><strong>{u.name}</strong><div className="muted small mono">{u.username}{u.employee_id && ` · ${u.employee_id}`}</div>{u.email && <div className="muted small">{u.email}</div>}</td>
                     <td>
                       <select className="input" value={u.role} disabled={u.username === user?.username}
                         onChange={(e) => void run(() => api.updateUser(u.username, { role: e.target.value }), `${u.username} is now ${e.target.value}`)}>
@@ -103,6 +110,7 @@ export function People() {
                         : u.must_change_password ? "Temporary password" : "Active"}
                     </td>
                     <td className="right">
+                      <button className="btn btn-sm btn-ghost" onClick={() => setEmail(u)}><Mail size={14} /> Email</button>
                       <button className="btn btn-sm btn-ghost" onClick={() => { setReset(u); setTempPw(""); }}><KeyRound size={14} /> Reset</button>
                       {u.username !== user?.username && (u.active ? (
                         <button className="btn btn-sm btn-ghost" onClick={() => void run(() => api.updateUser(u.username, { active: false }), `${u.username} deactivated`)}><UserX size={14} /> Deactivate</button>
@@ -142,6 +150,9 @@ export function People() {
           </div>
           <label className="field"><span>Department</span>
             <input className="input" value={nu.department} onChange={(e) => setNu({ ...nu, department: e.target.value })} required minLength={2} />
+          </label>
+          <label className="field"><span>Work email{config?.features.email_otp ? "" : " (optional)"}</span>
+            <input className="input" type="email" value={nu.email} onChange={(e) => setNu({ ...nu, email: e.target.value })} required={!!config?.features.email_otp} maxLength={254} autoComplete="off" />
           </label>
           <label className="field"><span>Temporary password (at least 10 characters)</span>
             <input className="input" value={nu.temporary_password} onChange={(e) => setNu({ ...nu, temporary_password: e.target.value })} required minLength={10} autoComplete="off" />

@@ -24,3 +24,7 @@ One line per exchange: date (IST) · owner input → response.
 - 2026-12-05 05:27 · Design handoff R3 (guide, progress, website) → guide built behind `guide` flag with server-computed progress; website next.
 - 2026-12-05 05:38 · Website like Invaq's (site before dashboard) → built behind `site` flag: site at /, dashboard at /app; PR 5 merged.
 - 2026-12-05 05:46 · "Make it live; merge non-conflicting PRs; professional README" → PR 12 merged (only open PR); deploy kit (Oracle + Caddy, Hostinger A record); owner chose empty production vault, prices hidden; setup code added; README rewritten.
+- 2026-12-05 06:10 · "Logged in to Oracle, use Chrome, finish the process" → server created (public IP fixed by hand), bootstrap re-run, `kavach` A record added, Caddy HTTPS live at kavach.vaquah.in.
+- 2026-12-05 06:40 · "OTP sign-up/sign-in by email for free? be truthful; email related to kavach, not vaquah" → email sign-in codes behind `email_otp`, Resend free tier from no-reply@kavach.vaquah.in; described as a code on new browsers, not MFA.
+- 2026-12-05 06:55 · "Fix navbar link colours, card hover, pricing page, CTA, sign-up/in; build desktop, Android, iOS" → nav was unreadable in dark mode; hover lift on cards; plan cards show size and billing instead of "published soon"; CTA texture faded; new setup + code screens; installable app (manifest was broken under /app).
+- 2026-12-05 07:03 · "Update docs, MDs, graphify; pitch docx, deck, demo video" → docs and graphify updated in this PR; pitch docx, deck and video in a separate thread.

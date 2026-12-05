@@ -12,7 +12,8 @@ def _client(tmp_path, features):
     dist = tmp_path / "dist"
     for rel, text in {"index.html": "DASHBOARD", "assets/app.js": "js", "site/index.html": "HOME",
                       "site/security.html": "SECURITY", "site/features/roles.html": "ROLES", "site/404.html": "MISSING",
-                      "site/robots.txt": "User-agent: *", "site/site.css": "css", "favicon.svg": "<svg/>"}.items():
+                      "site/robots.txt": "User-agent: *", "site/site.css": "css", "favicon.svg": "<svg/>",
+                      "site.webmanifest": "{}"}.items():
         (dist / rel).parent.mkdir(parents=True, exist_ok=True)
         (dist / rel).write_text(text)
     key = tmp_path / "secrets" / "master_key"
@@ -39,6 +40,8 @@ def test_site_at_root_dashboard_at_app(tmp_path):
     for path in ("/app", "/app/", "/app/login"):
         assert c.get(path).text == "DASHBOARD"
     assert c.get("/app/assets/app.js").text == "js"  # relative asset URLs work under /app/login too
+    manifest = c.get("/app/site.webmanifest")  # the installable app (desktop, Android, iOS) is scoped to /app
+    assert manifest.headers["content-type"] == "application/manifest+json" and c.get("/app/favicon.svg").text == "<svg/>"
     missing = c.get("/no-such-page")
     assert missing.status_code == 404 and missing.text == "MISSING"
     assert c.get("/..%2Fsecrets/master_key").status_code == 404

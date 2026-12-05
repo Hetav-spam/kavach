@@ -23,9 +23,9 @@ export const PRICING = {
   published: false,
   platformFee: 2699,
   plans: [
-    { id: "starter", name: "Starter", monthly: 39, yearly: 35, seats: "50 to 200 employees", fee: true, server: "1 vCPU, 4 GB", featured: false },
-    { id: "business", name: "Business", monthly: 79, yearly: 67, seats: "From 75 employees", fee: true, server: "2 vCPU, 8 GB", featured: true },
-    { id: "enterprise", name: "Enterprise", monthly: 129, yearly: 110, seats: "From 300 employees", fee: false, server: "4 vCPU, 16 GB", featured: false },
+    { id: "starter", name: "Starter", monthly: 39, yearly: 35, seats: "50 to 200 employees", size: "50–200", fit: "For a growing team with one HR desk.", fee: true, server: "1 vCPU, 4 GB", featured: false },
+    { id: "business", name: "Business", monthly: 79, yearly: 67, seats: "From 75 employees", size: "75+", fit: "For HR teams across several departments.", fee: true, server: "2 vCPU, 8 GB", featured: true },
+    { id: "enterprise", name: "Enterprise", monthly: 129, yearly: 110, seats: "From 300 employees", size: "300+", fit: "For large companies with heavy scanning.", fee: false, server: "4 vCPU, 16 GB", featured: false },
   ],
 };
 

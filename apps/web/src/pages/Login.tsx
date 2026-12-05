@@ -1,10 +1,12 @@
 import { useState, type FormEvent } from "react";
 import { Lock, ShieldCheck, User as UserIcon, Users } from "lucide-react";
 import type { ReactNode } from "react";
-import { useAuth } from "../auth";
+import { useAuth, type OtpPending } from "../auth";
 import { ApiError } from "../api";
 import { StackedLogo, Wordmark } from "../components/Logo";
 import { useProtectionFacts } from "../components/BrandCard";
+import { InstallApp } from "../components/InstallApp";
+import { OtpStep } from "../components/OtpStep";
 
 export function Login() {
   const { login, config } = useAuth();
@@ -16,13 +18,21 @@ export function Login() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [pending, setPending] = useState<OtpPending | null>(null);
+
+  const enter = () => {
+    if (!location.hash || location.hash === "#/") location.hash = "#/documents";
+  };
 
   const doLogin = async (u: string, p: string) => {
     setBusy(true);
     setError(null);
     try {
-      await login(u, p);
-      if (!location.hash || location.hash === "#/") location.hash = "#/documents";
+      const next = await login(u, p);
+      if (next) {
+        setPending(next);
+        setPassword("");
+      } else enter();
     } catch (e) {
       setError(e instanceof ApiError ? (e.status === 401 ? "Wrong username or password." : e.message) : "Sign-in failed.");
     } finally {
@@ -60,6 +70,9 @@ export function Login() {
         <StackedLogo height={80} />
       </div>
       <div className="login-card card">
+        {pending ? (
+          <OtpStep pending={pending} onDone={enter} onBack={(reason) => { setPending(null); setError(reason ?? null); }} />
+        ) : (<>
         <h2>Sign in</h2>
         <p className="muted" style={{ marginBottom: 20 }}>Use the username your HR admin gave you.</p>
         <form onSubmit={submit} className="stack">
@@ -109,7 +122,9 @@ export function Login() {
             )}
           </div>
         )}
+        </>)}
       </div>
+      <div className="login-after"><InstallApp /></div>
       </main>
     </div>
   );

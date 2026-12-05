@@ -43,7 +43,7 @@ export function siteNav(path: string): string {
   return `<div class="kv-stripe" aria-hidden="true"><i></i><i></i><i></i></div>
 <header class="kv-sitenav">
   <div class="kv-wrap">
-    <a href="/" class="kv-site-logo" aria-label="Kavach home"><img src="/site/brand/kavach-horizontal.svg" alt="Kavach" width="116" height="33"></a>
+    <a href="/" class="kv-site-logo" aria-label="Kavach home"><picture><source srcset="/site/brand/kavach-horizontal-on-dark.svg" media="(prefers-color-scheme: dark)"><img src="/site/brand/kavach-horizontal.svg" alt="Kavach" width="116" height="33"></picture></a>
     <nav aria-label="Main">
       <div class="kv-navdrop"><button type="button" aria-expanded="false" aria-controls="features-menu"${current(path, "/features")}>Features ${icon("chevron")}</button>${megaMenu()}</div>
       ${links}
@@ -107,7 +107,7 @@ ${p.noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" 
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="manifest" href="/site.webmanifest">
+<link rel="manifest" href="/app/site.webmanifest">
 <link rel="stylesheet" href="${CSS_PATH}">
 <script type="application/ld+json">${JSON_LD}</script>
 ${p.head ?? ""}

@@ -3,7 +3,7 @@
 Living plan. **Update after every change**: task added, started, finished, decision made.
 Brief: [MASTER_PROMPT.md](MASTER_PROMPT.md) · Log: [chat-log.md](chat-log.md) · Checklist: [FINALE_CHECKLIST.md](FINALE_CHECKLIST.md)
 
-_Last updated: 5 Dec 2026, 01:40 IST_
+_Last updated: 5 Dec 2026, 07:15 IST_
 
 ## Timeline
 | When | What |
@@ -45,8 +45,12 @@ _Last updated: 5 Dec 2026, 01:40 IST_
 | 6.7 | Armour branded (navy brand card, split sign-in), skeleton loading, in-app guide (spotlight tour + screen tips, as Invaq), vault set-up checklist with celebration | Lead | ✅ PR 12 |
 | 6.7b | Design handoff R3: guide behind `guide` flag. Server-ticked setup checklist, vault health, milestones and streak (`GET /api/me/progress`), Guide drawer (`?`), spec tour per role, spec screen tips, calm celebration card (confetti removed), skeletons after 300ms | Lead | ✅ PR 12 |
 | 6.8 | Public product website separate from the dashboard (as Invaq's site), behind `site` flag: pre-rendered pages from `apps/web/src/site/`, dashboard at `/app` | Lead | ✅ PR 12 |
+| 6.9 | Go-live: Oracle Always Free (Mumbai) + Caddy, `kavach` A record at Hostinger, empty production vault, setup code | Lead | ✅ live at https://kavach.vaquah.in (5 Dec) |
+| 6.10 | Email sign-in codes behind `email_otp`: password + 6-digit code on sign-up and new browsers, trusted browser 90 days, SMTP per install (Resend free tier for kavach.vaquah.in) | Lead | ✅ PR; Resend domain + key waiting on owner |
+| 6.11 | Website polish: nav colours (dark mode), card hover, pricing cards without placeholder prices, closing CTA; new sign-in/setup screens | Lead | ✅ PR |
+| 6.12 | Desktop, Android, iOS: installable web app (manifest scoped to `/app`, install button, /download steps) | Lead | ✅ PR; store builds need paid developer accounts (owner) |
 | 6.5 | Provisioning runbook, email resets/invites, rate limits, legal pages, export/delete (LAUNCH_CHECKLIST.md) | Lead | ⏳ |
-| 5.2 | Product track like Invaq: Expo Android/iOS + Tauri desktop, Play internal testing, pricing ≥40% margin, BillDesk | Lead | ⏳ after the finale deck; questions sent to owner |
+| 5.2 | Product track like Invaq: store builds (Play, App Store) of the installable app, BillDesk | Lead | ⏳ owner decides on developer accounts |
 
 ## Decisions
 - **Backend in Python (FastAPI)**, not TypeScript like Invaq: the deck promises Tesseract + PyMuPDF; Python has the best
@@ -64,6 +68,11 @@ _Last updated: 5 Dec 2026, 01:40 IST_
   prices must leave **≥ 50% profit after that customer's server costs** (replaces the 40% target for this model).
   Production installs start empty: first-run setup creates the company and first admin; demo data only with
   `KAVACH_SEED_DEMO=1`. Gap review vs Invaq: `docs/research/invaq-gap-review-2026-12.md`.
+- **5 Dec: email OTP, truthfully named.** Password plus an emailed code on sign-up and new browsers ("email sign-in
+  code"), not "passwordless" and not full MFA. Sender is Kavach's own subdomain (`no-reply@kavach.vaquah.in`), never
+  the root vaquah.in, which is used by something else. SMTP is a setting, so each company install can use its own.
+- **5 Dec: apps = installable web app first.** One codebase, instant updates, ₹0. Store listings need Google Play
+  ($25 once) and Apple ($99/year) accounts: owner's call before any wrapper is built.
 - **No paid services.** Base images from `mirror.gcr.io` to avoid Docker Hub pull limits on venue Wi-Fi.
 - Finale features are **off by default** and not claimed in the deck.
 - **5 Dec: AI provider is a setting** (`KAVACH_AI_PROVIDER`): Gemini for the hosted product, Ollama for the finale (playbook rule).

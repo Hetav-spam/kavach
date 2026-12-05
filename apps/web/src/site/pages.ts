@@ -72,12 +72,13 @@ const planCards = (compact: boolean) =>
   `<div class="kv-plans">${PRICING.plans
     .map(
       (p) => `<div class="kv-plan${p.featured ? " kv-plan--featured" : ""}">
-  <h3>${p.name}</h3>
+  <div class="kv-plan-head"><h3>${p.name}</h3>${p.featured ? `<span class="kv-badge kv-badge--accent">Recommended</span>` : ""}</div>
+  <p class="kv-plan-fit">${esc(p.fit)}</p>
   ${PRICING.published
     ? `<p class="kv-price"><b data-monthly="${rupees(p.monthly)}" data-yearly="${rupees(p.yearly)}">${rupees(p.monthly)}</b><span>per employee / month</span></p>
   <p>${esc(p.seats)}${p.fee ? `, plus ${rupees(PRICING.platformFee)}/month platform fee.` : ". Platform fee included."}</p>`
-    : `<p class="kv-price kv-price--pending"><span>Price per employee, published soon</span></p>
-  <p>${esc(p.seats)}${p.fee ? ", plus a monthly platform fee for the server." : ". Server included."}</p>`}
+    : `<p class="kv-price"><b>${esc(p.size)}</b><span>employees</span></p>
+  <p class="kv-plan-bill">Billed per employee${p.fee ? " + a monthly server fee" : ", server included"}</p>`}
   ${compact ? "" : `<ul>${[`Own server (${p.server})`, "Own master key and backups", "All security features", "Monthly or yearly billing"].map((i) => `<li>${icon("check")}<span>${esc(i)}</span></li>`).join("")}</ul>`}
 </div>`,
     )
@@ -121,7 +122,7 @@ ${pipeline()}
 ${section(`${head("Pricing", "One private server per company.", "Each company gets its own server, its own master key and its own backups. Priced per employee, billed monthly or yearly.")}
 ${planCards(true)}
 <p class="kv-section-foot"><a href="/pricing">Compare plans ${icon("arrow")}</a> · ${PRICING.published ? "Prices exclude GST. Yearly billing saves 10 to 15%." : "Prices are published once the plans are final."}</p>`, "tint")}
-${section(`${head("Platforms", "Open it where you work.", "The web dashboard works today in any modern browser. Desktop and phone apps will share the same account and the same vault.")}${platforms()}`)}
+${section(`${head("Platforms", "Open it where you work.", "Use it in the browser, or install it as an app on your computer or phone. One account, one vault.")}${platforms()}`)}
 ${section(`${head("FAQ", "Questions HR and IT ask first.", "Short, honest answers. The Guide inside the dashboard goes deeper.")}${faq(FAQ)}`, "tint", "faq")}
 ${ctaBand()}`;
   return {
@@ -134,14 +135,15 @@ ${ctaBand()}`;
 }
 
 function platforms(): string {
-  const card = (ic: "globe" | "laptop" | "phone", title: string, text: string, action: string) =>
-    `<div><span class="kv-tile">${icon(ic)}</span><h3>${title}</h3><p>${esc(text)}</p>${action}</div>`;
-  const soon = `<span class="kv-badge">Coming soon</span>`;
+  const card = (ic: "globe" | "laptop" | "phone", title: string, text: string, steps: string[], action: string) =>
+    `<div><span class="kv-tile">${icon(ic)}</span><h3>${title}</h3><p>${esc(text)}</p>${steps.length ? `<ol class="kv-install">${steps.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>` : ""}${action}</div>`;
+  const open = btn(SITE.dashboard, "Open dashboard", "primary", true);
   return `<div class="kv-deploy">
-  ${card("globe", "Web", "Chrome, Edge, Safari or Firefox. Nothing to install.", btn(SITE.dashboard, "Open dashboard", "primary", true))}
-  ${card("laptop", "Desktop", "Windows, macOS and Linux, for HR teams who upload all day.", soon)}
-  ${card("phone", "Android and iOS", "Employees check payslips and letters; HR scans with the camera.", soon)}
-</div>`;
+  ${card("globe", "Web", "Chrome, Edge, Safari or Firefox. Nothing to install.", [], open)}
+  ${card("laptop", "Desktop app", "Windows, macOS, Linux and ChromeOS. Its own window and dock icon.", ["Open the dashboard in Chrome or Edge.", "Click Install in the address bar."], btn(SITE.dashboard, "Install on desktop", "secondary"))}
+  ${card("phone", "Android and iPhone", "A home-screen app that opens full screen, with the same account.", ["Android: Chrome menu, then Install app.", "iPhone and iPad: Safari Share, then Add to Home Screen."], btn(SITE.dashboard, "Install on phone", "secondary"))}
+</div>
+<p class="kv-section-foot">The apps install from your browser, so there is no app store download and every update reaches everyone at once.</p>`;
 }
 
 const MATRIX: [string, string, string, string][] = [
@@ -230,10 +232,10 @@ ${ctaBand()}`;
 
 function download(): SitePage {
   const body = `
-${innerHero("Download", "Open Kavach where you work.", "The web dashboard works today in any modern browser. Desktop and phone apps are coming and will use the same account and vault.")}
+${innerHero("Download", "Open Kavach where you work.", "Use Kavach in any modern browser, or install it as an app on Windows, macOS, Android or iPhone in two taps.")}
 ${section(platforms(), "tint")}
 ${ctaBand()}`;
-  return { path: "/download", title: "Download", description: "Use Kavach in your browser today; desktop, Android and iOS apps are coming soon.", body };
+  return { path: "/download", title: "Download", description: "Use Kavach in your browser, or install it as an app on desktop, Android and iPhone.", body };
 }
 
 function help(): SitePage {

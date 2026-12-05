@@ -1,18 +1,23 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { api, onApiError, tokenStore, type AppConfig, type User } from "./api";
+import { api, onApiError, tokenStore, type AppConfig, type SignIn, type User } from "./api";
 import { useToast } from "./components/Toast";
 
 interface AuthState {
   user: User | null;
   config: AppConfig | null;
   ready: boolean;
-  login: (username: string, password: string) => Promise<void>;
+  /** Password sign-in. Returns the pending code challenge when the server emailed one (email_otp), else null. */
+  login: (username: string, password: string) => Promise<OtpPending | null>;
+  /** Finish a sign-in or setup answer: store the session, or return the emailed-code challenge. */
+  finish: (res: SignIn) => OtpPending | null;
   /** Store a token + user returned by setup or a password change. */
   setSession: (token: string, user: User) => void;
   logout: () => void;
   can: (permission: string) => boolean;
   refreshConfig: () => Promise<void>;
 }
+
+export type OtpPending = { challenge: string; email: string };
 
 const Ctx = createContext<AuthState | null>(null);
 
@@ -72,20 +77,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [toast, logout],
   );
 
-  const login = useCallback(
-    async (username: string, password: string) => {
-      const res = await api.login(username, password);
-      tokenStore.set(res.token);
-      setUser(res.user);
-      if (!config) void refreshConfig();
-    },
-    [config, refreshConfig],
-  );
-
   const setSession = useCallback((token: string, u: User) => {
     tokenStore.set(token);
     setUser(u);
   }, []);
+
+  const finish = useCallback(
+    (res: SignIn): OtpPending | null => {
+      if ("otp_required" in res) return { challenge: res.challenge, email: res.email };
+      setSession(res.token, res.user);
+      return null;
+    },
+    [setSession],
+  );
+
+  const login = useCallback(
+    async (username: string, password: string) => {
+      const pending = finish(await api.login(username, password));
+      if (!pending && !config) void refreshConfig();
+      return pending;
+    },
+    [config, refreshConfig, finish],
+  );
 
   const value = useMemo<AuthState>(
     () => ({
@@ -93,12 +106,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       config,
       ready,
       login,
+      finish,
       setSession,
       logout,
       refreshConfig,
       can: (p) => !!user?.permissions.includes(p),
     }),
-    [user, config, ready, login, setSession, logout, refreshConfig],
+    [user, config, ready, login, finish, setSession, logout, refreshConfig],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

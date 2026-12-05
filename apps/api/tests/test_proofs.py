@@ -8,7 +8,7 @@ import fitz
 import pytest
 from fastapi.testclient import TestClient
 
-from kavach.config import ALL_FEATURES, Settings
+from kavach.config import ALL_FEATURES, NEEDS_SETUP, Settings
 from kavach.crypto import write_master_secret
 from kavach.main import create_app
 from kavach.seed import SAMPLE_OWNERS, SAMPLES_DIR
@@ -26,7 +26,7 @@ def _settings(tmp_path, features=frozenset()) -> Settings:
 @pytest.fixture(scope="module")
 def env(tmp_path_factory):
     tmp = tmp_path_factory.mktemp("kavach")
-    settings = _settings(tmp, ALL_FEATURES)
+    settings = _settings(tmp, set(ALL_FEATURES) - NEEDS_SETUP)  # email_otp: test_email_otp.py
     app = create_app(settings)
     return TestClient(app), settings
 
