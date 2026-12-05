@@ -3,6 +3,7 @@ import { KeyRound, LogOut } from "lucide-react";
 import { api, ApiError } from "../api";
 import { useAuth } from "../auth";
 import { PageHeader } from "../components/Layout";
+import { StackedLogo } from "../components/Logo";
 import { useToast } from "../components/Toast";
 
 /** Change password form. `forced` = shown full-screen after an admin set a temporary password. */
@@ -55,7 +56,8 @@ export function ForcedPasswordChange() {
   const { logout } = useAuth();
   return (
     <div className="login-page">
-      <div className="login-card">
+      <div className="login-brand"><StackedLogo height={72} /></div>
+      <div className="stack" style={{ width: "min(400px, 100%)" }}>
         <PasswordForm forced />
         <button className="btn btn-ghost btn-block" onClick={logout}><LogOut size={16} /> Sign out</button>
       </div>

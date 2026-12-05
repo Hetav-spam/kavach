@@ -1,8 +1,81 @@
 import { useState } from "react";
-import { BadgeCheck, CircleX, Play, ShieldCheck } from "lucide-react";
+import { BadgeCheck, CircleX, Play, ShieldCheck, Stamp } from "lucide-react";
 import { api, type ProofRun } from "../api";
-import { PageHeader } from "../components/Layout";
+import { useAuth } from "../auth";
+import { BrandCard } from "../components/BrandCard";
+import { useProgress } from "../components/Progress";
+import { HealthChecks, HealthRing, healthSentence, Milestones, Streak } from "../components/ProgressViews";
+import { useToast } from "../components/Toast";
 import { formatDate } from "../format";
+
+/** Security hero with the vault-health ring (KAVACH_FEATURES=guide); the plain proofs card otherwise. */
+function SecurityHero() {
+  const { user } = useAuth();
+  const { progress, enabled } = useProgress();
+  const toast = useToast();
+  const [busy, setBusy] = useState<"" | "verify" | "seal">("");
+  const act = async (kind: "verify" | "seal") => {
+    setBusy(kind);
+    try {
+      if (kind === "verify") {
+        const r = await api.auditVerify(true);
+        if (r.ok) toast.success(`Chain intact: ${r.checked} entries checked.`);
+        else toast.error(`Chain broken at entry #${r.broken_at}.`);
+      } else {
+        await api.auditSeal();
+        toast.success("Checkpoint sealed with ML-DSA-65.");
+      }
+    } catch {
+      /* toast shown by the client */
+    } finally {
+      setBusy("");
+    }
+  };
+  if (!enabled) {
+    return (
+      <BrandCard
+        eyebrow="Live checks"
+        title="Security proofs"
+        text="The 8 checks from our test sheet, run live against this vault. Read-only: tamper and edit attempts happen in memory or in a rolled-back transaction."
+      />
+    );
+  }
+  const scope = user?.role === "admin" ? "all departments" : `${user?.department ?? ""} department`;
+  return (
+    <>
+      <BrandCard
+        eyebrow={`Vault health · ${scope}`}
+        title="Security"
+        lead={progress?.health ? <HealthRing score={progress.health.score} /> : <span className="kv-skel kv-skel--ring kv-skel--on-brand" aria-hidden="true" />}
+        text={progress?.health ? healthSentence(progress) : "Checking the vault…"}
+        actions={
+          <>
+            <button className="btn btn-outline-brand" onClick={() => act("verify")} disabled={!!busy}>
+              {busy === "verify" ? <span className="spinner" /> : <ShieldCheck size={16} />} Verify chain
+            </button>
+            <button className="btn btn-on-brand" onClick={() => act("seal")} disabled={!!busy}>
+              {busy === "seal" ? <span className="spinner" /> : <Stamp size={16} />} Seal checkpoint
+            </button>
+          </>
+        }
+      />
+      {progress?.health && (
+        <div className="kv-progress-grid" style={{ marginTop: 20 }}>
+          <div className="card">
+            <h2 className="card-title">Checks</h2>
+            <HealthChecks progress={progress} />
+          </div>
+          <div className="card">
+            <h2 className="card-title">Chain streak</h2>
+            {progress.streak && <Streak streak={progress.streak} />}
+            <h2 className="card-title" style={{ marginTop: 20 }}>Milestones</h2>
+            <Milestones items={progress.milestones} />
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
 
 /** Live security proofs: the deck's slide-5 test sheet, run against this vault right now. */
 export function Proofs() {
@@ -23,10 +96,9 @@ export function Proofs() {
   const allOk = run && run.passed === run.total;
   return (
     <>
-      <PageHeader
-        title="Security proofs"
-        subtitle="The 8 checks from our test sheet, run live against this vault. Read-only: tamper and edit attempts happen in memory or in a rolled-back transaction."
-      />
+      <div style={{ marginBottom: 20 }}>
+        <SecurityHero />
+      </div>
       <div className="card integrity">
         <div className="integrity-main">
           <div>

@@ -3,6 +3,10 @@ import { Download, Eye, FileStack, HardDrive, Pencil, RefreshCw, Timer, Trash2, 
 import { api, type KDocument } from "../api";
 import { useAuth } from "../auth";
 import { PageHeader } from "../components/Layout";
+import { BrandCard } from "../components/BrandCard";
+import { useProgress } from "../components/Progress";
+import { SetupChecklist } from "../components/ProgressViews";
+import { updateGuide, useGuide } from "../guide";
 import { ScanBadge, TypeBadge } from "../components/Badges";
 import { DocumentViewer } from "../components/DocumentViewer";
 import { VaultProofModal } from "../components/VaultProof";
@@ -10,6 +14,7 @@ import { Modal } from "../components/Modal";
 import { downloadDocument } from "../components/download";
 import { useToast } from "../components/Toast";
 import { filenameParts, formatDate } from "../format";
+import { SkeletonRows } from "../components/Skeleton";
 
 export function Documents() {
   const { can, config, user } = useAuth();
@@ -25,6 +30,9 @@ export function Documents() {
 
   const f = config?.features;
   const isAdmin = user?.role === "admin";
+  const { progress } = useProgress();
+  const guide = useGuide(user?.username);
+  const isEmployee = user?.role === "employee";
   const canRetype = can("doc.retype");
   const canProof = can("audit.read");
   const canDelete = !!f?.two_person_delete && isAdmin;
@@ -96,26 +104,47 @@ export function Documents() {
     }
   };
 
+  const count = docs ? `${docs.length} document${docs.length === 1 ? "" : "s"} you are allowed to open` : "Loading…";
+
   return (
     <>
-      <PageHeader
-        title="Documents"
-        subtitle={docs ? `${docs.length} document${docs.length === 1 ? "" : "s"} you are allowed to open` : "Loading…"}
-        actions={
-          <>
-            {f?.retention && isAdmin && (
-              <button className="btn" onClick={purge}>
-                <Timer size={16} /> Run retention purge now
-              </button>
-            )}
-            {can("doc.upload") && (
-              <a className="btn btn-primary" href="#/upload">
-                <Upload size={16} /> Upload
-              </a>
-            )}
-          </>
-        }
-      />
+      {isEmployee ? (
+        <>
+          <PageHeader title="My documents" subtitle={count} />
+          <div style={{ marginBottom: 20 }}>
+            <BrandCard compact heading="h2" eyebrow="Your files" title="How your files are protected"
+              text="Each file is encrypted before it is stored. Only you, HR for your department and admins can open it, and every view is logged." />
+          </div>
+        </>
+      ) : (
+        <div style={{ marginBottom: 20 }}>
+          <BrandCard
+            eyebrow={isAdmin ? "All departments" : `${user?.department ?? ""} vault`}
+            title="Documents"
+            text={count}
+            actions={
+              <>
+                {f?.retention && isAdmin && (
+                  <button className="btn btn-outline-brand" onClick={purge}>
+                    <Timer size={16} /> Run retention purge now
+                  </button>
+                )}
+                {can("doc.upload") && (
+                  <a className="btn btn-on-brand" href="#/upload" data-tour="btn-upload">
+                    <Upload size={16} /> Upload
+                  </a>
+                )}
+              </>
+            }
+          />
+        </div>
+      )}
+
+      {progress && progress.done < progress.total && !guide.checklistHidden && user && (
+        <div style={{ marginBottom: 20 }}>
+          <SetupChecklist progress={progress} compact onHide={() => updateGuide(user.username, { checklistHidden: true })} />
+        </div>
+      )}
 
       <div className="card">
         <div className="toolbar">
@@ -126,7 +155,7 @@ export function Documents() {
         </div>
 
         {docs === null ? (
-          <div className="empty"><span className="spinner" /> Loading documents…</div>
+          <SkeletonRows label="Loading documents" />
         ) : shown.length === 0 ? (
           <div className="empty">
             <FileStack size={36} />
@@ -177,7 +206,7 @@ export function Documents() {
                     <td className="right">
                       <div className="row-actions">
                         <button className="btn btn-sm" onClick={() => setViewing(d)} title="View"><Eye size={15} /><span className="btn-label">View</span></button>
-                        <button className="btn btn-sm btn-ghost" onClick={() => download(d)} title="Download"><Download size={15} /></button>
+                        <button className="btn btn-sm btn-ghost" onClick={() => download(d)} title="Download" data-tour="btn-download"><Download size={15} /></button>
                         {canRetype && (
                           <button className="btn btn-sm btn-ghost" onClick={() => setRetyping(d.id)} title="Change type"><Pencil size={15} /></button>
                         )}

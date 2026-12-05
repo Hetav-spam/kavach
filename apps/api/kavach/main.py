@@ -4,6 +4,7 @@ import asyncio
 import contextlib
 import json
 import logging
+import re
 from datetime import date, datetime, timezone
 from typing import Annotated, Callable
 from urllib.parse import quote
@@ -15,6 +16,7 @@ from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from . import progress as progress_mod
 from . import proofs as proofs_mod
 from . import search as search_mod
 from . import watermark
@@ -27,6 +29,8 @@ from .db import Database
 from .ocr import tesseract_available
 from .seed import DEMO_LOGINS, DEMO_PASSWORD, seed_config, seed_people
 from .vault import VaultError, crypto_shred, doc_types, open_plaintext, store
+
+AUDIT_CHAIN_NAME = "SHA3-256 hash chain, ML-DSA-65 signed checkpoints"
 
 log = logging.getLogger("kavach")
 
@@ -202,6 +206,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "demo": {"password": DEMO_PASSWORD, "logins": DEMO_LOGINS} if settings.seed_demo else None,
             "key_wrap": KEY_WRAP_NAME,
             "file_cipher": FILE_CIPHER_NAME,
+            "audit_chain": AUDIT_CHAIN_NAME,
             "version": VERSION,
         }
 
@@ -401,8 +406,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return {"total": total, "entries": entries}
 
     @app.get("/api/audit/verify")
-    def audit_verify(user: Annotated[User, Depends(require("audit.read"))]):
-        return audit.verify()
+    def audit_verify(user: Annotated[User, Depends(require("audit.read"))], record: bool = False):
+        """record=true marks a verify the user asked for (the Verify button), which the guide's checklist counts."""
+        result = audit.verify()
+        if record and settings.on("guide") and result["ok"] and not progress_mod.seen_today(db, user.username, "verify"):
+            audit.record(user.username, user.role, "verify", detail=f"chain intact, {result['checked']} entries")
+        return result
 
     @app.post("/api/audit/seal")
     def audit_seal(user: Annotated[User, Depends(require("audit.read"))]):
@@ -426,6 +435,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         """Every action anyone took on documents that belong to the signed-in employee ("who opened my file")."""
         if not user.employee_id:
             return {"entries": [], "documents": 0}
+        if settings.on("guide") and not progress_mod.seen_today(db, user.username, "access_view"):
+            audit.record(user.username, user.role, "access_view")
         rows = db.all(
             "SELECT a.id, a.ts, a.username, a.role, a.action, a.doc_id, a.doc_name, a.detail FROM audit_log a"
             " JOIN documents d ON d.id = a.doc_id WHERE d.owner_employee_id = ?"
@@ -433,6 +444,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "'delete_reject','tamper_detected') ORDER BY a.id DESC LIMIT ?", (user.employee_id, limit))
         n = db.one("SELECT COUNT(*) n FROM documents WHERE owner_employee_id = ?", (user.employee_id,))["n"]
         return {"entries": [dict(r) for r in rows], "documents": n}
+
+    @app.get("/api/me/progress", dependencies=[Depends(feature("guide"))])
+    def my_progress(user: Annotated[User, Depends(current_user)]):
+        """Guide checklist, vault health, milestones and chain streak, all from the database and audit log."""
+        return progress_mod.compute(db, user, watermark=settings.on("watermark"),
+                                    two_person_delete=settings.on("two_person_delete"),
+                                    access_view=settings.on("access_view"))
 
     @app.post("/api/documents/{doc_id}/delete-request", dependencies=[Depends(feature("two_person_delete"))])
     def delete_request(doc_id: str, body: DeleteRequestBody, user: Annotated[User, Depends(require("doc.delete"))]):
@@ -646,21 +664,41 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     # ---- web app -----------------------------------------------------------------------------------------------
     if settings.web_dist and (settings.web_dist / "index.html").exists():
-        app.mount("/assets", StaticFiles(directory=settings.web_dist / "assets"), name="assets")
+        dist = settings.web_dist
+        site_dir = dist / "site"
+        # KAVACH_FEATURES=site: the public website (pre-rendered by the web build) owns "/", the dashboard moves to /app.
+        use_site = settings.on("site") and (site_dir / "index.html").exists()
+        app.mount("/assets", StaticFiles(directory=dist / "assets"), name="assets")
+        if use_site:
+            app.mount("/app/assets", StaticFiles(directory=dist / "assets"), name="app-assets")
+            app.mount("/site", StaticFiles(directory=site_dir), name="site")
+
+            @app.get("/app", include_in_schema=False)
+            @app.get("/app/{rest:path}", include_in_schema=False)
+            def dashboard(rest: str = ""):
+                return FileResponse(dist / "index.html")
 
         @app.get("/", include_in_schema=False)
         def index():
-            return FileResponse(settings.web_dist / "index.html")
+            return FileResponse(site_dir / "index.html" if use_site else dist / "index.html")
 
         # Brand icons from the logo kit (favicon, PWA, Apple touch icon). Allowlist: nothing else at the root is served.
         root_files = ("favicon.svg", "favicon.ico", "apple-touch-icon.png", "icon-192.png", "icon-512.png",
                       "icon-maskable-192.png", "icon-maskable-512.png", "site.webmanifest")
+        site_page = re.compile(r"[a-z0-9-]+(/[a-z0-9-]+)?")
 
-        @app.get("/{name}", include_in_schema=False)
-        def root_file(name: str):
-            if name not in root_files or not (settings.web_dist / name).exists():
-                raise HTTPException(404, "Not found")
-            media = "application/manifest+json" if name.endswith(".webmanifest") else None
-            return FileResponse(settings.web_dist / name, media_type=media)
+        @app.get("/{path:path}", include_in_schema=False)
+        def root_file(path: str):
+            if path in root_files and (dist / path).exists():
+                media = "application/manifest+json" if path.endswith(".webmanifest") else None
+                return FileResponse(dist / path, media_type=media)
+            if use_site and not path.startswith("api/"):
+                if path in ("robots.txt", "sitemap.xml"):
+                    return FileResponse(site_dir / path)
+                page = site_dir / f"{path.rstrip('/')}.html"
+                if site_page.fullmatch(path.rstrip("/")) and page.is_file():
+                    return FileResponse(page)
+                return FileResponse(site_dir / "404.html", status_code=404)
+            raise HTTPException(404, "Not found")
 
     return app

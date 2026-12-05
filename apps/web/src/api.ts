@@ -22,6 +22,44 @@ export interface Features {
   proofs_page?: boolean;
   access_view?: boolean;
   id_masking?: boolean;
+  guide?: boolean;
+  site?: boolean;
+}
+
+/** GET /api/me/progress (KAVACH_FEATURES=guide): everything is computed by the server from the audit log. */
+export interface ProgressTask {
+  id: string;
+  label: string;
+  done: boolean;
+  at: string | null;
+  hint: string;
+  href: string;
+}
+
+export interface HealthCheck {
+  id: string;
+  label: string;
+  points: number;
+  ok: boolean;
+  href: string;
+  action: string;
+}
+
+export interface Milestone {
+  id: string;
+  label: string;
+  done: boolean;
+  earned: string | null;
+  progress: [number, number] | null;
+}
+
+export interface Progress {
+  tasks: ProgressTask[];
+  done: number;
+  total: number;
+  health: { score: number; passed: number; checks: HealthCheck[] } | null;
+  milestones: Milestone[];
+  streak: { days: { date: string; on: boolean }[]; current: number } | null;
 }
 
 export interface ProofResult {
@@ -64,6 +102,8 @@ export interface AppConfig {
   doc_types: string[];
   departments: string[];
   key_wrap: string;
+  file_cipher: string;
+  audit_chain: string;
   version: string;
 }
 
@@ -281,8 +321,14 @@ async function raw(path: string, init: RequestInit = {}, opts: { silent?: boolea
     if (!opts.silent || (res.status === 401 && path !== "/auth/login")) listeners.forEach((l) => l(err));
     throw err;
   }
+  if (COUNTS_FOR_PROGRESS(init.method ?? "GET", path)) window.dispatchEvent(new Event(PROGRESS_EVENT));
   return res;
 }
+
+/** Fired after a request that can tick a guide task or milestone, so the guide refetches /api/me/progress. */
+export const PROGRESS_EVENT = "kavach:progress";
+const COUNTS_FOR_PROGRESS = (method: string, path: string) =>
+  method !== "GET" ? path !== "/auth/login" : /^\/(audit\/verify\?record|my-access|search|documents\/[^/]+\/(view|download))/.test(path);
 
 async function json<T>(path: string, init: RequestInit = {}, opts: { silent?: boolean } = {}): Promise<T> {
   const res = await raw(path, init, opts);
@@ -343,7 +389,8 @@ export const api = {
 
   audit: (limit: number, offset: number, action: string) =>
     json<AuditPage>(`/audit${qs({ limit, offset, action })}`),
-  auditVerify: () => json<AuditVerify>("/audit/verify"),
+  auditVerify: (record = false) => json<AuditVerify>(record ? "/audit/verify?record=true" : "/audit/verify"),
+  myProgress: () => json<Progress>("/me/progress", {}, { silent: true }),
   auditSeal: () => json<unknown>("/audit/seal", post()),
 
   deleteRequest: (id: string, reason: string) => json<unknown>(`/documents/${id}/delete-request`, post({ reason })),

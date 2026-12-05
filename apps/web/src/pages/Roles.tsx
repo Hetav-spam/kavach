@@ -4,6 +4,7 @@ import { api, type Role, type SearchScope } from "../api";
 import { PageHeader } from "../components/Layout";
 import { useToast } from "../components/Toast";
 import { scopeLabel } from "../format";
+import { SkeletonRows } from "../components/Skeleton";
 
 export function Roles() {
   const toast = useToast();
@@ -51,7 +52,7 @@ export function Roles() {
       <div className="grid-2 grid-wide-left">
         <div className="card">
           {roles === null ? (
-            <div className="empty"><span className="spinner" /> Loading…</div>
+            <SkeletonRows label="Loading roles" />
           ) : (
             <div className="table-wrap">
               <table className="table">

@@ -5,6 +5,7 @@ import { useAuth } from "../auth";
 import { PageHeader } from "../components/Layout";
 import { useToast } from "../components/Toast";
 import { formatDate } from "../format";
+import { SkeletonRows } from "../components/Skeleton";
 
 export function Deletions() {
   const { user } = useAuth();
@@ -51,7 +52,7 @@ export function Deletions() {
       />
       <div className="card">
         {items === null ? (
-          <div className="empty"><span className="spinner" /> Loading…</div>
+          <SkeletonRows label="Loading deletion requests" />
         ) : items.length === 0 ? (
           <div className="empty"><Trash2 size={34} /><p>No pending delete requests.</p></div>
         ) : (

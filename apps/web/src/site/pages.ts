@@ -1,0 +1,301 @@
+// Every page of the public website (design: W-Home, W-Security, SiteHero, SiteSections). Static HTML strings,
+// pre-rendered at build time by plugin.ts. Copy lives in content.ts and ../articles.ts.
+import { ARTICLES, runs } from "../articles";
+import { FAQ, FEATURES, PRICING, SITE, featureBySlug, rupees, type Feature } from "./content";
+import { icon } from "./icons";
+import { esc, type SitePage } from "./layout";
+
+// ---------------------------------------------------------------- building blocks
+
+const md = (line: string) =>
+  runs(line).map((r) => (r.kind === "bold" ? `<b>${esc(r.text)}</b>` : r.kind === "code" ? `<code>${esc(r.text)}</code>` : esc(r.text))).join("");
+
+const head = (kicker: string, title: string, lead?: string) =>
+  `<div class="kv-section-head"><span class="kv-kicker">${esc(kicker)}</span><h2>${esc(title)}</h2>${lead ? `<p>${esc(lead)}</p>` : ""}</div>`;
+
+const section = (inner: string, variant: "" | "tint" | "navy" = "", id?: string) =>
+  `<section class="kv-sitesec${variant ? ` kv-sitesec--${variant}` : ""}"${id ? ` id="${id}"` : ""}><div class="kv-wrap">${inner}</div></section>`;
+
+const btn = (href: string, label: string, kind: "primary" | "secondary" | "on-brand" | "outline-brand", arrow = false) =>
+  `<a class="kv-btn kv-btn--lg kv-btn--${kind}" href="${href}">${esc(label)}${arrow ? ` ${icon("arrow")}` : ""}</a>`;
+
+const ctaBand = (second: [string, string] = ["/security", "Security details"]) =>
+  section(`<div class="kv-ctaband"><div class="kv-ctaband-copy"><h2>Put your HR documents behind armour.</h2><p>Sign in to the dashboard, or read exactly how your files are protected.</p></div><div class="kv-hero-cta">${btn(SITE.dashboard, "Open dashboard", "on-brand", true)}${btn(second[0], second[1], "outline-brand")}</div></div>`);
+
+/** Inner pages: one-column navy hero, optional facts row (design: SiteHero, inner version). */
+const innerHero = (eyebrow: string, title: string, lead: string, facts?: [string, string][], cta = "") =>
+  `<section class="kv-site-hero kv-site-hero--inner"><div class="kv-wrap"><div><span class="kv-eyebrow-gold">${esc(eyebrow)}</span><h1>${esc(title)}</h1><p class="kv-lead">${esc(lead)}</p>${cta ? `<div class="kv-hero-cta">${cta}</div>` : ""}${
+    facts ? `<dl class="kv-hero-facts">${facts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>` : ""
+  }</div></div></section>`;
+
+const featureCard = (f: Feature) =>
+  `<a class="kv-feature" href="/features/${f.slug}"><span class="kv-tile">${icon(f.icon)}</span><h3>${esc(f.title)}</h3><p>${esc(f.blurb)}</p><span class="kv-more">Learn more ${icon("arrow")}</span></a>`;
+
+const steps = (items: [string, string][]) =>
+  `<ol class="kv-steps kv-steps--${items.length}">${items.map(([t, p]) => `<li class="kv-step"><h3>${esc(t)}</h3><p>${esc(p)}</p></li>`).join("")}</ol>`;
+
+const faq = (items: [string, string][]) =>
+  `<div class="kv-faq">${items.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join("")}</div>`;
+
+const PIPELINE: [string, string, string][] = [
+  ["1 · File", "AES-256-GCM", "A new 256-bit key per file. Encrypted in memory, so the plain file never touches the disk."],
+  ["2 · Key", "ML-KEM-768 + X25519", "The file key is wrapped with a hybrid post-quantum key exchange."],
+  ["3 · Master key", "Server secret", "Held in a Docker secret on your server. It never enters the database or the logs."],
+  ["4 · Log", "SHA3-256 + ML-DSA-65", "Hash-chained audit entries, with signed checkpoints to prove the log later."],
+];
+const pipeline = (rows = PIPELINE) =>
+  `<div class="kv-pipeline">${rows.map(([s, b, p]) => `<div class="kv-pipe"><small>${esc(s)}</small><b>${esc(b)}</b><p>${esc(p)}</p></div>`).join("")}</div>`;
+
+const ROLES: [string, string[]][] = [
+  ["Employees", ["Open and download their own documents", "See exactly who opened their files, and when", "Change their password and sign out everywhere"]],
+  ["HR", ["Upload and search files for their own department", "Correct a detected document type", "Request a deletion, approved by a second person"]],
+  ["Admins", ["See every department and the full audit log", "Verify the chain and seal signed checkpoints", "Add people, roles and document types"]],
+];
+const roles = () =>
+  `<div class="kv-roles">${ROLES.map(([t, items]) => `<div><h3>${t}</h3><ul>${items.map((i) => `<li>${icon("check")}<span>${esc(i)}</span></li>`).join("")}</ul></div>`).join("")}</div>`;
+
+/** The hero's proof card: one file from the fictional sample vault, values as the product shows them. */
+const proofCard = () => `<figure class="kv-proofcard" aria-label="A sample file as Kavach stores it">
+  <div class="kv-proofcard-head"><span class="kv-tile">${icon("lock")}</span><div><b>offer_EMP0142.scan.pdf</b><span>Offer letter · Riya Sharma · EMP0142</span></div><span class="kv-badge kv-badge--success">Encrypted</span></div>
+  <dl>
+    <dt>Contents</dt><dd>AES-256-GCM, own key</dd>
+    <dt>Key wrap</dt><dd>ML-KEM-768 + X25519</dd>
+    <dt>Stored hash</dt><dd>sha3-256 of the ciphertext</dd>
+    <dt>Text</dt><dd>Read by OCR at upload</dd>
+    <dt>Visible to</dt><dd>Riya, HR Operations, admins</dd>
+  </dl>
+  <div class="kv-proofcard-chain"><span>view     hr.ops   offer_EMP0142.scan.pdf</span><span>search   hr.ops   q="relocation bonus"</span><span>upload   hr.ops   offer_EMP0142.scan.pdf</span></div>
+  <figcaption>Sample data: ${esc(SITE.sampleCompany)}</figcaption>
+</figure>`;
+
+const planCards = (compact: boolean) =>
+  `<div class="kv-plans">${PRICING.plans
+    .map(
+      (p) => `<div class="kv-plan${p.featured ? " kv-plan--featured" : ""}">
+  <h3>${p.name}</h3>
+  <p class="kv-price"><b data-monthly="${rupees(p.monthly)}" data-yearly="${rupees(p.yearly)}">${rupees(p.monthly)}</b><span>per employee / month</span></p>
+  <p>${esc(p.seats)}${p.fee ? `, plus ${rupees(PRICING.platformFee)}/month platform fee.` : ". Platform fee included."}</p>
+  ${compact ? "" : `<ul>${[`Own server (${p.server})`, "Own master key and backups", "All security features", "Monthly or yearly billing"].map((i) => `<li>${icon("check")}<span>${esc(i)}</span></li>`).join("")}</ul>`}
+</div>`,
+    )
+    .join("")}</div>`;
+
+// ---------------------------------------------------------------- pages
+
+function home(): SitePage {
+  const body = `
+<section class="kv-site-hero"><div class="kv-wrap">
+  <div>
+    <span class="kv-eyebrow-gold">Encrypted HR document vault</span>
+    <h1>HR documents, encrypted and searchable, with proof.</h1>
+    <p class="kv-lead">Kavach locks every offer letter, payslip and scan before it is saved, reads the text so HR can find it in seconds, and records every view in a log nobody can quietly edit.</p>
+    <div class="kv-hero-cta">${btn(SITE.dashboard, "Open dashboard", "on-brand", true)}${btn("/security", "See how it's protected", "outline-brand")}</div>
+    <ul class="kv-ticks"><li>${icon("check")}Encrypted before it touches the disk</li><li>${icon("check")}Scanned pages become searchable</li><li>${icon("check")}Every view in a hash-chained log</li></ul>
+  </div>
+  ${proofCard()}
+</div></section>
+${section(`<div class="kv-site-facts">
+  <div><b>AES-256-GCM</b><p>Every file gets its own key and is encrypted in memory before anything is written to disk.</p></div>
+  <div><b>ML-KEM-768 + X25519</b><p>File keys are wrapped with a NIST post-quantum algorithm, paired with X25519 the way modern TLS does it.</p></div>
+  <div><b>SHA3-256 chain</b><p>Each audit entry carries the hash of the one before it, and ML-DSA-65 signed checkpoints prove the log later.</p></div>
+</div>`)}
+${section(`${head("Features", "Everything an HR vault needs, nothing it shouldn't.", "Built for HR teams who handle offer letters, payslips, appraisals and relieving letters every day.")}
+<div class="kv-features">${FEATURES.slice(0, 6).map(featureCard).join("")}</div>
+<p class="kv-section-foot"><a href="/features">All features, including two-person deletion and retention rules ${icon("arrow")}</a></p>`, "tint")}
+${section(`${head("How it works", "From upload to proof in four steps.", "What happens to a file the moment HR drops it into Kavach.")}
+${steps([
+  ["Upload", "HR adds a PDF, Word file, image or phone scan and picks the employee."],
+  ["Encrypt", "A fresh AES-256 key encrypts it in memory; the key is wrapped with ML-KEM-768 + X25519."],
+  ["Read and classify", "OCR reads the text, rules or the AI model suggest the type, and the text index is updated."],
+  ["Search and prove", "The right people find it in seconds. Every view lands in the hash-chained audit log."],
+])}`)}
+${section(`${head("The dashboard", "Calm on the surface. Precise underneath.", "The dashboard shows each person only what their role can open, with the encryption facts in plain sight.")}
+<figure class="kv-shot"><img src="/site/shot-documents.png" alt="The Kavach Documents page for an admin: the navy vault card with cipher, key wrap and audit-chain facts above the document list" width="1280" height="800" loading="lazy"></figure>`, "tint")}
+${section(`${head("Who sees what", "Three roles. No accidental access.", "The role is checked on the server for every request, every search result and every download.")}${roles()}`)}
+${section(`${head("Security", "Proof, not promises.", "Kavach uses standard, published cryptography from the open-source Python cryptography library, and shows you the facts instead of slogans.")}
+${pipeline()}
+<p class="kv-section-foot">${btn("/security", "Read the security details", "outline-brand")}</p>`, "navy")}
+${section(`${head("Pricing", "One private server per company.", "Each company gets its own server, its own master key and its own backups. Priced per employee, billed monthly or yearly.")}
+${planCards(true)}
+<p class="kv-section-foot"><a href="/pricing">Compare plans ${icon("arrow")}</a> · Prices exclude GST. Yearly billing saves 10 to 15%.</p>`, "tint")}
+${section(`${head("Platforms", "Open it where you work.", "The web dashboard works today in any modern browser. Desktop and phone apps will share the same account and the same vault.")}${platforms()}`)}
+${section(`${head("FAQ", "Questions HR and IT ask first.", "Short, honest answers. The Guide inside the dashboard goes deeper.")}${faq(FAQ)}`, "tint", "faq")}
+${ctaBand()}`;
+  return {
+    path: "/",
+    title: "Kavach · Encrypted HR document vault with proof",
+    description: "Kavach encrypts every HR document with its own key, makes scanned pages searchable, and records every view in a tamper-evident audit log.",
+    body,
+    head: `<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: FAQ.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) })}</script>`,
+  };
+}
+
+function platforms(): string {
+  const card = (ic: "globe" | "laptop" | "phone", title: string, text: string, action: string) =>
+    `<div><span class="kv-tile">${icon(ic)}</span><h3>${title}</h3><p>${esc(text)}</p>${action}</div>`;
+  const soon = `<span class="kv-badge">Coming soon</span>`;
+  return `<div class="kv-deploy">
+  ${card("globe", "Web", "Chrome, Edge, Safari or Firefox. Nothing to install.", btn(SITE.dashboard, "Open dashboard", "primary", true))}
+  ${card("laptop", "Desktop", "Windows, macOS and Linux, for HR teams who upload all day.", soon)}
+  ${card("phone", "Android and iOS", "Employees check payslips and letters; HR scans with the camera.", soon)}
+</div>`;
+}
+
+const MATRIX: [string, string, string, string][] = [
+  ["Open their own documents", "Yes", "Yes", "Yes"],
+  ["Open documents of their department", "No", "Yes", "Yes"],
+  ["Open documents of every department", "No", "No", "Yes"],
+  ["Upload and correct document types", "No", "Yes", "Yes"],
+  ["See who opened their own files", "Yes", "Yes", "Yes"],
+  ["Read the full audit log, verify and seal", "No", "No", "Yes"],
+  ["Delete a document", "No", "Request only", "Approve a request from someone else"],
+];
+
+function security(): SitePage {
+  const body = `
+${innerHero("Security", "How Kavach protects every file.", "The algorithms, where the keys live, who can open what, and how you can check the audit log yourself. No \"military-grade\", just the facts.", [
+  ["Contents", "AES-256-GCM"], ["Key wrap", "ML-KEM-768 + X25519"], ["Audit hash", "SHA3-256 chain"], ["Checkpoints", "ML-DSA-65"],
+])}
+${section(`${head("Encryption at rest", "The plain file never touches the disk.", "From the moment HR uploads a document to the moment someone opens it.")}
+<div class="kv-pipeline kv-pipeline--light">${[
+  ["1 · Upload", "In memory", "The upload is held in memory. OCR reads the text from that copy."],
+  ["2 · Encrypt", "AES-256-GCM", "A fresh 256-bit key and nonce per file; GCM also detects any change."],
+  ["3 · Wrap", "ML-KEM-768 + X25519", "The file key is sealed under the master key; only the sealed form is stored."],
+  ["4 · Store", "Ciphertext + hash", "The encrypted bytes and their SHA3-256 hash are saved. Admins can inspect the stored file."],
+].map(([s, b, p]) => `<div class="kv-pipe"><small>${s}</small><b>${b}</b><p>${p}</p></div>`).join("")}</div>`)}
+${section(`${head("Access control", "Who can open what.", "The server checks the signed-in role on every request. Search results and counts never reveal files you can't open.")}
+<div class="kv-tablewrap"><table class="kv-matrix"><thead><tr><th scope="col">What</th><th scope="col">Employee</th><th scope="col">HR</th><th scope="col">Admin</th></tr></thead><tbody>${MATRIX.map(
+  ([w, ...cells]) => `<tr><th scope="row">${w}</th>${cells.map((c) => `<td class="${c === "Yes" ? "yes" : c === "No" ? "no" : ""}">${c}</td>`).join("")}</tr>`,
+).join("")}</tbody></table></div>`, "tint")}
+${section(`${head("Audit log", "Check the log yourself.", "Every upload, view, download, search, type change and deletion request is an entry. Each entry stores the SHA3-256 hash of the one before, so any edit breaks the chain. Admins can verify the whole chain in one click and seal a checkpoint signed with ML-DSA-65.")}
+<div class="kv-chainsample" aria-label="Sample audit chain"><span class="kv-chainsample-head">Audit chain · Operations (sample)</span><code>#41  view    hr.ops  offer_EMP0142.scan.pdf   prev 3a9e…  hash 7c21…</code><code>#40  search  hr.ops  q="relocation bonus"     prev d04b…  hash 3a9e…</code><code>#39  upload  hr.ops  offer_EMP0142.scan.pdf   prev 91fe…  hash d04b…</code></div>`)}
+${section(`${head("What we don't claim", "Plain limits, stated up front.", "Security pages that promise everything are hard to trust. Here is what Kavach does not do.")}
+<div class="kv-features">${[
+  ["AES itself isn't \"post-quantum\"", "It doesn't need to be: AES-256 is already considered quantum-safe. The post-quantum parts are the key wrap and the checkpoint signatures."],
+  ["Admins are trusted", "An admin can open every department. That is why every admin view is logged and deletions need a second person."],
+  ["A watermark deters, it doesn't prevent", "A downloaded copy carries the downloader's name and time. It discourages leaks and traces them; it can't stop a photo of a screen."],
+].map(([t, p]) => `<div class="kv-feature"><h3>${t}</h3><p>${p}</p></div>`).join("")}</div>`, "tint")}
+${ctaBand(["/#faq", "Read the FAQ"])}`;
+  return { path: "/security", title: "Security", description: "How Kavach encrypts every HR document (AES-256-GCM, ML-KEM-768 + X25519), who can open what, and how to verify the audit log yourself.", body };
+}
+
+function featuresIndex(): SitePage {
+  const body = `
+${innerHero("Features", "Everything an HR vault needs.", "Encrypted storage, search inside scans, automatic types, roles and a log nobody can quietly edit.", undefined, btn(SITE.dashboard, "Open dashboard", "on-brand", true))}
+${section(`<div class="kv-features">${FEATURES.map(featureCard).join("")}</div>`, "tint")}
+${ctaBand()}`;
+  return { path: "/features", title: "Features", description: "Every Kavach feature: encrypted storage, OCR search, automatic document types, roles, audit log, watermarks, two-person deletion and retention.", body };
+}
+
+function featurePage(f: Feature): SitePage {
+  const related = f.related.map((s) => featureBySlug(s)).filter((x): x is Feature => !!x);
+  const body = `
+${innerHero("Feature", f.title, f.lead, undefined, btn(SITE.dashboard, "Open dashboard", "on-brand", true) + btn("/features", "All features", "outline-brand"))}
+${section(`${head("How it works", `${f.title} in ${f.steps.length} steps.`)}${steps(f.steps)}`)}
+${section(`${head("Details", "What else to know.")}<ul class="kv-detail-list">${f.details.map((d) => `<li>${icon("check")}<span>${esc(d)}</span></li>`).join("")}</ul>`, "tint")}
+${section(`${head("Related", "Works together with.")}<div class="kv-features">${related.map(featureCard).join("")}</div>`)}
+${ctaBand()}`;
+  return { path: `/features/${f.slug}`, title: f.title, description: `${f.blurb}`, body };
+}
+
+function pricing(): SitePage {
+  const rows: [string, string, string, string][] = [
+    ["Employees", "50 to 200", "From 75", "From 300"],
+    ["Platform fee", `${rupees(PRICING.platformFee)}/month`, `${rupees(PRICING.platformFee)}/month`, "Included"],
+    ["Own server", ...PRICING.plans.map((p) => p.server)] as [string, string, string, string],
+    ["Own master key and backups", "Yes", "Yes", "Yes"],
+    ["Encryption, OCR search, roles, audit log", "Yes", "Yes", "Yes"],
+    ["Watermarks, two-person deletion, retention", "Yes", "Yes", "Yes"],
+  ];
+  const body = `
+${innerHero("Pricing", "One private server per company.", "Each company gets its own server, its own master key and its own backups. Priced per employee per month, excluding GST.")}
+${section(`<div class="kv-billing" role="group" aria-label="Billing period"><button type="button" class="kv-billing-opt" aria-pressed="true" data-billing="monthly">Monthly</button><button type="button" class="kv-billing-opt" aria-pressed="false" data-billing="yearly">Yearly</button></div>
+${planCards(false)}
+<p class="kv-section-foot">Prices exclude GST. Yearly prices are per employee per month, billed yearly. Plans are a proposal and may change before launch.</p>`, "tint")}
+${section(`${head("Compare", "What each plan includes.")}<div class="kv-tablewrap"><table class="kv-matrix"><thead><tr><th scope="col">Plan</th>${PRICING.plans.map((p) => `<th scope="col">${p.name}</th>`).join("")}</tr></thead><tbody>${rows.map(([w, ...c]) => `<tr><th scope="row">${w}</th>${c.map((x) => `<td>${x}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`)}
+${section(`${head("FAQ", "Pricing questions.")}${faq([
+  ["Why a platform fee?", "Every company gets its own server, master key and backups. The platform fee covers that server for smaller teams; Enterprise includes it."],
+  ["Is there a free plan?", "No. Each install runs on its own paid server, so there is no shared free tier."],
+  ["Can we pay yearly?", "Yes. Yearly billing costs less per employee per month."],
+])}`, "tint")}
+${ctaBand()}`;
+  return { path: "/pricing", title: "Pricing", description: `Kavach plans from ${rupees(PRICING.plans[0].monthly)} per employee per month, one private server per company.`, body };
+}
+
+function download(): SitePage {
+  const body = `
+${innerHero("Download", "Open Kavach where you work.", "The web dashboard works today in any modern browser. Desktop and phone apps are coming and will use the same account and vault.")}
+${section(platforms(), "tint")}
+${ctaBand()}`;
+  return { path: "/download", title: "Download", description: "Use Kavach in your browser today; desktop, Android and iOS apps are coming soon.", body };
+}
+
+function help(): SitePage {
+  const body = `
+${innerHero("Help", "How Kavach works.", "The same articles as the Guide inside the dashboard. Press ? in the dashboard to open it.")}
+${section(`<div class="kv-help">${ARTICLES.map(
+  (a) => `<article id="${a.id}" class="kv-help-article"><h2>${esc(a.title)}</h2><p>${md(a.intro)}</p>${a.points ? `<ul>${a.points.map((p) => `<li>${md(p)}</li>`).join("")}</ul>` : ""}${a.outro ? `<p>${md(a.outro)}</p>` : ""}</article>`,
+).join("")}</div>`, "tint")}
+${section(`${head("FAQ", "Questions HR and IT ask first.")}${faq(FAQ)}`)}
+${ctaBand()}`;
+  return { path: "/help", title: "Help", description: "How Kavach protects files, who can see what, searching scanned documents and proving the audit log.", body };
+}
+
+function legal(path: string, title: string, description: string, sections: [string, string[]][]): SitePage {
+  const body = `
+${innerHero("Legal", title, description)}
+${section(`<div class="kv-prose">${sections.map(([h, ps]) => `<h2>${esc(h)}</h2>${ps.map((p) => `<p>${esc(p)}</p>`).join("")}`).join("")}</div>`)}`;
+  return { path, title, description, body };
+}
+
+const privacy = () =>
+  legal("/privacy", "Privacy policy", "What Kavach stores, where it is kept, and who can see it.", [
+    ["Who controls the data", ["Each company runs its own Kavach install on its own server. The company is responsible for the documents and accounts in it; Kavach processes them only to provide the service."]],
+    ["What is stored", [
+      "Documents uploaded by HR, encrypted with a per-file key, and the text read from them for search.",
+      "Accounts: name, username, role, department, employee ID and a password hash (never the password).",
+      "The audit log: who signed in, viewed, downloaded, searched or changed what, and when.",
+    ]],
+    ["Where it is kept", ["On the company's own server, with its own master key and backups. Data is not shared between companies."]],
+    ["AI models", ["If the company turns on an AI model for document types, the text of a document whose type the rules could not detect is sent to that model's provider. With no model configured, nothing leaves the server."]],
+    ["Your rights", ["Employees can see who opened their files from the dashboard. For access, correction or deletion requests, contact your company's HR administrator."]],
+  ]);
+
+const terms = () =>
+  legal("/terms", "Terms of service", "The basics of using Kavach.", [
+    ["The service", ["Kavach is an encrypted document vault installed per company. Plans and prices are on the pricing page; the company's order form is the agreement that applies."]],
+    ["Accounts", ["Each person uses their own account. Admins are responsible for adding and removing people and for choosing who has which role."]],
+    ["Acceptable use", ["Use Kavach for your company's HR and employee documents. Do not try to access files your role does not allow; every attempt is logged."]],
+    ["Availability and backups", ["Each install has its own server and its own backups."]],
+  ]);
+
+const disclosure = () =>
+  legal("/security-disclosure", "Security disclosure", "How to report a security issue in Kavach.", [
+    ["Reporting", ["If you find a vulnerability, report it privately to your Kavach contact or through vaquah.in with steps to reproduce. Please do not access other people's data or disrupt the service while testing."]],
+    ["What happens next", ["We confirm receipt, investigate, fix confirmed issues and tell you when the fix is released."]],
+    ["Scope", ["Kavach installs, the dashboard and this website. Social engineering and denial-of-service tests are out of scope."]],
+  ]);
+
+export function sitePages(): SitePage[] {
+  return [home(), security(), featuresIndex(), ...FEATURES.map(featurePage), pricing(), download(), help(), privacy(), terms(), disclosure()];
+}
+
+export function notFoundPage(): SitePage {
+  return {
+    path: "/404",
+    title: "Page not found",
+    description: "This page does not exist.",
+    noindex: true,
+    body: `${innerHero("404", "This page does not exist.", "The link may be old or mistyped.", undefined, btn("/", "Go to the home page", "on-brand") + btn(SITE.dashboard, "Open dashboard", "outline-brand", true))}`,
+  };
+}
+
+export function sitemapXml(pages: SitePage[]): string {
+  const urls = pages.filter((p) => !p.noindex).map((p) => `  <url><loc>${SITE.origin}${p.path}</loc></url>`).join("\n");
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
+}
+
+export const robotsTxt = () => `User-agent: *\nAllow: /\nDisallow: /app\nDisallow: /api/\nSitemap: ${SITE.origin}/sitemap.xml\n`;
+
+/** URL path → file under dist/site/. */
+export const fileFor = (path: string) => (path === "/" ? "index.html" : `${path.slice(1)}.html`);

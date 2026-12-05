@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from "react";
-import { AlertTriangle, CheckCircle2, Info, X } from "lucide-react";
+import { AlertTriangle, Award, CheckCircle2, Info, X } from "lucide-react";
 
-type Kind = "error" | "success" | "info";
+type Kind = "error" | "success" | "info" | "milestone";
 interface ToastItem {
   id: number;
   kind: Kind;
@@ -12,6 +12,8 @@ interface ToastApi {
   error: (text: string) => void;
   success: (text: string) => void;
   info: (text: string) => void;
+  /** A guide milestone: the toast with the shield tile. */
+  milestone: (text: string) => void;
 }
 
 const Ctx = createContext<ToastApi | null>(null);
@@ -39,6 +41,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       error: (t) => push("error", t),
       success: (t) => push("success", t),
       info: (t) => push("info", t),
+      milestone: (t) => push("milestone", t),
     }),
     [push],
   );
@@ -49,7 +52,15 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       <div className="toasts" role="status" aria-live="polite">
         {items.map((t) => (
           <div key={t.id} className={`toast toast-${t.kind}`}>
-            {t.kind === "error" ? <AlertTriangle size={18} /> : t.kind === "success" ? <CheckCircle2 size={18} /> : <Info size={18} />}
+            {t.kind === "error" ? (
+              <AlertTriangle size={18} />
+            ) : t.kind === "milestone" ? (
+              <span className="kv-milestone-icon" aria-hidden="true"><Award /></span>
+            ) : t.kind === "success" ? (
+              <CheckCircle2 size={18} />
+            ) : (
+              <Info size={18} />
+            )}
             <span>{t.text}</span>
             <button className="icon-btn" onClick={() => dismiss(t.id)} aria-label="Dismiss">
               <X size={16} />

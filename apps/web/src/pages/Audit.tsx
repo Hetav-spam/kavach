@@ -5,6 +5,7 @@ import { PageHeader } from "../components/Layout";
 import { ActionBadge } from "../components/Badges";
 import { useToast } from "../components/Toast";
 import { formatDate, shortHash } from "../format";
+import { SkeletonRows } from "../components/Skeleton";
 
 const LIMIT = 50;
 
@@ -32,7 +33,7 @@ export function Audit() {
   const runVerify = async () => {
     setVerifying(true);
     try {
-      setVerify(await api.auditVerify());
+      setVerify(await api.auditVerify(true));
     } catch {
       /* toast */
     } finally {
@@ -125,7 +126,7 @@ export function Audit() {
           </button>
         </div>
         {page === null ? (
-          <div className="empty"><span className="spinner" /> Loading…</div>
+          <SkeletonRows label="Loading audit log" />
         ) : page.entries.length === 0 ? (
           <div className="empty"><p>No audit entries{action && ` for "${action}"`}.</p></div>
         ) : (

@@ -1,13 +1,15 @@
 import { useState, type FormEvent } from "react";
-import { KeyRound, Lock, LogIn, ShieldCheck, User as UserIcon, Users } from "lucide-react";
+import { Lock, ShieldCheck, User as UserIcon, Users } from "lucide-react";
 import type { ReactNode } from "react";
 import { useAuth } from "../auth";
 import { ApiError } from "../api";
-import { Wordmark } from "../components/Logo";
+import { StackedLogo, Wordmark } from "../components/Logo";
+import { useProtectionFacts } from "../components/BrandCard";
 
 export function Login() {
   const { login, config } = useAuth();
   const demo = config?.demo ?? null;
+  const facts = useProtectionFacts();
   const icon = (label: string): ReactNode =>
     label === "Admin" ? <ShieldCheck size={18} /> : label === "HR" ? <Users size={18} /> : <UserIcon size={18} />;
   const [username, setUsername] = useState("");
@@ -34,36 +36,47 @@ export function Login() {
   };
 
   return (
-    <div className="login-page">
-      <div className="login-hero">
-        <Wordmark size={44} />
-        <h2>Every HR document, encrypted at rest and searchable by the people allowed to see it.</h2>
-        <ul>
-          <li><Lock size={16} /> Per-file AES-256-GCM keys</li>
-          <li><KeyRound size={16} /> Post-quantum hybrid key wrapping</li>
-          <li><ShieldCheck size={16} /> Tamper-evident, signed audit trail</li>
-        </ul>
+    <div className="login-split">
+      <section className="login-panel" aria-label="About Kavach">
+        <div className="stripe" aria-hidden="true"><i /><i /><i /></div>
+        {config?.features.site ? (
+          <a href="/" aria-label="Kavach website"><Wordmark size={34} onDark /></a>
+        ) : (
+          <Wordmark size={34} onDark />
+        )}
+        <div className="login-panel-copy">
+          <span className="eyebrow-gold">{config?.company ? `${config.company} · HR vault` : "HR vault"}</span>
+          <h1>Encrypted HR documents, with proof.</h1>
+          <p>Offer letters, payslips and IDs are encrypted before they are stored. Each person sees only what their role allows, and every view is written to a tamper-evident log.</p>
+        </div>
+        <dl className="login-facts">
+          {facts.map((f) => (
+            <div key={f.label}><dt>{f.label}</dt><dd>{f.value}</dd></div>
+          ))}
+        </dl>
+      </section>
+      <main className="login-page">
+      <div className="login-brand phone-only">
+        <StackedLogo height={80} />
       </div>
       <div className="login-card card">
-        <h1>Sign in</h1>
-        {config?.company && <p className="muted">{config.company}</p>}
+        <h2>Sign in</h2>
+        <p className="muted" style={{ marginBottom: 20 }}>Use the username your HR admin gave you.</p>
         <form onSubmit={submit} className="stack">
           <label className="field">
             <span>Username</span>
-            <input value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" autoFocus required />
+            <input value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" autoCapitalize="none" autoFocus required />
           </label>
           <label className="field">
             <span>Password</span>
             <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required />
           </label>
-          {error && <div className="callout callout-bad">{error}</div>}
-          <button className="btn btn-primary btn-block" disabled={busy}>
-            <LogIn size={16} /> {busy ? "Signing in…" : "Sign in"}
+          {error && <div className="callout callout-bad" role="alert">{error}</div>}
+          <button className="btn btn-primary btn-lg btn-block" disabled={busy}>
+            {busy ? <><span className="spinner" /> Signing in…</> : "Sign in"}
           </button>
         </form>
-        <p className="crypto-line">
-          <Lock size={13} /> Files are encrypted with AES-256-GCM; keys wrapped with ML-KEM-768 + X25519
-        </p>
+        <p className="login-foot"><Lock size={14} /> Every sign-in is recorded in the audit log.</p>
 
         {demo && (
           <div className="demo">
@@ -97,6 +110,7 @@ export function Login() {
           </div>
         )}
       </div>
+      </main>
     </div>
   );
 }

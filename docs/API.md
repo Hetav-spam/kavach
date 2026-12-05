@@ -33,7 +33,7 @@ Demo mode only (`KAVACH_SEED_DEMO=1`): users `emp.riya`, `emp.arjun`, `hr.ops`, 
 | PATCH | `/api/employees/{id}` | `{name?, department?}` | a department change moves the employee's documents to that department's HR scope |
 
 ## Config
-`GET /api/config` → `{company, setup_needed, demo: {password, logins[]} | null, features: {watermark, retention, two_person_delete, roles_ui, types_ui, proofs_page, access_view, id_masking}, doc_types: string[],
+`GET /api/config` → `{company, setup_needed, demo: {password, logins[]} | null, features: {watermark, retention, two_person_delete, roles_ui, types_ui, proofs_page, access_view, id_masking, guide, site}, doc_types: string[],
 departments: string[], key_wrap: string, file_cipher: string, version: string}`. Features are off by default and switched on with the
 `KAVACH_FEATURES` env var (comma list). The UI hides anything whose flag is off.
 
@@ -83,4 +83,6 @@ A download/view of a file whose ciphertext was modified returns **409** (GCM tag
 | `watermark` | no new route: downloads get "user · time" stamped on every page |
 | `proofs_page` | `POST /api/proofs/run` (needs `audit.read`) → `{passed, total, ran_at, results: [{name, criterion, passed, evidence}]}`; read-only, logs `proofs_run` |
 | `access_view` | `GET /api/my-access` → `{documents, entries[]}`: audit rows on documents owned by the caller's employee id (upload, view, download, retype, denied, delete_*, tamper_detected) |
+| `guide` | `GET /api/me/progress` → `{tasks[{id,label,done,at,hint,href}], done, total, health {score, passed, checks[]} \| null, milestones[{id,label,done,earned,progress}], streak {days[{date,on}], current} \| null}`. `GET /api/audit/verify?record=true` (the Verify button) and `GET /api/my-access` each add one audit entry per user per day (`verify`, `access_view`) |
+| `site` | no API route: `/` and the site pages serve `dist/site/*.html`, the dashboard moves to `/app` and `/app/*`, unknown paths get the site's 404 page |
 | `id_masking` | no new route: Aadhaar (Verhoeff-checked) and PAN numbers are masked in the search index at upload; upload response gains `masked: {aadhaar, pan}`. The encrypted original is unchanged |
