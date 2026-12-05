@@ -45,12 +45,15 @@ _Last updated: 5 Dec 2026, finale change round_
 | 6.7 | Armour branded (navy brand card, split sign-in), skeleton loading, in-app guide (spotlight tour + screen tips, as Invaq), vault set-up checklist with celebration | Lead | ✅ PR 12 |
 | 6.7b | Design handoff R3: guide behind `guide` flag. Server-ticked setup checklist, vault health, milestones and streak (`GET /api/me/progress`), Guide drawer (`?`), spec tour per role, spec screen tips, calm celebration card (confetti removed), skeletons after 300ms | Lead | ✅ PR 12 |
 | 6.8 | Public product website separate from the dashboard (as Invaq's site), behind `site` flag: pre-rendered pages from `apps/web/src/site/`, dashboard at `/app` | Lead | ✅ PR 12 |
+| 6.13 | Redeploy of PR 15 to kavach.vaquah.in; server updates via a read-only deploy key (no token on the server) | Lead | ✅ 5 Dec |
 | 6.9 | Go-live: Oracle Always Free (Mumbai) + Caddy, `kavach` A record at Hostinger, empty production vault, setup code | Lead | ✅ live at https://kavach.vaquah.in (5 Dec) |
 | 6.10 | Email sign-in codes behind `email_otp`: password + 6-digit code on sign-up and new browsers, trusted browser 90 days, SMTP per install (Resend free tier for kavach.vaquah.in) | Lead | ✅ PR; Resend domain + key waiting on owner |
 | 6.11 | Website polish: nav colours (dark mode), card hover, pricing cards without placeholder prices, closing CTA; new sign-in/setup screens | Lead | ✅ PR |
 | 6.12 | Desktop, Android, iOS: installable web app (manifest scoped to `/app`, install button, /download steps) | Lead | ✅ PR; store builds need paid developer accounts (owner) |
-| 7.1 | **Finale change (judges):** Employee sees own docs, HR sees department; every list/search filtered; direct file links refused; one audit row per view/download, allowed or denied (`view_denied`/`download_denied`, `?outcome=` filter, scope on search rows) | Lead (API) | ✅ 8 tests in `test_access_audit.py` |
-| 7.2 | Final-round change, web: file links `#/doc/<id>` + Copy link, refusal screen, audit Outcome column + filter, `docs/CHANGE_NOTE.md`, `access.test.ts` | Lead (kavach-01) | ✅ on harsh_branch, uncommitted (tsc, vitest 32/32, vite build) |
+| 7.0 | Pitch pack (owner, 5 Dec): deck v4 as editable PowerPoint + PDF (8 playbook slides + before/after appendix, speaker notes), pitch guide docx (pitch, demo script, final-round plan, judge Q&A, stack, technical depth), narrated demo video (4:32, 1080p, captions) recorded from a real run. Files in the project folder `kavach/` (not in git) | Pitch thread | ✅ |
+| 7.1 | Final round (judge ask): load-aware search. FTS5 under low load; Haystack RAG (Gemini embeddings + BM25) with Upstash TTL cache under high load, behind `rag_search`. LLM guard harness for every Gemini call (scope, PII, injection, size cap, answer check, audit) | Lead | ✅ PR |
+| 7.2 | **Finale change (judges):** Employee sees own docs, HR sees department; every list/search filtered; direct file links refused; one audit row per view/download, allowed or denied (`view_denied`/`download_denied`, `?outcome=` filter, scope on search rows) | Lead (API) | ✅ 8 tests in `test_access_audit.py` |
+| 7.3 | Final-round change, web: file links `#/doc/<id>` + Copy link, refusal screen, audit Outcome column + filter, `docs/CHANGE_NOTE.md`, `access.test.ts` | Lead (kavach-01) | ✅ on harsh_branch, committed (tsc, vitest 32/32, vite build) |
 | 6.5 | Provisioning runbook, email resets/invites, rate limits, legal pages, export/delete (LAUNCH_CHECKLIST.md) | Lead | ⏳ |
 | 5.2 | Product track like Invaq: store builds (Play, App Store) of the installable app, BillDesk | Lead | ⏳ owner decides on developer accounts |
 
@@ -67,6 +70,12 @@ _Last updated: 5 Dec 2026, finale change round_
   Caddy (Let's Encrypt) on kavach.vaquah.in → ₹0/month. DNS stays at Hostinger (one A record): a Cloudflare Tunnel
   would need the whole vaquah.in zone on Cloudflare. Owner chose an empty production vault with prices hidden;
   setup is locked by `KAVACH_SETUP_CODE`. Runbook: docs/runbooks/deploy.md. Waiting on owner's Oracle account + DNS.
+- **5 Dec (final round): RAG framework = Haystack.** Kavach needs a small production pipeline with hybrid search and
+  metadata filters applied before scoring (the role gate), not a parser (RAGFlow: we already OCR), a connector hub
+  (LlamaIndex) or a relationship graph (LightRAG). Haystack's in-memory store + BM25/embedding retrievers + RRF joiner
+  fit one container; Gemini (owner's key) for embeddings and the answer, called through our own guarded component.
+  "High load" = uploads in OCR ≥ 2 or concurrent searches ≥ 8 (env-configurable). Owner asked for a leak-guard harness
+  on everything sent to the LLM: `llm_guard.py`.
 - **4 Dec (owner): one install per company** (not a shared multi-company app). Each customer gets their own server;
   prices must leave **≥ 50% profit after that customer's server costs** (replaces the 40% target for this model).
   Production installs start empty: first-run setup creates the company and first admin; demo data only with
@@ -77,6 +86,6 @@ _Last updated: 5 Dec 2026, finale change round_
 - **5 Dec: apps = installable web app first.** One codebase, instant updates, ₹0. Store listings need Google Play
   ($25 once) and Apple ($99/year) accounts: owner's call before any wrapper is built.
 - **No paid services.** Base images from `mirror.gcr.io` to avoid Docker Hub pull limits on venue Wi-Fi.
-- Finale features are **off by default** and not claimed in the deck.
+- Finale features are **off by default** in the code. Deck v3/v4 (owner's choice) presents them as built and switchable; the guide says to switch on only `proofs_page,access_view,id_masking,guide` for the first round and show the others' tests if asked.
 - **5 Dec: AI provider is a setting** (`KAVACH_AI_PROVIDER`): Gemini for the hosted product, Ollama for the finale (playbook rule).
 - Sample company "Orion BPO Services (fictional)"; all people invented.

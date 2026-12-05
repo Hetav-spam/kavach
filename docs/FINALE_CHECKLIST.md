@@ -14,6 +14,7 @@ Owner rule (from Invaq): every change that creates something to do before the ev
 - [x] CI green on GitHub Actions (Hetav-spam/kavach, PR #1): API tests, web checks, Docker build + login smoke test
 - [x] `docker compose up --build` verified on the team laptop (Docker 29.1.5, healthy)
 - [x] Extras behind flags: live security proofs page, "who opened my file", Aadhaar/PAN masking (28 API tests pass)
+- [x] Load-aware search (`rag_search`): FTS5 → Haystack RAG + Upstash TTL cache under high load; LLM guard harness (68 API tests pass)
 - [ ] Merge the AI-provider and extras pull requests, then `git pull` + rebuild on the laptop
 
 - [x] Finale change, API: list/search scoped, direct links refused (403/404), one audit row per view/download, allowed or denied (8 tests)
@@ -23,11 +24,18 @@ Owner rule (from Invaq): every change that creates something to do before the ev
 - [ ] Finale demo run-through: same search ("Orion": emp.riya 2, hr.ops 6) as emp.riya then hr.ops; Riya opens a copied link to someone else's file (refused); admin opens Audit → filter Denied and point to both search rows and the denied row
 
 ## Owner (manual)
+- [ ] For the RAG demo: `GEMINI_API_KEY` (and optionally `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN` from the Upstash console) in the server `.env`, add `rag_search` to `KAVACH_FEATURES`, restart. Never paste keys in chat or code.
 - [ ] Ollama Cloud API key → `.env` (`OLLAMA_API_KEY=`)
 - [x] Docker Desktop installed + image built once at home: running at /Volumes/IMP-DATA/Desktop/kavach, 10 docs, search OK
 - [x] Master key backed up to /Volumes/IMP-DATA/Kavach-backup/master_key (copy to pen drive too)
 - [ ] Decide whether to show the extras: if yes, `KAVACH_FEATURES=proofs_page,access_view,id_masking,guide` in `.env`, then `docker compose down -v && docker compose up -d --build`
-- [ ] Record backup demo video; copy repo zip + video to Drive and pen drive
+- [x] Record backup demo video: `kavach/demo/Kavach_demo_narrated.mp4` in the project folder (4:32, captions)
+- [ ] Copy repo zip + deck v4 + demo video to Google Drive and a pen drive
 - [x] Deck v2 (`Kavach_NUC-09_2AM_Coders_v2.pdf`): slide 5 results ticked from the test run, PQC on slides 2, 3, 5
-- [ ] Slide 4 "git clone <repo>": repo is private, show it from the laptop
+- [x] Slide 4 "git clone <repo>": replaced in deck v4 by the live site, the demo-vault command and the video
 - [x] Post-quantum crypto: in deck v2 (owner asked, 5 Dec)
+- [x] Deck v4 (`kavach/Kavach_NUC-09_2AM_Coders_v4.pptx` + `.pdf`): editable source, matches what is built (51 API tests, live site, extras, email codes behind a switch)
+- [x] Deck v5 (`kavach/Kavach_NUC-09_2AM_Coders_v5.pptx` + `.pdf`): slide 6 filled with the change card (role-based access, already built) and the high-load follow-up (PR 18, 68 API tests)
+- [x] One-page change note (`kavach/Kavach_Final_Round_Change_Note.docx` + `.pdf`), as the change card requires
+- [x] Pitch guide (`kavach/Kavach_Pitch_Guide.docx`): talk track, demo script, final-round plan, judge Q&A
+- [ ] Rehearse the demo script twice (guide section 3) and agree who speaks on which slide

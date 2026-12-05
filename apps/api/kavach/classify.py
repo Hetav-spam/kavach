@@ -68,7 +68,10 @@ def by_gemini(text: str, filename: str, allowed: list[str], timeout: float) -> C
     key = os.environ.get("GEMINI_API_KEY")
     if not key:
         return None
+    from .llm_guard import redact, strip_injection  # same PII + injection filter as the RAG path
+
     model = os.environ.get("GEMINI_MODEL", "gemini-3.8-flash")
+    text = strip_injection(redact(text[:4000]))[0]
     body = {"contents": [{"role": "user", "parts": [{"text": _prompt(text, filename, allowed)}]}],
             "generationConfig": {"temperature": 0, "responseMimeType": "application/json"}}
     try:

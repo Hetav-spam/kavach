@@ -1,5 +1,8 @@
 # Demo runbook (finale, 5 Dec 2026)
 
+Pitch pack in the project folder (not in git): deck `kavach/Kavach_NUC-09_2AM_Coders_v4.pptx`, pitch guide
+`kavach/Kavach_Pitch_Guide.docx` (full demo script and judge Q&A), backup video `kavach/demo/Kavach_demo_narrated.mp4`.
+
 ## Demo mode (required for the finale)
 `.env` must contain `KAVACH_SEED_DEMO=1`. Without it a fresh vault starts empty with the first-time setup screen
 (that is the production behaviour). Changing it needs a fresh vault: `docker compose down -v && docker compose up -d`.
@@ -7,7 +10,7 @@
 ## Before you leave
 - [ ] `git pull`, `docker compose up --build` once at home (images cached), log in, check 10 documents.
 - [ ] `.env` has `OLLAMA_API_KEY` (or accept rules-only detection). Keep a copy of `secrets/master_key` on the pen drive.
-- [ ] Record the backup demo video (deck promises one). Copy repo zip + video to Google Drive and a pen drive.
+- [x] Record the backup demo video (`kavach/demo/Kavach_demo_narrated.mp4`). Copy repo zip + video to Google Drive and a pen drive.
 - [ ] On an IMS machine without Docker: `apps/api` dev setup in README (needs Python 3.12 + Tesseract) is the fallback.
 
 ## Clean start right before presenting
