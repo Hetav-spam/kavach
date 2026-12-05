@@ -22,3 +22,6 @@ apps/api/samples/
 graphify-out/graph.json
 graphify-out/manifest.json
 graphify-out/.graphify_partition_cache.json
+
+# SSH keys for the server (never commit)
+*.key

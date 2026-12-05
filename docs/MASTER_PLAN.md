@@ -3,7 +3,7 @@
 Living plan. **Update after every change**: task added, started, finished, decision made.
 Brief: [MASTER_PROMPT.md](MASTER_PROMPT.md) · Log: [chat-log.md](chat-log.md) · Checklist: [FINALE_CHECKLIST.md](FINALE_CHECKLIST.md)
 
-_Last updated: 5 Dec 2026, 07:15 IST_
+_Last updated: 5 Dec 2026, finale change round_
 
 ## Timeline
 | When | What |
@@ -49,10 +49,13 @@ _Last updated: 5 Dec 2026, 07:15 IST_
 | 6.10 | Email sign-in codes behind `email_otp`: password + 6-digit code on sign-up and new browsers, trusted browser 90 days, SMTP per install (Resend free tier for kavach.vaquah.in) | Lead | ✅ PR; Resend domain + key waiting on owner |
 | 6.11 | Website polish: nav colours (dark mode), card hover, pricing cards without placeholder prices, closing CTA; new sign-in/setup screens | Lead | ✅ PR |
 | 6.12 | Desktop, Android, iOS: installable web app (manifest scoped to `/app`, install button, /download steps) | Lead | ✅ PR; store builds need paid developer accounts (owner) |
+| 7.1 | **Finale change (judges):** Employee sees own docs, HR sees department; every list/search filtered; direct file links refused; one audit row per view/download, allowed or denied (`view_denied`/`download_denied`, `?outcome=` filter, scope on search rows) | Lead (API) | ✅ 8 tests in `test_access_audit.py` |
+| 7.2 | Final-round change, web: file links `#/doc/<id>` + Copy link, refusal screen, audit Outcome column + filter, `docs/CHANGE_NOTE.md`, `access.test.ts` | Lead (kavach-01) | ✅ on harsh_branch, uncommitted (tsc, vitest 32/32, vite build) |
 | 6.5 | Provisioning runbook, email resets/invites, rate limits, legal pages, export/delete (LAUNCH_CHECKLIST.md) | Lead | ⏳ |
 | 5.2 | Product track like Invaq: store builds (Play, App Store) of the installable app, BillDesk | Lead | ⏳ owner decides on developer accounts |
 
 ## Decisions
+- **5 Dec finale change, on by default (owner):** the access audit is the requested core behaviour, so it is not behind a `KAVACH_FEATURES` flag (an exception to the CLAUDE.md rule). Outcome lives in the existing `action`/`detail` fields; the audit table and hash chain are unchanged. Two sessions work on `harsh_branch` only, split by files (API+docs / web).
 - **Backend in Python (FastAPI)**, not TypeScript like Invaq: the deck promises Tesseract + PyMuPDF; Python has the best
   bindings. Monorepo shape, docs and CI style follow Invaq.
 - **Post-quantum, stated precisely**: ML-KEM-768 + X25519 hybrid for key wrapping, ML-DSA-65 for audit checkpoints,

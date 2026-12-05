@@ -38,11 +38,18 @@ const ACTION_GROUP: Record<string, string> = {
   type_create: "warn",
   login_failed: "bad",
   denied: "bad",
+  view_denied: "bad",
+  download_denied: "bad",
   delete_request: "warn",
   delete_approve: "bad",
   delete_reject: "info",
   purge: "bad",
 };
+
+export function OutcomeBadge({ outcome }: { outcome: "allowed" | "denied" | null }) {
+  if (!outcome) return <span className="muted">–</span>;
+  return <span className={`badge outcome act-${outcome === "allowed" ? "ok" : "bad"}`}>{outcome === "allowed" ? "Allowed" : "Denied"}</span>;
+}
 
 export function ActionBadge({ action }: { action: string }) {
   return <span className={`badge act-${ACTION_GROUP[action] ?? "neutral"}`}>{action}</span>;

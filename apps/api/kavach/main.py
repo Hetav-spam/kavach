@@ -204,13 +204,22 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 raise HTTPException(404, "Not found")
         return dep
 
-    def visible_doc(user: User, doc_id: str) -> dict:
+    def visible_doc(user: User, doc_id: str, access: str | None = None) -> dict:
+        """Return the document if the user's role scope covers it. `access` ("view"/"download") marks a file
+        access: refusals are then audited as "<access>_denied", including links to ids that don't exist."""
         row = db.one(f"{DOC_COLUMNS} WHERE d.id = ?", (doc_id,)) if can_open(db, user, doc_id) else None
         if row is None:
             exists = db.one("SELECT filename FROM documents WHERE id = ?", (doc_id,))
             if exists is None:
+                if access:
+                    audit.record(user.username, user.role, f"{access}_denied", doc_id[:64], None,
+                                 "denied: no such document")
                 raise HTTPException(404, "Document not found")
-            audit.record(user.username, user.role, "denied", doc_id, exists["filename"], "outside role scope")
+            if access:
+                audit.record(user.username, user.role, f"{access}_denied", doc_id, exists["filename"],
+                             "denied: outside role scope")
+            else:
+                audit.record(user.username, user.role, "denied", doc_id, exists["filename"], "outside role scope")
             raise HTTPException(403, "Not allowed for your role")
         return _doc_json(row)
 
@@ -420,19 +429,21 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return _doc_json(db.one(f"{DOC_COLUMNS} WHERE d.id = ?", (doc_id,)))
 
     def _serve(doc_id: str, user: User, action: str) -> Response:
-        doc = visible_doc(user, doc_id)
+        doc = visible_doc(user, doc_id, action)
         try:
             data, row = open_plaintext(db, keys, settings, doc_id)
         except InvalidTag:
             audit.record(user.username, user.role, "tamper_detected", doc_id, doc["filename"], "GCM tag check failed")
             raise HTTPException(409, "This file failed its integrity check (it was modified on disk) and cannot be opened")
         except FileNotFoundError:
+            audit.record(user.username, user.role, f"{action}_denied", doc_id, doc["filename"],
+                         "denied: ciphertext missing")
             raise HTTPException(410, "Ciphertext missing from the vault")
-        mime, detail = row["mime"], ""
+        mime, detail = row["mime"], "allowed"
         if action == "download" and settings.on("watermark"):
             when = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
             data, mime = watermark.apply(data, mime, user.username, when)
-            detail = "watermarked"
+            detail = "allowed; watermarked"
         audit.record(user.username, user.role, action, doc_id, doc["filename"], detail)
         disp = "attachment" if action == "download" else "inline"
         filename = doc["filename"] if mime == row["mime"] else doc["filename"].rsplit(".", 1)[0] + ".png"
@@ -469,7 +480,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             marks = ",".join("?" * len(ids))
             docs = {r["id"]: _doc_json(r) for r in db.all(f"{DOC_COLUMNS} WHERE d.id IN ({marks})", tuple(ids))}
         if q:
-            audit.record(user.username, user.role, "search", detail=f'q="{q[:120]}" results={len(hits)}')
+            audit.record(user.username, user.role, "search", detail=f'q="{q[:120]}" scope={user.search_scope} results={len(hits)}')
         return {"query": q, "scope": user.search_scope, "total": len(hits),
                 "results": [{"document": docs[h["id"]], "score": h["score"], "snippet_html": h["snippet_html"]}
                             for h in hits if h["id"] in docs]}
@@ -477,8 +488,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # ---- audit -------------------------------------------------------------------------------------------------
     @app.get("/api/audit")
     def audit_list(user: Annotated[User, Depends(require("audit.read"))], limit: int = Query(100, ge=1, le=500),
-                   offset: int = Query(0, ge=0), action: str | None = None):
-        total, entries = audit.list(limit, offset, action or None)
+                   offset: int = Query(0, ge=0), action: str | None = None,
+                   outcome: str | None = Query(None, pattern=r"^(allowed|denied)$")):
+        total, entries = audit.list(limit, offset, action or None, outcome)
         return {"total": total, "entries": entries}
 
     @app.get("/api/audit/verify")
@@ -516,7 +528,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         rows = db.all(
             "SELECT a.id, a.ts, a.username, a.role, a.action, a.doc_id, a.doc_name, a.detail FROM audit_log a"
             " JOIN documents d ON d.id = a.doc_id WHERE d.owner_employee_id = ?"
-            " AND a.action IN ('upload','view','download','retype','denied','delete_request','delete_approve',"
+            " AND a.action IN ('upload','view','download','retype','denied','view_denied','download_denied','delete_request','delete_approve',"
             "'delete_reject','tamper_detected') ORDER BY a.id DESC LIMIT ?", (user.employee_id, limit))
         n = db.one("SELECT COUNT(*) n FROM documents WHERE owner_employee_id = ?", (user.employee_id,))["n"]
         return {"entries": [dict(r) for r in rows], "documents": n}

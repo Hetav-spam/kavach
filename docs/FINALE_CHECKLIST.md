@@ -16,6 +16,12 @@ Owner rule (from Invaq): every change that creates something to do before the ev
 - [x] Extras behind flags: live security proofs page, "who opened my file", Aadhaar/PAN masking (28 API tests pass)
 - [ ] Merge the AI-provider and extras pull requests, then `git pull` + rebuild on the laptop
 
+- [x] Finale change, API: list/search scoped, direct links refused (403/404), one audit row per view/download, allowed or denied (8 tests)
+- [x] Finale change, web: Audit Allowed/Denied column, file link + refusal screen, `docs/CHANGE_NOTE.md` (vitest 32/32, build OK)
+- [ ] Live demo of the change: needs harsh_branch pushed + deployed to kavach.vaquah.in (SSH to the Oracle VM) or the teammate's Mac with Docker; Harsh is getting the access
+- [ ] Browser check of the change against a running server (not yet done)
+- [ ] Finale demo run-through: same search ("Orion": emp.riya 2, hr.ops 6) as emp.riya then hr.ops; Riya opens a copied link to someone else's file (refused); admin opens Audit → filter Denied and point to both search rows and the denied row
+
 ## Owner (manual)
 - [ ] Ollama Cloud API key → `.env` (`OLLAMA_API_KEY=`)
 - [x] Docker Desktop installed + image built once at home: running at /Volumes/IMP-DATA/Desktop/kavach, 10 docs, search OK

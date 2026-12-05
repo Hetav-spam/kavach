@@ -41,8 +41,19 @@ class AuditLog:
             )
             return int(cur.lastrowid)
 
-    def list(self, limit: int, offset: int, action: str | None) -> tuple[int, list[dict]]:
-        where, params = ("WHERE action = ?", (action,)) if action else ("", ())
+    def list(self, limit: int, offset: int, action: str | None,
+             outcome: str | None = None) -> tuple[int, list[dict]]:
+        """outcome="allowed": file views/downloads that were served; "denied": every refused request."""
+        conds: list[str] = []
+        params: tuple = ()
+        if action:
+            conds.append("action = ?")
+            params += (action,)
+        if outcome == "allowed":
+            conds.append("action IN ('view','download')")
+        elif outcome == "denied":
+            conds.append("action LIKE '%denied'")
+        where = f"WHERE {' AND '.join(conds)}" if conds else ""
         total = self.db.one(f"SELECT COUNT(*) n FROM audit_log {where}", params)["n"]
         rows = self.db.all(f"SELECT * FROM audit_log {where} ORDER BY id DESC LIMIT ? OFFSET ?",
                            (*params, limit, offset))

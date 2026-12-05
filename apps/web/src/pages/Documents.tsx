@@ -9,6 +9,7 @@ import { SetupChecklist } from "../components/ProgressViews";
 import { updateGuide, useGuide } from "../guide";
 import { ScanBadge, TypeBadge } from "../components/Badges";
 import { DocumentViewer } from "../components/DocumentViewer";
+import { CopyLinkButton } from "../components/CopyLink";
 import { VaultProofModal } from "../components/VaultProof";
 import { Modal } from "../components/Modal";
 import { downloadDocument } from "../components/download";
@@ -207,6 +208,7 @@ export function Documents() {
                       <div className="row-actions">
                         <button className="btn btn-sm" onClick={() => setViewing(d)} title="View"><Eye size={15} /><span className="btn-label">View</span></button>
                         <button className="btn btn-sm btn-ghost" onClick={() => download(d)} title="Download" data-tour="btn-download"><Download size={15} /></button>
+                        <CopyLinkButton id={d.id} />
                         {canRetype && (
                           <button className="btn btn-sm btn-ghost" onClick={() => setRetyping(d.id)} title="Change type"><Pencil size={15} /></button>
                         )}
