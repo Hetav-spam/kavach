@@ -254,11 +254,20 @@ export interface DocTypeDef {
 }
 
 export const AUDIT_ACTIONS = [
-  "login", "login_failed", "upload", "view", "download", "search", "retype", "denied",
+  "login", "login_failed", "upload", "view", "download", "search", "view_denied", "download_denied", "retype", "denied",
   "delete_request", "delete_approve", "delete_reject", "purge", "seal", "role_create", "type_create",
   "proofs_run", "tamper_detected", "setup", "user_create", "user_update", "password_reset", "password_change",
   "sign_out_all", "employee_create", "employee_update", "otp_sent", "search_mode",
 ] as const;
+
+/** Result of an access to a file, as the change request asks: allowed or denied. Other actions have none. */
+export type AuditOutcome = "allowed" | "denied";
+
+export function auditOutcome(e: { action: string; detail?: string | null }): AuditOutcome | null {
+  if (e.action.endsWith("denied") || (e.detail ?? "").toLowerCase().startsWith("denied")) return "denied";
+  if (e.action === "view" || e.action === "download") return "allowed";
+  return null;
+}
 
 // ---------------------------------------------------------------- token + events
 
@@ -412,15 +421,15 @@ export const api = {
   upload: (form: FormData) => json<UploadResult>("/documents", { method: "POST", body: form }),
   retype: (id: string, doc_type: string) =>
     json<KDocument>(`/documents/${id}`, { method: "PATCH", body: JSON.stringify({ doc_type }) }),
-  fileBlob: async (id: string, kind: "view" | "download"): Promise<Blob> =>
-    (await raw(`/documents/${id}/${kind}`)).blob(),
+  fileBlob: async (id: string, kind: "view" | "download", opts: { silent?: boolean } = {}): Promise<Blob> =>
+    (await raw(`/documents/${encodeURIComponent(id)}/${kind}`, {}, opts)).blob(),
   vaultProof: (id: string) => json<VaultProof>(`/documents/${id}/vault-proof`),
 
   search: (q: string) => json<SearchResponse>(`/search${qs({ q })}`),
   employees: () => json<Employee[]>("/employees"),
 
-  audit: (limit: number, offset: number, action: string) =>
-    json<AuditPage>(`/audit${qs({ limit, offset, action })}`),
+  audit: (limit: number, offset: number, action: string, outcome: AuditOutcome | "" = "") =>
+    json<AuditPage>(`/audit${qs({ limit, offset, action, outcome })}`),
   auditVerify: (record = false) => json<AuditVerify>(record ? "/audit/verify?record=true" : "/audit/verify"),
   myProgress: () => json<Progress>("/me/progress", {}, { silent: true }),
   auditSeal: () => json<unknown>("/audit/seal", post()),

@@ -15,6 +15,7 @@ import { AccessHistory } from "./pages/AccessHistory";
 import { People } from "./pages/People";
 import { Account, ForcedPasswordChange } from "./pages/Account";
 import { Setup } from "./pages/Setup";
+import { DocLink } from "./pages/DocLink";
 import { ShieldIcon } from "./components/Logo";
 
 const PAGES: Record<Route, () => React.JSX.Element> = {
@@ -29,13 +30,15 @@ const PAGES: Record<Route, () => React.JSX.Element> = {
   types: DocTypes,
   people: People,
   account: Account,
+  doc: DocLink,
 };
 
 export function App() {
   const { user, ready, config } = useAuth();
   const route = useRoute();
   const nav = useNav();
-  const allowed = nav.some((n) => n.route === route);
+  // A file link (#/doc/<id>) is open to every signed-in role; the server decides per file (403 + audit row).
+  const allowed = route === "doc" || nav.some((n) => n.route === route);
 
   // Deep link to a page this role can't use → fall back to Documents.
   useEffect(() => {
@@ -55,7 +58,7 @@ export function App() {
 
   const Page = PAGES[allowed ? route : "documents"];
   return (
-    <Layout route={allowed ? route : "documents"}>
+    <Layout route={route === "doc" ? "documents" : allowed ? route : "documents"}>
       <Page key={route} />
     </Layout>
   );

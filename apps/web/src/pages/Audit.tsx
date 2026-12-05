@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight, Link2, Lock, RefreshCw, ShieldAlert, ShieldCheck, Stamp, XCircle } from "lucide-react";
-import { AUDIT_ACTIONS, api, type AuditPage, type AuditVerify } from "../api";
+import { AUDIT_ACTIONS, api, auditOutcome, type AuditOutcome, type AuditPage, type AuditVerify } from "../api";
 import { PageHeader } from "../components/Layout";
-import { ActionBadge } from "../components/Badges";
+import { ActionBadge, OutcomeBadge } from "../components/Badges";
 import { useToast } from "../components/Toast";
 import { formatDate, shortHash } from "../format";
 import { SkeletonRows } from "../components/Skeleton";
@@ -14,17 +14,18 @@ export function Audit() {
   const [page, setPage] = useState<AuditPage | null>(null);
   const [offset, setOffset] = useState(0);
   const [action, setAction] = useState("");
+  const [outcome, setOutcome] = useState<AuditOutcome | "">("");
   const [verify, setVerify] = useState<AuditVerify | null>(null);
   const [verifying, setVerifying] = useState(false);
   const [sealing, setSealing] = useState(false);
 
   const load = useCallback(async () => {
     try {
-      setPage(await api.audit(LIMIT, offset, action));
+      setPage(await api.audit(LIMIT, offset, action, outcome));
     } catch {
       setPage((p) => p ?? { total: 0, entries: [] });
     }
-  }, [offset, action]);
+  }, [offset, action, outcome]);
 
   useEffect(() => {
     void load();
@@ -60,7 +61,7 @@ export function Audit() {
 
   return (
     <>
-      <PageHeader title="Audit log" subtitle="Every login, upload, view, download, search and denial — hash-chained and signed." />
+      <PageHeader title="Audit log" subtitle="One row per access: who, which file, when, allowed or denied. Hash-chained and signed." />
 
       <div className="card integrity">
         <div className="integrity-main">
@@ -116,6 +117,12 @@ export function Audit() {
             <option value="">All actions</option>
             {AUDIT_ACTIONS.map((a) => <option key={a} value={a}>{a}</option>)}
           </select>
+          <select className="input input-auto" aria-label="Filter by outcome" value={outcome}
+            onChange={(e) => { setOffset(0); setOutcome(e.target.value as AuditOutcome | ""); }}>
+            <option value="">All outcomes</option>
+            <option value="allowed">Allowed file access</option>
+            <option value="denied">Denied attempts</option>
+          </select>
           <span className="muted small grow">{from}–{to} of {total}</span>
           <button className="btn btn-ghost" onClick={load} title="Refresh"><RefreshCw size={16} /></button>
           <button className="btn btn-sm" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - LIMIT))}>
@@ -128,31 +135,33 @@ export function Audit() {
         {page === null ? (
           <SkeletonRows label="Loading audit log" />
         ) : page.entries.length === 0 ? (
-          <div className="empty"><p>No audit entries{action && ` for "${action}"`}.</p></div>
+          <div className="empty"><p>No audit entries{action && ` for "${action}"`}{outcome && ` (${outcome})`}.</p></div>
         ) : (
           <div className="table-wrap">
             <table className="table table-compact">
               <thead>
                 <tr>
                   <th>#</th>
-                  <th>Time</th>
-                  <th>User</th>
+                  <th>When</th>
+                  <th>Who</th>
                   <th>Role</th>
                   <th>Action</th>
-                  <th>Document</th>
+                  <th>File</th>
+                  <th>Outcome</th>
                   <th>Detail</th>
                   <th>Hash</th>
                 </tr>
               </thead>
               <tbody>
                 {page.entries.map((e) => (
-                  <tr key={e.id}>
+                  <tr key={e.id} className={auditOutcome(e) === "denied" ? "row-denied" : undefined}>
                     <td className="mono muted">{e.id}</td>
                     <td className="nowrap">{formatDate(e.ts, true)}</td>
                     <td>{e.username ?? "–"}</td>
                     <td>{e.role ?? "–"}</td>
                     <td><ActionBadge action={e.action} /></td>
-                    <td className="truncate" title={e.doc_name ?? ""}>{e.doc_name ?? (e.doc_id ? `#${e.doc_id}` : "–")}</td>
+                    <td className="truncate" title={e.doc_name ?? e.doc_id ?? ""}>{e.doc_name ?? (e.doc_id ? `link #${e.doc_id}` : "–")}</td>
+                    <td><OutcomeBadge outcome={auditOutcome(e)} /></td>
                     <td className="truncate detail" title={e.detail ?? ""}>{e.detail || "–"}</td>
                     <td className="mono small" title={`hash ${e.hash}\nprev ${e.prev_hash}`}>{shortHash(e.hash)}</td>
                   </tr>

@@ -4,6 +4,7 @@ import { api, type KDocument } from "../api";
 import { Modal } from "./Modal";
 import { downloadDocument } from "./download";
 import { TypeBadge } from "./Badges";
+import { CopyLinkButton } from "./CopyLink";
 import { formatBytes } from "../format";
 
 type Preview =
@@ -80,6 +81,7 @@ export function DocumentViewer({ doc, onClose }: { doc: KDocument; onClose: () =
           <span className="muted small">
             <Lock size={14} /> Decrypted in memory for this view only · {formatBytes(doc.size)} · access audited
           </span>
+          <CopyLinkButton id={doc.id} label />
           <button className="btn" onClick={download} disabled={busy}>
             <Download size={16} /> Download
           </button>

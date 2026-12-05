@@ -1,12 +1,29 @@
 import { useEffect, useState } from "react";
 
-export type Route = "documents" | "upload" | "search" | "audit" | "proofs" | "access" | "deletions" | "roles" | "types" | "people" | "account";
+export type Route = "documents" | "upload" | "search" | "audit" | "proofs" | "access" | "deletions" | "roles" | "types" | "people" | "account" | "doc";
 
-const ROUTES: Route[] = ["documents", "upload", "search", "audit", "proofs", "access", "deletions", "roles", "types", "people", "account"];
+const ROUTES: Route[] = ["documents", "upload", "search", "audit", "proofs", "access", "deletions", "roles", "types", "people", "account", "doc"];
 
 export function parseHash(hash: string): Route {
   const name = hash.replace(/^#\/?/, "").split(/[/?]/)[0];
+  if (name === "doc") return docIdFromHash(hash) ? "doc" : "documents";
   return (ROUTES as string[]).includes(name) ? (name as Route) : "documents";
+}
+
+/** The document id in a file link (`#/doc/<id>`), or null. */
+export function docIdFromHash(hash: string): string | null {
+  const m = /^#\/?doc\/([^/?#]+)/.exec(hash);
+  if (!m) return null;
+  try {
+    return decodeURIComponent(m[1]);
+  } catch {
+    return null;
+  }
+}
+
+/** Shareable link to one document. Opening it still goes through the server's role check. */
+export function docLink(id: string, base = `${location.origin}${location.pathname}`): string {
+  return `${base}#/doc/${encodeURIComponent(id)}`;
 }
 
 export function navigate(route: Route) {
