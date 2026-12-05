@@ -34,7 +34,8 @@ GEMINI = "https://generativelanguage.googleapis.com/v1beta/models"
 NOT_FOUND = "Not found in your documents."
 
 # ---- 2. PII ----------------------------------------------------------------------------------------------------------
-_EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
+# Bounded and anchored on the left so a long run of local-part characters cannot cause polynomial backtracking.
+_EMAIL = re.compile(r"(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]{1,64}@(?:[A-Za-z0-9-]{1,63}\.){1,8}[A-Za-z]{2,24}(?![A-Za-z])")
 _PHONE = re.compile(r"(?<![\dX])(?:\+?91[\s-]?)?([6-9]\d{4})[\s-]?(\d{5})(?!\d)")
 _BANK = re.compile(r"(?<![\dX])\d{9,18}(?!\d)")
 
