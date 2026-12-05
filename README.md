@@ -110,9 +110,12 @@ All settings are environment variables, read from `.env` by Docker Compose.
 | Variable | Default | Purpose |
 |---|---|---|
 | `KAVACH_SEED_DEMO` | `0` | `1` seeds the fictional demo company on first start |
-| `KAVACH_FEATURES` | *(empty)* | Comma list or `all`: `watermark`, `retention`, `two_person_delete`, `roles_ui`, `types_ui`, `proofs_page`, `access_view`, `id_masking`, `guide`, `site`, `email_otp` (`all` skips `email_otp`) |
+| `KAVACH_FEATURES` | *(empty)* | Comma list or `all`: `watermark`, `retention`, `two_person_delete`, `roles_ui`, `types_ui`, `proofs_page`, `access_view`, `id_masking`, `guide`, `site`, `email_otp`, `rag_search` (`all` skips `email_otp`) |
 | `KAVACH_AI_PROVIDER` | `ollama` | `gemini`, `ollama` or `none` for the type-detection fallback |
 | `GEMINI_API_KEY`, `GEMINI_MODEL` | | Google AI Studio key and model |
+| `GEMINI_EMBED_MODEL`, `KAVACH_RAG_MODE`, `KAVACH_RAG_OCR_BUSY`, `KAVACH_RAG_SEARCH_BUSY`, `KAVACH_RAG_CACHE_TTL` | `gemini-embedding-001`, `auto`, `2`, `8`, `300` | Load-aware RAG search (`rag_search`): high load = uploads in OCR or concurrent searches at or above the threshold |
+| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | | Upstash Redis TTL cache for `rag_search`; without them an in-process cache is used |
+| `KAVACH_LLM_MAX_CHUNKS`, `KAVACH_LLM_MAX_CHARS` | `5`, `6000` | LLM guard: most excerpts and characters sent to Gemini per answer |
 | `OLLAMA_URL`, `OLLAMA_API_KEY`, `OLLAMA_MODEL` | `https://ollama.com` | Ollama Cloud, or a local Ollama |
 | `KAVACH_SMTP_HOST`, `_PORT`, `_USER`, `_PASSWORD`, `_FROM`, `_TLS` | port `587`, `starttls` | Mail server for sign-in codes (`email_otp`); the server refuses to start with the flag on and no host or sender |
 | `KAVACH_SETUP_CODE` | *(empty)* | Public installs: first-run setup asks for this code |

@@ -83,6 +83,10 @@ class RoleBody(BaseModel):
     permissions: list[str]
 
 
+class SearchModeBody(BaseModel):
+    mode: str = Field(pattern=r"^(auto|always|off)$")
+
+
 class TypeBody(BaseModel):
     name: str = Field(min_length=2, max_length=64)
     keywords: list[str] = Field(default_factory=list, max_length=50)
@@ -158,16 +162,23 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         from .samples_loader import load_samples
 
         load_samples(db, keys, settings)
+    rag = None
+    if settings.on("rag_search"):  # imported only when on: Haystack is not loaded otherwise
+        from .rag import RagSearch
+
+        rag = RagSearch(db, record=lambda actor, role, detail: audit.record(actor, role, "llm_call", detail=detail))
 
     @contextlib.asynccontextmanager
     async def lifespan(_: FastAPI):
         task = asyncio.create_task(_retention_loop()) if settings.on("retention") else None
+        if rag and rag.ready:
+            asyncio.create_task(asyncio.to_thread(rag.backfill))  # embed documents that have no vectors yet
         yield
         if task:
             task.cancel()
 
     app = FastAPI(title="Kavach", version=VERSION, lifespan=lifespan, docs_url="/api/docs", openapi_url="/api/openapi.json")
-    app.state.settings, app.state.db, app.state.keys, app.state.audit = settings, db, keys, audit
+    app.state.settings, app.state.db, app.state.keys, app.state.audit, app.state.rag = settings, db, keys, audit, rag
     if settings.cors_origins:
         app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_headers=["*"],
                            allow_methods=["*"])
@@ -395,11 +406,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 expires_at = expires_at[:10]
         data = await file.read(settings.max_upload_mb * 1024 * 1024 + 1)
         try:
-            stored = await asyncio.to_thread(store, db, keys, settings, data=data, filename=file.filename or "",
-                                             owner_employee_id=owner_employee_id, uploaded_by=user.username,
-                                             doc_type=doc_type or None, expires_at=expires_at)
+            with rag.meter.track("ocr") if rag else contextlib.nullcontext():  # OCR in progress = load signal
+                stored = await asyncio.to_thread(store, db, keys, settings, data=data, filename=file.filename or "",
+                                                 owner_employee_id=owner_employee_id, uploaded_by=user.username,
+                                                 doc_type=doc_type or None, expires_at=expires_at)
         except VaultError as exc:
             raise HTTPException(422, str(exc))
+        if rag:
+            rag.index_async(stored.doc_id)  # Gemini embeddings in the background; upload does not wait
         c = stored.classification
         doc = _doc_json(db.one(f"{DOC_COLUMNS} WHERE d.id = ?", (stored.doc_id,)))
         masked = f"; masked aadhaar={stored.masked['aadhaar']} pan={stored.masked['pan']}" if stored.masked else ""
@@ -462,17 +476,41 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.get("/api/search")
     def search(user: Annotated[User, Depends(require("doc.read"))], q: str = Query("", max_length=200)):
         q = q.strip()
-        hits = search_mod.search(db, user, q) if q else []
+        extra: dict = {}
+        with rag.meter.track("search") if rag else contextlib.nullcontext():
+            hits = search_mod.search(db, user, q) if q else []
+            if rag and q:
+                use, reason = rag.should_use()
+                out = rag.search(user, q) if use else None
+                if out is not None:
+                    hits = out["hits"]
+                extra = {"path": "rag" if out is not None else "fts", "cached": bool(out and out["cached"]),
+                         "answer": out["answer"] if out else None,
+                         "reason": reason if out is not None or not use else f"{reason}; RAG unavailable"}
         docs = {}
         if hits:
             ids = [h["id"] for h in hits]
             marks = ",".join("?" * len(ids))
-            docs = {r["id"]: _doc_json(r) for r in db.all(f"{DOC_COLUMNS} WHERE d.id IN ({marks})", tuple(ids))}
+            cond, params = visible_clause(user, "d")  # re-checked here too, so a cached hit can never leak
+            docs = {r["id"]: _doc_json(r)
+                    for r in db.all(f"{DOC_COLUMNS} WHERE d.id IN ({marks}) AND {cond}", (*ids, *params))}
+        results = [{"document": docs[h["id"]], "score": h["score"], "snippet_html": h["snippet_html"]}
+                   for h in hits if h["id"] in docs]
         if q:
-            audit.record(user.username, user.role, "search", detail=f'q="{q[:120]}" results={len(hits)}')
-        return {"query": q, "scope": user.search_scope, "total": len(hits),
-                "results": [{"document": docs[h["id"]], "score": h["score"], "snippet_html": h["snippet_html"]}
-                            for h in hits if h["id"] in docs]}
+            via = f' path={extra["path"]}{" cached" if extra["cached"] else ""}' if extra else ""
+            audit.record(user.username, user.role, "search", detail=f'q="{q[:120]}" results={len(results)}{via}')
+        return {"query": q, "scope": user.search_scope, "total": len(results), "results": results, **extra}
+
+    @app.get("/api/search/status", dependencies=[Depends(feature("rag_search"))])
+    def search_status(user: Annotated[User, Depends(require("audit.read"))]):
+        return rag.status()
+
+    @app.post("/api/search/mode", dependencies=[Depends(feature("rag_search"))])
+    def search_mode(body: SearchModeBody, user: Annotated[User, Depends(require("admin.manage"))]):
+        """Live switch for demos and incidents: auto (load decides), always (RAG) or off (FTS5 only)."""
+        old, rag.cfg.mode = rag.cfg.mode, body.mode
+        audit.record(user.username, user.role, "search_mode", detail=f"{old} → {body.mode}")
+        return rag.status()
 
     # ---- audit -------------------------------------------------------------------------------------------------
     @app.get("/api/audit")
@@ -543,6 +581,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def deletions(user: Annotated[User, Depends(require("doc.delete"))]):
         return [dict(r) for r in db.all("SELECT * FROM delete_requests ORDER BY id DESC")]
 
+    def shred(doc_id: str) -> None:
+        crypto_shred(db, settings, doc_id)
+        if rag:
+            rag.forget(doc_id)
+
     def _decide(req_id: int, user: User, approve: bool) -> dict:
         req = db.one("SELECT * FROM delete_requests WHERE id = ?", (req_id,))
         if req is None or req["status"] != "pending":
@@ -553,7 +596,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             c.execute("UPDATE delete_requests SET status = ?, decided_by = ?, decided_at = ? WHERE id = ?",
                       ("approved" if approve else "rejected", user.username, now_iso(), req_id))
         if approve:
-            crypto_shred(db, settings, req["doc_id"])
+            shred(req["doc_id"])
         audit.record(user.username, user.role, "delete_approve" if approve else "delete_reject", req["doc_id"],
                      req["doc_name"], f"request #{req_id} by {req['requested_by']}")
         return {"id": req_id, "status": "approved" if approve else "rejected"}
@@ -571,7 +614,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         rows = db.all("SELECT id, filename, expires_at FROM documents WHERE expires_at IS NOT NULL AND expires_at <= ?",
                       (today,))
         for r in rows:
-            crypto_shred(db, settings, r["id"])
+            shred(r["id"])
             audit.record(actor, role, "purge", r["id"], r["filename"], f"retention expired {r['expires_at']}")
         return len(rows)
 

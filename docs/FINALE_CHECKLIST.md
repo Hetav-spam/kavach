@@ -14,9 +14,11 @@ Owner rule (from Invaq): every change that creates something to do before the ev
 - [x] CI green on GitHub Actions (Hetav-spam/kavach, PR #1): API tests, web checks, Docker build + login smoke test
 - [x] `docker compose up --build` verified on the team laptop (Docker 29.1.5, healthy)
 - [x] Extras behind flags: live security proofs page, "who opened my file", Aadhaar/PAN masking (28 API tests pass)
+- [x] Load-aware search (`rag_search`): FTS5 → Haystack RAG + Upstash TTL cache under high load; LLM guard harness (68 API tests pass)
 - [ ] Merge the AI-provider and extras pull requests, then `git pull` + rebuild on the laptop
 
 ## Owner (manual)
+- [ ] For the RAG demo: `GEMINI_API_KEY` (and optionally `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN` from the Upstash console) in the server `.env`, add `rag_search` to `KAVACH_FEATURES`, restart. Never paste keys in chat or code.
 - [ ] Ollama Cloud API key → `.env` (`OLLAMA_API_KEY=`)
 - [x] Docker Desktop installed + image built once at home: running at /Volumes/IMP-DATA/Desktop/kavach, 10 docs, search OK
 - [x] Master key backed up to /Volumes/IMP-DATA/Kavach-backup/master_key (copy to pen drive too)

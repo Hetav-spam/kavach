@@ -77,7 +77,15 @@ export function Search() {
 
       {res && (
         <div className="stack">
-          <div className="muted small">{res.total} result{res.total === 1 ? "" : "s"} for <strong>{res.query}</strong></div>
+          <div className="muted small">
+            {res.total} result{res.total === 1 ? "" : "s"} for <strong>{res.query}</strong>
+            {res.path && (
+              <span className="chip" title={res.reason} style={{ marginLeft: 8 }}>
+                {res.path === "rag" ? `High load: RAG${res.cached ? " · cached" : ""}` : "Full-text (FTS5)"}
+              </span>
+            )}
+          </div>
+          {res.answer && <div className="card small">{res.answer}</div>}
           {res.results.length === 0 ? (
             <div className="card empty">
               <FileSearch size={36} />
