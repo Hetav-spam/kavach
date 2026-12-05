@@ -53,6 +53,9 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 - [ ] OWASP Top 10 review written (`docs/security/`), as Invaq's
 - [ ] ZAP baseline scan against a staging install
 
+- [ ] `rag_search` in production: Gemini key with a spend cap, Upstash database in the Mumbai region (ap-south-1) with TLS, decide whether sending masked excerpts to Gemini is acceptable under each customer's DPA (DPDP Act); `KAVACH_RAG_ANSWER=0` keeps generation off and only embeds
+- [ ] Load-test the high-load thresholds (`KAVACH_RAG_OCR_BUSY`, `KAVACH_RAG_SEARCH_BUSY`) on the real server size
+
 ## 6. Apps
 - [x] Installable app on desktop (Chrome/Edge), Android (Chrome) and iPhone/iPad (Safari Add to Home Screen): manifest scoped to `/app`, install button on sign-in, steps on /download
 - [ ] Store apps, only if wanted: Google Play ($25 once) and Apple App Store ($99/year) developer accounts (owner decides, costs money), then Capacitor or Tauri wrappers around the same web app

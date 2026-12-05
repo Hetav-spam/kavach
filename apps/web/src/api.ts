@@ -26,6 +26,7 @@ export interface Features {
   site?: boolean;
   /** Password, then a code emailed to the account, on sign-up and on each new browser. */
   email_otp?: boolean;
+  rag_search?: boolean;
 }
 
 /** GET /api/me/progress (KAVACH_FEATURES=guide): everything is computed by the server from the audit log. */
@@ -159,6 +160,11 @@ export interface SearchResponse {
   scope: SearchScope;
   total: number;
   results: SearchHit[];
+  /** KAVACH_FEATURES=rag_search: which path answered (FTS5 under low load, Haystack RAG under high load). */
+  path?: "fts" | "rag";
+  cached?: boolean;
+  answer?: string | null;
+  reason?: string;
 }
 
 export interface Employee {
@@ -251,7 +257,7 @@ export const AUDIT_ACTIONS = [
   "login", "login_failed", "upload", "view", "download", "search", "retype", "denied",
   "delete_request", "delete_approve", "delete_reject", "purge", "seal", "role_create", "type_create",
   "proofs_run", "tamper_detected", "setup", "user_create", "user_update", "password_reset", "password_change",
-  "sign_out_all", "employee_create", "employee_update", "otp_sent",
+  "sign_out_all", "employee_create", "employee_update", "otp_sent", "search_mode",
 ] as const;
 
 // ---------------------------------------------------------------- token + events
