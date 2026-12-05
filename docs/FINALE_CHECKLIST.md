@@ -29,5 +29,7 @@ Owner rule (from Invaq): every change that creates something to do before the ev
 - [x] Slide 4 "git clone <repo>": replaced in deck v4 by the live site, the demo-vault command and the video
 - [x] Post-quantum crypto: in deck v2 (owner asked, 5 Dec)
 - [x] Deck v4 (`kavach/Kavach_NUC-09_2AM_Coders_v4.pptx` + `.pdf`): editable source, matches what is built (51 API tests, live site, extras, email codes behind a switch)
+- [x] Deck v5 (`kavach/Kavach_NUC-09_2AM_Coders_v5.pptx` + `.pdf`): slide 6 filled with the change card (role-based access, already built) and the high-load follow-up (PR 18, 68 API tests)
+- [x] One-page change note (`kavach/Kavach_Final_Round_Change_Note.docx` + `.pdf`), as the change card requires
 - [x] Pitch guide (`kavach/Kavach_Pitch_Guide.docx`): talk track, demo script, final-round plan, judge Q&A
 - [ ] Rehearse the demo script twice (guide section 3) and agree who speaks on which slide
