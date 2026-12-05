@@ -49,7 +49,8 @@ _Last updated: 5 Dec 2026, 08:10 IST_
 | 6.10 | Email sign-in codes behind `email_otp`: password + 6-digit code on sign-up and new browsers, trusted browser 90 days, SMTP per install (Resend free tier for kavach.vaquah.in) | Lead | ✅ PR; Resend domain + key waiting on owner |
 | 6.11 | Website polish: nav colours (dark mode), card hover, pricing cards without placeholder prices, closing CTA; new sign-in/setup screens | Lead | ✅ PR |
 | 6.12 | Desktop, Android, iOS: installable web app (manifest scoped to `/app`, install button, /download steps) | Lead | ✅ PR; store builds need paid developer accounts (owner) |
-| 7.1 | Pitch pack (owner, 5 Dec): deck v4 as editable PowerPoint + PDF (8 playbook slides + before/after appendix, speaker notes), pitch guide docx (pitch, demo script, final-round plan, judge Q&A, stack, technical depth), narrated demo video (4:32, 1080p, captions) recorded from a real run. Files in the project folder `kavach/` (not in git) | Pitch thread | ✅ |
+| 7.0 | Pitch pack (owner, 5 Dec): deck v4 as editable PowerPoint + PDF (8 playbook slides + before/after appendix, speaker notes), pitch guide docx (pitch, demo script, final-round plan, judge Q&A, stack, technical depth), narrated demo video (4:32, 1080p, captions) recorded from a real run. Files in the project folder `kavach/` (not in git) | Pitch thread | ✅ |
+| 7.1 | Final round (judge ask): load-aware search. FTS5 under low load; Haystack RAG (Gemini embeddings + BM25) with Upstash TTL cache under high load, behind `rag_search`. LLM guard harness for every Gemini call (scope, PII, injection, size cap, answer check, audit) | Lead | ✅ PR |
 | 6.5 | Provisioning runbook, email resets/invites, rate limits, legal pages, export/delete (LAUNCH_CHECKLIST.md) | Lead | ⏳ |
 | 5.2 | Product track like Invaq: store builds (Play, App Store) of the installable app, BillDesk | Lead | ⏳ owner decides on developer accounts |
 
@@ -65,6 +66,12 @@ _Last updated: 5 Dec 2026, 08:10 IST_
   Caddy (Let's Encrypt) on kavach.vaquah.in → ₹0/month. DNS stays at Hostinger (one A record): a Cloudflare Tunnel
   would need the whole vaquah.in zone on Cloudflare. Owner chose an empty production vault with prices hidden;
   setup is locked by `KAVACH_SETUP_CODE`. Runbook: docs/runbooks/deploy.md. Waiting on owner's Oracle account + DNS.
+- **5 Dec (final round): RAG framework = Haystack.** Kavach needs a small production pipeline with hybrid search and
+  metadata filters applied before scoring (the role gate), not a parser (RAGFlow: we already OCR), a connector hub
+  (LlamaIndex) or a relationship graph (LightRAG). Haystack's in-memory store + BM25/embedding retrievers + RRF joiner
+  fit one container; Gemini (owner's key) for embeddings and the answer, called through our own guarded component.
+  "High load" = uploads in OCR ≥ 2 or concurrent searches ≥ 8 (env-configurable). Owner asked for a leak-guard harness
+  on everything sent to the LLM: `llm_guard.py`.
 - **4 Dec (owner): one install per company** (not a shared multi-company app). Each customer gets their own server;
   prices must leave **≥ 50% profit after that customer's server costs** (replaces the 40% target for this model).
   Production installs start empty: first-run setup creates the company and first admin; demo data only with
