@@ -167,6 +167,20 @@ export interface SearchResponse {
   reason?: string;
 }
 
+/** KAVACH_FEATURES=rag_search: which engine answers searches, and why (admin). */
+export type SearchMode = "auto" | "always" | "off";
+export interface SearchStatus {
+  mode: SearchMode;
+  path_now: "fts" | "rag";
+  reason: string;
+  load: { ocr: number; search: number };
+  thresholds: { ocr_in_progress: number; concurrent_searches: number };
+  gemini: boolean;
+  cache: string;
+  cache_ttl_seconds: number;
+  indexed_documents: number;
+}
+
 export interface Employee {
   employee_id: string;
   name: string;
@@ -433,6 +447,8 @@ export const api = {
   auditVerify: (record = false) => json<AuditVerify>(record ? "/audit/verify?record=true" : "/audit/verify"),
   myProgress: () => json<Progress>("/me/progress", {}, { silent: true }),
   auditSeal: () => json<unknown>("/audit/seal", post()),
+  searchStatus: () => json<SearchStatus>("/search/status", {}, { silent: true }),
+  setSearchMode: (mode: SearchMode) => json<SearchStatus>("/search/mode", post({ mode })),
 
   deleteRequest: (id: string, reason: string) => json<unknown>(`/documents/${id}/delete-request`, post({ reason })),
   deletions: async () => asList<DeletionRequest>(await json<unknown>("/deletions")),

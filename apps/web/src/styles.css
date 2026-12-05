@@ -529,3 +529,22 @@ svg { flex-shrink: 0; vertical-align: middle; }
 .refusal-icon { color: var(--danger); background: var(--danger-soft); border-radius: 50%; padding: 16px; display: inline-flex; }
 .badge.outcome { font-family: inherit; font-weight: 600; }
 .row-denied td { background: var(--danger-soft); }
+
+/* Search engine control (admin, KAVACH_FEATURES=rag_search) and the AI answer card */
+.engine { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4) var(--space-5); margin-bottom: var(--space-4); }
+.engine-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; }
+.engine-title { display: flex; align-items: center; gap: var(--space-2); }
+.engine-facts { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2) var(--space-4); color: var(--ink-2); }
+.engine-facts .btn { margin-left: auto; }
+.seg { display: inline-flex; padding: 3px; gap: 3px; border: 1px solid var(--border-strong); border-radius: var(--radius-lg); background: var(--surface-subtle); flex-wrap: wrap; }
+.seg-btn { height: var(--control-sm); padding: 0 var(--space-3); border: 0; border-radius: var(--radius-md); background: transparent; color: var(--ink-2); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; }
+.seg-btn:hover:not(:disabled):not(.is-on) { background: var(--accent-soft); color: var(--accent-strong); }
+.seg-btn.is-on { background: var(--primary); color: var(--on-primary); }
+.seg-btn:disabled { cursor: progress; }
+.path-chip { margin-left: var(--space-2); }
+.path-chip.is-rag { background: var(--accent-soft); color: var(--accent-strong); font-weight: 600; }
+.answer { display: flex; gap: var(--space-3); align-items: flex-start; border-color: var(--accent); background: var(--accent-soft); }
+.answer svg { color: var(--accent-strong); flex: none; margin-top: 2px; }
+.answer p { margin: 2px 0 0; color: var(--ink); }
+.answer .label { color: var(--accent-strong); }
+@media (max-width: 640px) { .seg { width: 100%; } .seg-btn { flex: 1; padding: 0 var(--space-2); } }
