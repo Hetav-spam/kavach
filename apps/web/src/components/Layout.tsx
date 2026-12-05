@@ -28,7 +28,8 @@ export function useNav(): NavItem[] {
   const items: (NavItem | false)[] = [
     { route: "documents", label: "Documents", place: "main" },
     { route: "search", label: "Search", place: "main" },
-    can("doc.upload") && { route: "upload", label: "Upload", place: "main" },
+    // HR/admin always; an employee only when the admin allows employee uploads (their own record only).
+    (can("doc.upload") || (!!config?.employee_upload && !!user?.employee_id)) && { route: "upload", label: "Upload", place: "main" },
     can("audit.read") && { route: "audit", label: "Audit log", place: "main" },
     !!f?.proofs_page && can("audit.read") && { route: "proofs", label: "Security", place: "main" },
     !!f?.access_view && !!user?.employee_id && { route: "access", label: "Who opened my files", place: "main" },

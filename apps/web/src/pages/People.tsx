@@ -86,6 +86,30 @@ export function People() {
       <PageHeader title="People" subtitle="Employees own documents. Accounts sign in. New accounts get a temporary password they must change." />
       {error && <div className="callout callout-bad">{error}</div>}
 
+      <div className="card setting-row">
+        <div>
+          <h3>Employee uploads</h3>
+          <p className="muted small">
+            {config?.employee_upload
+              ? "Allowed: employees can submit documents (ID, bank proof) to their own record only. They are marked self-submitted, and HR for their department sees them."
+              : "Not allowed: only HR and admins can upload. Turn this on to let employees submit documents to their own record."}
+          </p>
+        </div>
+        <div className="seg" role="radiogroup" aria-label="Employee uploads">
+          {[true, false].map((on) => (
+            <button key={String(on)} type="button" role="radio" aria-checked={!!config?.employee_upload === on}
+              className={`seg-btn${!!config?.employee_upload === on ? " is-on" : ""}`}
+              onClick={() => {
+                if (!!config?.employee_upload === on) return;
+                void run(() => api.setEmployeeUpload(on), on ? "Employees can now upload to their own record" : "Employee uploads switched off")
+                  .then(() => refreshConfig());
+              }}>
+              {on ? "Allowed" : "Not allowed"}
+            </button>
+          ))}
+        </div>
+      </div>
+
       <div className="card">
         <h3>Accounts</h3>
         {users === null ? (

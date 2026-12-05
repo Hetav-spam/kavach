@@ -185,6 +185,9 @@ export function Documents() {
                         {filenameParts(d.filename).map((part, i) => <Fragment key={i}>{i > 0 && <wbr />}{part}</Fragment>)}
                       </button>
                       {d.delete_pending && <span className="badge act-warn pending">delete pending</span>}
+                      {d.self_submitted && (
+                        <span className="badge act-info pending" title="Uploaded by the employee themself, not issued by HR">self-submitted</span>
+                      )}
                     </td>
                     <td>
                       {retyping === d.id ? (

@@ -39,13 +39,16 @@ log = logging.getLogger("kavach")
 DOC_COLUMNS = ("SELECT d.id, d.filename, d.mime, d.size, d.doc_type, d.type_source, d.type_confidence, d.department,"
                " d.owner_employee_id, e.name AS owner_name, d.is_scan, d.ocr_chars, d.uploaded_by, d.created_at,"
                " d.expires_at, EXISTS(SELECT 1 FROM delete_requests r WHERE r.doc_id = d.id AND r.status='pending')"
-               " AS delete_pending FROM documents d JOIN employees e ON e.employee_id = d.owner_employee_id")
+               " AS delete_pending,"
+               " EXISTS(SELECT 1 FROM users u WHERE u.username = d.uploaded_by AND u.employee_id = d.owner_employee_id)"
+               " AS self_submitted FROM documents d JOIN employees e ON e.employee_id = d.owner_employee_id")
 
 
 def _doc_json(row) -> dict:
     d = dict(row)
     d["is_scan"] = bool(d["is_scan"])
     d["delete_pending"] = bool(d["delete_pending"])
+    d["self_submitted"] = bool(d["self_submitted"])  # uploaded by the document's owner, not issued by HR
     return d
 
 
@@ -81,6 +84,10 @@ class RoleBody(BaseModel):
     name: str = Field(pattern=r"^[a-z][a-z0-9_-]{1,30}$")
     search_scope: str = Field(pattern=r"^(own|dept|all)$")
     permissions: list[str]
+
+
+class EmployeeUploadBody(BaseModel):
+    allowed: bool
 
 
 class SearchModeBody(BaseModel):
@@ -209,6 +216,22 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             return user
         return dep
 
+    def employee_upload_on() -> bool:
+        """Admin setting (off by default): employees may upload documents to their own record."""
+        row = db.one("SELECT value FROM app_settings WHERE key = 'employee_upload'")
+        return bool(row and row["value"] == "1")
+
+    def can_upload(user: Annotated[User, Depends(current_user)]) -> User:
+        """HR/admin (doc.upload) for their scope, or an employee for their own record when the admin allows it."""
+        if user.must_change_password:
+            raise HTTPException(403, "Change your temporary password first")
+        if user.can("doc.upload") or (user.employee_id and employee_upload_on()):
+            return user
+        reason = "employee uploads are switched off" if user.employee_id else "missing permission doc.upload"
+        audit.record(user.username, user.role, "denied", detail=f"upload: {reason}")
+        raise HTTPException(403, "Your admin has not allowed employees to upload documents"
+                                 if user.employee_id else "Not allowed for your role")
+
     def feature(name: str) -> Callable[[], None]:
         def dep() -> None:
             if not settings.on(name):
@@ -247,6 +270,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "departments": [r["department"] for r in db.all("SELECT DISTINCT department FROM employees ORDER BY 1")],
             "company": _company(),
             "setup_needed": db.one("SELECT 1 FROM users LIMIT 1") is None,
+            "employee_upload": employee_upload_on(),
             "setup_code_required": bool(settings.setup_code),
             "demo": {"password": DEMO_PASSWORD, "logins": DEMO_LOGINS} if settings.seed_demo else None,
             "key_wrap": KEY_WRAP_NAME,
@@ -395,13 +419,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return [dict(r) for r in rows]
 
     @app.post("/api/documents")
-    async def upload(user: Annotated[User, Depends(require("doc.upload"))], file: UploadFile = File(...),
+    async def upload(user: Annotated[User, Depends(can_upload)], file: UploadFile = File(...),
                      owner_employee_id: str = Form(...), doc_type: str | None = Form(None),
                      expires_at: str | None = Form(None)):
+        self_upload = not user.can("doc.upload")  # an employee, allowed by the admin setting
+        if self_upload and owner_employee_id != user.employee_id:
+            audit.record(user.username, user.role, "denied",
+                         detail=f"upload for {owner_employee_id[:32]}: employees can only upload to their own record")
+            raise HTTPException(403, "You can only upload documents to your own record")
         owner = db.one("SELECT department FROM employees WHERE employee_id = ?", (owner_employee_id,))
         if owner is None:
             raise HTTPException(422, "Unknown employee")
-        if user.search_scope != "all" and owner["department"] != user.department:
+        if not self_upload and user.search_scope != "all" and owner["department"] != user.department:
             audit.record(user.username, user.role, "denied", detail=f"upload for {owner_employee_id} outside dept")
             raise HTTPException(403, "You can only upload for your own department")
         if expires_at:
@@ -427,7 +456,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         doc = _doc_json(db.one(f"{DOC_COLUMNS} WHERE d.id = ?", (stored.doc_id,)))
         masked = f"; masked aadhaar={stored.masked['aadhaar']} pan={stored.masked['pan']}" if stored.masked else ""
         audit.record(user.username, user.role, "upload", doc["id"], doc["filename"],
-                     f"type={c.doc_type} via {c.source}; scan={doc['is_scan']}; ocr_chars={doc['ocr_chars']}{masked}")
+                     f"type={c.doc_type} via {c.source}; scan={doc['is_scan']}; ocr_chars={doc['ocr_chars']}{masked}"
+                     f"{'; self-submitted' if self_upload else ''}")
         return {**doc, "classification": {"doc_type": c.doc_type, "source": c.source, "confidence": c.confidence,
                                           "matched": c.matched}, "masked": stored.masked}
 
@@ -713,6 +743,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         d = dict(row)
         d["active"], d["must_change_password"] = bool(d["active"]), bool(d["must_change_password"])
         return d
+
+    @app.post("/api/settings/employee-upload")
+    def set_employee_upload(body: EmployeeUploadBody, user: Annotated[User, Depends(require("admin.manage"))]):
+        """Admin switch: may employees upload documents to their own record? Off by default; every change audited."""
+        old = employee_upload_on()
+        with db.tx() as c:
+            c.execute("INSERT OR REPLACE INTO app_settings VALUES ('employee_upload', ?)", ("1" if body.allowed else "0",))
+        audit.record(user.username, user.role, "setting_change",
+                     detail=f"employee_upload: {'on' if old else 'off'} → {'on' if body.allowed else 'off'}")
+        return {"employee_upload": body.allowed}
 
     @app.get("/api/role-names")
     def role_names(user: Annotated[User, Depends(require("admin.manage"))]):
