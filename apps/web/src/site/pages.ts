@@ -73,8 +73,11 @@ const planCards = (compact: boolean) =>
     .map(
       (p) => `<div class="kv-plan${p.featured ? " kv-plan--featured" : ""}">
   <h3>${p.name}</h3>
-  <p class="kv-price"><b data-monthly="${rupees(p.monthly)}" data-yearly="${rupees(p.yearly)}">${rupees(p.monthly)}</b><span>per employee / month</span></p>
-  <p>${esc(p.seats)}${p.fee ? `, plus ${rupees(PRICING.platformFee)}/month platform fee.` : ". Platform fee included."}</p>
+  ${PRICING.published
+    ? `<p class="kv-price"><b data-monthly="${rupees(p.monthly)}" data-yearly="${rupees(p.yearly)}">${rupees(p.monthly)}</b><span>per employee / month</span></p>
+  <p>${esc(p.seats)}${p.fee ? `, plus ${rupees(PRICING.platformFee)}/month platform fee.` : ". Platform fee included."}</p>`
+    : `<p class="kv-price kv-price--pending"><span>Price per employee, published soon</span></p>
+  <p>${esc(p.seats)}${p.fee ? ", plus a monthly platform fee for the server." : ". Server included."}</p>`}
   ${compact ? "" : `<ul>${[`Own server (${p.server})`, "Own master key and backups", "All security features", "Monthly or yearly billing"].map((i) => `<li>${icon("check")}<span>${esc(i)}</span></li>`).join("")}</ul>`}
 </div>`,
     )
@@ -117,7 +120,7 @@ ${pipeline()}
 <p class="kv-section-foot">${btn("/security", "Read the security details", "outline-brand")}</p>`, "navy")}
 ${section(`${head("Pricing", "One private server per company.", "Each company gets its own server, its own master key and its own backups. Priced per employee, billed monthly or yearly.")}
 ${planCards(true)}
-<p class="kv-section-foot"><a href="/pricing">Compare plans ${icon("arrow")}</a> · Prices exclude GST. Yearly billing saves 10 to 15%.</p>`, "tint")}
+<p class="kv-section-foot"><a href="/pricing">Compare plans ${icon("arrow")}</a> · ${PRICING.published ? "Prices exclude GST. Yearly billing saves 10 to 15%." : "Prices are published once the plans are final."}</p>`, "tint")}
 ${section(`${head("Platforms", "Open it where you work.", "The web dashboard works today in any modern browser. Desktop and phone apps will share the same account and the same vault.")}${platforms()}`)}
 ${section(`${head("FAQ", "Questions HR and IT ask first.", "Short, honest answers. The Guide inside the dashboard goes deeper.")}${faq(FAQ)}`, "tint", "faq")}
 ${ctaBand()}`;
@@ -201,7 +204,7 @@ ${ctaBand()}`;
 function pricing(): SitePage {
   const rows: [string, string, string, string][] = [
     ["Employees", "50 to 200", "From 75", "From 300"],
-    ["Platform fee", `${rupees(PRICING.platformFee)}/month`, `${rupees(PRICING.platformFee)}/month`, "Included"],
+    ["Platform fee", ...(PRICING.published ? [`${rupees(PRICING.platformFee)}/month`, `${rupees(PRICING.platformFee)}/month`] : ["Monthly", "Monthly"]), "Included"] as [string, string, string, string],
     ["Own server", ...PRICING.plans.map((p) => p.server)] as [string, string, string, string],
     ["Own master key and backups", "Yes", "Yes", "Yes"],
     ["Encryption, OCR search, roles, audit log", "Yes", "Yes", "Yes"],
@@ -209,17 +212,20 @@ function pricing(): SitePage {
   ];
   const body = `
 ${innerHero("Pricing", "One private server per company.", "Each company gets its own server, its own master key and its own backups. Priced per employee per month, excluding GST.")}
-${section(`<div class="kv-billing" role="group" aria-label="Billing period"><button type="button" class="kv-billing-opt" aria-pressed="true" data-billing="monthly">Monthly</button><button type="button" class="kv-billing-opt" aria-pressed="false" data-billing="yearly">Yearly</button></div>
+${section(`${PRICING.published ? `<div class="kv-billing" role="group" aria-label="Billing period"><button type="button" class="kv-billing-opt" aria-pressed="true" data-billing="monthly">Monthly</button><button type="button" class="kv-billing-opt" aria-pressed="false" data-billing="yearly">Yearly</button></div>` : ""}
 ${planCards(false)}
-<p class="kv-section-foot">Prices exclude GST. Yearly prices are per employee per month, billed yearly. Plans are a proposal and may change before launch.</p>`, "tint")}
+<p class="kv-section-foot">${PRICING.published ? "Prices exclude GST. Yearly prices are per employee per month, billed yearly. Plans are a proposal and may change before launch." : "Per-employee prices are published once the plans are final."}</p>`, "tint")}
 ${section(`${head("Compare", "What each plan includes.")}<div class="kv-tablewrap"><table class="kv-matrix"><thead><tr><th scope="col">Plan</th>${PRICING.plans.map((p) => `<th scope="col">${p.name}</th>`).join("")}</tr></thead><tbody>${rows.map(([w, ...c]) => `<tr><th scope="row">${w}</th>${c.map((x) => `<td>${x}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`)}
 ${section(`${head("FAQ", "Pricing questions.")}${faq([
   ["Why a platform fee?", "Every company gets its own server, master key and backups. The platform fee covers that server for smaller teams; Enterprise includes it."],
   ["Is there a free plan?", "No. Each install runs on its own paid server, so there is no shared free tier."],
-  ["Can we pay yearly?", "Yes. Yearly billing costs less per employee per month."],
+  ["Can we pay yearly?", "Yes. Yearly billing will cost less per employee per month."],
 ])}`, "tint")}
 ${ctaBand()}`;
-  return { path: "/pricing", title: "Pricing", description: `Kavach plans from ${rupees(PRICING.plans[0].monthly)} per employee per month, one private server per company.`, body };
+  const description = PRICING.published
+    ? `Kavach plans from ${rupees(PRICING.plans[0].monthly)} per employee per month, one private server per company.`
+    : "Kavach plans: one private server per company, priced per employee.";
+  return { path: "/pricing", title: "Pricing", description, body };
 }
 
 function download(): SitePage {

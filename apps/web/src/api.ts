@@ -97,6 +97,8 @@ export interface AppConfig {
   features: Features;
   company: string;
   setup_needed: boolean;
+  /** Public install: first-run setup needs the server's KAVACH_SETUP_CODE. */
+  setup_code_required?: boolean;
   /** Present only when the server runs in demo mode (fictional data). */
   demo: { password: string; logins: DemoLogin[] } | null;
   doc_types: string[];
@@ -216,6 +218,7 @@ export interface SetupBody {
   password: string;
   employee_id: string;
   department: string;
+  setup_code?: string;
 }
 
 export interface DeletionRequest {

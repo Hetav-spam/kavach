@@ -5,8 +5,8 @@ import { StackedLogo } from "../components/Logo";
 
 /** First run of a new install: create the company and its first admin. The server refuses once any user exists. */
 export function Setup() {
-  const { setSession, refreshConfig } = useAuth();
-  const [f, setF] = useState({ company: "", name: "", username: "", password: "", confirm: "", employee_id: "", department: "" });
+  const { setSession, refreshConfig, config } = useAuth();
+  const [f, setF] = useState({ company: "", name: "", username: "", password: "", confirm: "", employee_id: "", department: "", setup_code: "" });
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
@@ -53,6 +53,11 @@ export function Setup() {
             <input className="input" value={f.department} onChange={set("department")} required minLength={2} maxLength={60} />
           </label>
         </div>
+        {config?.setup_code_required && (
+          <label className="field"><span>Setup code (set on the server as KAVACH_SETUP_CODE)</span>
+            <input className="input" value={f.setup_code} onChange={set("setup_code")} required autoComplete="off" />
+          </label>
+        )}
         <label className="field"><span>Username</span>
           <input className="input" value={f.username} onChange={set("username")} required pattern="[a-z0-9][a-z0-9._\-]{1,63}" autoComplete="username" />
         </label>

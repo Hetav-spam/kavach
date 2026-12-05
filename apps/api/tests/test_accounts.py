@@ -123,3 +123,18 @@ def test_non_admin_cannot_manage_people(client):
     assert client.get("/api/users", headers=hh).status_code == 403
     assert client.post("/api/employees", headers=hh,
                        json={"employee_id": "E9", "name": "X Y", "department": "HR"}).status_code == 403
+
+
+def test_setup_code_guards_a_public_fresh_install(tmp_path):
+    key = tmp_path / "secrets" / "master_key"
+    write_master_secret(key)
+    s = Settings(data_dir=tmp_path / "data", master_key_file=key, features=frozenset(), ollama_url="",
+                 ollama_model="none", ollama_timeout=1, jwt_ttl_minutes=60, web_dist=None, seed_demo=False,
+                 setup_code="orion-7731-setup")
+    c = TestClient(create_app(s))
+    assert c.get("/api/config").json()["setup_code_required"] is True
+    body = {"company": "Acme Pvt Ltd", "name": "Asha Rao", "username": "asha", "password": ADMIN_PW,
+            "employee_id": "E001", "department": "HR"}
+    assert c.post("/api/setup", json=body).status_code == 403
+    assert c.post("/api/setup", json={**body, "setup_code": "guess"}).status_code == 403
+    assert c.post("/api/setup", json={**body, "setup_code": "orion-7731-setup"}).status_code == 200

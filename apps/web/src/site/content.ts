@@ -19,6 +19,8 @@ export const SITE = {
  */
 export const PRICING = {
   status: "proposal" as const,
+  /** false until the owner approves the numbers: the site then shows plans without prices. */
+  published: false,
   platformFee: 2699,
   plans: [
     { id: "starter", name: "Starter", monthly: 39, yearly: 35, seats: "50 to 200 employees", fee: true, server: "1 vCPU, 4 GB", featured: false },

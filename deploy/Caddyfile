@@ -1,0 +1,15 @@
+# HTTPS for the public install (kavach.vaquah.in). Caddy gets and renews the Let's Encrypt certificate itself;
+# DNS stays at Hostinger (one A record), so no other vaquah.in record changes.
+{$KAVACH_DOMAIN:kavach.vaquah.in} {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+	request_body {
+		max_size 30MB
+	}
+	reverse_proxy kavach:8000
+}

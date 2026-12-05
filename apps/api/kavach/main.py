@@ -2,6 +2,7 @@
 
 import asyncio
 import contextlib
+import hmac
 import json
 import logging
 import re
@@ -82,6 +83,7 @@ class SetupBody(BaseModel):
     password: str = Field(max_length=256)
     employee_id: str = Field(pattern=_EMP_ID)
     department: str = Field(min_length=2, max_length=60)
+    setup_code: str = Field(default="", max_length=256)
 
 
 class PasswordBody(BaseModel):
@@ -203,6 +205,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "departments": [r["department"] for r in db.all("SELECT DISTINCT department FROM employees ORDER BY 1")],
             "company": _company(),
             "setup_needed": db.one("SELECT 1 FROM users LIMIT 1") is None,
+            "setup_code_required": bool(settings.setup_code),
             "demo": {"password": DEMO_PASSWORD, "logins": DEMO_LOGINS} if settings.seed_demo else None,
             "key_wrap": KEY_WRAP_NAME,
             "file_cipher": FILE_CIPHER_NAME,
@@ -231,6 +234,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.post("/api/setup")
     def setup(body: SetupBody):
         """First run only: create the company and its first admin. Refused once any user exists."""
+        if settings.setup_code and not hmac.compare_digest(body.setup_code.strip().encode(), settings.setup_code.encode()):
+            raise HTTPException(403, "Wrong setup code. Use the KAVACH_SETUP_CODE set on the server.")
         problem = password_problem(body.password, body.username)
         if problem:
             raise HTTPException(422, problem)
