@@ -30,6 +30,12 @@ services:
       OLLAMA_URL: ${OLLAMA_URL:-https://ollama.com}
       OLLAMA_API_KEY: ${OLLAMA_API_KEY:-}
       OLLAMA_MODEL: ${OLLAMA_MODEL:-gemma4:31b}
+      KAVACH_SMTP_HOST: ${KAVACH_SMTP_HOST:-}
+      KAVACH_SMTP_PORT: ${KAVACH_SMTP_PORT:-587}
+      KAVACH_SMTP_USER: ${KAVACH_SMTP_USER:-}
+      KAVACH_SMTP_PASSWORD: ${KAVACH_SMTP_PASSWORD:-}
+      KAVACH_SMTP_FROM: ${KAVACH_SMTP_FROM:-}
+      KAVACH_SMTP_TLS: ${KAVACH_SMTP_TLS:-starttls}
     volumes:
       - kavach-data:/data                 # ciphertext + SQLite only
       - ./secrets:/run/secrets:ro          # master key, mounted read-only like a Docker secret

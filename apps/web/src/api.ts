@@ -24,6 +24,8 @@ export interface Features {
   id_masking?: boolean;
   guide?: boolean;
   site?: boolean;
+  /** Password, then a code emailed to the account, on sign-up and on each new browser. */
+  email_otp?: boolean;
 }
 
 /** GET /api/me/progress (KAVACH_FEATURES=guide): everything is computed by the server from the audit log. */
@@ -205,6 +207,7 @@ export interface Account {
   role: string;
   department: string;
   employee_id: string | null;
+  email?: string | null;
   active: boolean;
   must_change_password: boolean;
   locked_until: string | null;
@@ -219,6 +222,8 @@ export interface SetupBody {
   employee_id: string;
   department: string;
   setup_code?: string;
+  email?: string;
+  device_id?: string;
 }
 
 export interface DeletionRequest {
@@ -246,12 +251,27 @@ export const AUDIT_ACTIONS = [
   "login", "login_failed", "upload", "view", "download", "search", "retype", "denied",
   "delete_request", "delete_approve", "delete_reject", "purge", "seal", "role_create", "type_create",
   "proofs_run", "tamper_detected", "setup", "user_create", "user_update", "password_reset", "password_change",
-  "sign_out_all", "employee_create", "employee_update",
+  "sign_out_all", "employee_create", "employee_update", "otp_sent",
 ] as const;
 
 // ---------------------------------------------------------------- token + events
 
 const TOKEN_KEY = "kavach.token";
+const DEVICE_KEY = "kavach.device";
+
+/** Random id for this browser, kept in localStorage: the server skips the emailed code on a browser it has verified. */
+export function deviceId(): string {
+  let id = localStorage.getItem(DEVICE_KEY);
+  if (!id) {
+    id = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
+    localStorage.setItem(DEVICE_KEY, id);
+  }
+  return id;
+}
+
+export type Session = { token: string; user: User };
+/** Login or setup answer: a session, or (email_otp) a code was emailed to the masked address. */
+export type SignIn = Session | { otp_required: true; challenge: string; email: string };
 
 export const tokenStore = {
   get: (): string | null => sessionStorage.getItem(TOKEN_KEY),
@@ -320,8 +340,8 @@ async function raw(path: string, init: RequestInit = {}, opts: { silent?: boolea
       /* not JSON */
     }
     const err = new ApiError(res.status, errorMessage(body, `${res.status} ${res.statusText || "error"}`));
-    // 401 always reaches the shell (→ login), except for the login call itself.
-    if (!opts.silent || (res.status === 401 && path !== "/auth/login")) listeners.forEach((l) => l(err));
+    // 401 always reaches the shell (→ login), except for the sign-in calls themselves.
+    if (!opts.silent || (res.status === 401 && !path.startsWith("/auth/"))) listeners.forEach((l) => l(err));
     throw err;
   }
   if (COUNTS_FOR_PROGRESS(init.method ?? "GET", path)) window.dispatchEvent(new Event(PROGRESS_EVENT));
@@ -331,7 +351,7 @@ async function raw(path: string, init: RequestInit = {}, opts: { silent?: boolea
 /** Fired after a request that can tick a guide task or milestone, so the guide refetches /api/me/progress. */
 export const PROGRESS_EVENT = "kavach:progress";
 const COUNTS_FOR_PROGRESS = (method: string, path: string) =>
-  method !== "GET" ? path !== "/auth/login" : /^\/(audit\/verify\?record|my-access|search|documents\/[^/]+\/(view|download))/.test(path);
+  method !== "GET" ? !path.startsWith("/auth/") : /^\/(audit\/verify\?record|my-access|search|documents\/[^/]+\/(view|download))/.test(path);
 
 async function json<T>(path: string, init: RequestInit = {}, opts: { silent?: boolean } = {}): Promise<T> {
   const res = await raw(path, init, opts);
@@ -360,9 +380,12 @@ export const api = {
   config: () => json<AppConfig>("/config"),
 
   login: (username: string, password: string) =>
-    json<{ token: string; user: User }>("/auth/login", post({ username, password }), { silent: true }),
+    json<SignIn>("/auth/login", post({ username, password, device_id: deviceId() }), { silent: true }),
+  verifyOtp: (challenge: string, code: string) =>
+    json<Session>("/auth/otp", post({ challenge, code, device_id: deviceId() }), { silent: true }),
+  resendOtp: (challenge: string) => json<void>("/auth/otp/resend", post({ challenge }), { silent: true }),
   me: () => json<User>("/me", {}, { silent: true }),
-  setup: (body: SetupBody) => json<{ token: string; user: User }>("/setup", post(body), { silent: true }),
+  setup: (body: SetupBody) => json<SignIn>("/setup", post({ ...body, device_id: deviceId() }), { silent: true }),
   changePassword: (current_password: string, new_password: string) =>
     json<{ token: string; user: User }>("/me/password", post({ current_password, new_password }), { silent: true }),
   signOutEverywhere: () => json<void>("/me/sign-out-everywhere", post()),
@@ -370,7 +393,7 @@ export const api = {
   users: () => json<Account[]>("/users"),
   createUser: (u: Omit<Account, "active" | "must_change_password" | "locked_until" | "created_at"> & { temporary_password: string }) =>
     json<Account>("/users", post(u), { silent: true }),
-  updateUser: (username: string, patch: Partial<Pick<Account, "name" | "role" | "department" | "employee_id" | "active">>) =>
+  updateUser: (username: string, patch: Partial<Pick<Account, "name" | "role" | "department" | "employee_id" | "email" | "active">>) =>
     json<Account>(`/users/${encodeURIComponent(username)}`, { method: "PATCH", body: JSON.stringify(patch) }, { silent: true }),
   resetPassword: (username: string, temporary_password: string) =>
     json<Account>(`/users/${encodeURIComponent(username)}/reset-password`, post({ temporary_password }), { silent: true }),

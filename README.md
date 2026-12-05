@@ -42,6 +42,8 @@ can verify itself.
 | **Automatic document types** | Keyword rules first, an AI model (Gemini or Ollama) as fallback; HR can correct any type and the change is logged. |
 | **Role-based access** | Employees see their own files, HR sees one department, admins see everything. One server-side gate checks every request. |
 | **Tamper-evident audit log** | Append-only, SHA3-256 hash-chained, with ML-DSA-65 signed checkpoints. Verify the whole chain in one click. |
+| **Email sign-in codes** | Optional: after the password, a one-time code is emailed on sign-up and on each new browser. Any SMTP server per company (Resend's free tier works). |
+| **Install as an app** | The dashboard installs from the browser on Windows, macOS, Linux, Android and iPhone, with its own icon and window. |
 | **Guide and vault health** | Role tours, a setup checklist and a vault-health score, all computed by the server from the audit log. |
 | **Extras, switched on per company** | Watermarked downloads, two-person deletion, retention with crypto-shredding, Aadhaar/PAN masking in the index, "who opened my files" for employees, live security proofs. |
 
@@ -108,10 +110,12 @@ All settings are environment variables, read from `.env` by Docker Compose.
 | Variable | Default | Purpose |
 |---|---|---|
 | `KAVACH_SEED_DEMO` | `0` | `1` seeds the fictional demo company on first start |
-| `KAVACH_FEATURES` | *(empty)* | Comma list or `all`: `watermark`, `retention`, `two_person_delete`, `roles_ui`, `types_ui`, `proofs_page`, `access_view`, `id_masking`, `guide`, `site` |
+| `KAVACH_FEATURES` | *(empty)* | Comma list or `all`: `watermark`, `retention`, `two_person_delete`, `roles_ui`, `types_ui`, `proofs_page`, `access_view`, `id_masking`, `guide`, `site`, `email_otp` (`all` skips `email_otp`) |
 | `KAVACH_AI_PROVIDER` | `ollama` | `gemini`, `ollama` or `none` for the type-detection fallback |
 | `GEMINI_API_KEY`, `GEMINI_MODEL` | | Google AI Studio key and model |
 | `OLLAMA_URL`, `OLLAMA_API_KEY`, `OLLAMA_MODEL` | `https://ollama.com` | Ollama Cloud, or a local Ollama |
+| `KAVACH_SMTP_HOST`, `_PORT`, `_USER`, `_PASSWORD`, `_FROM`, `_TLS` | port `587`, `starttls` | Mail server for sign-in codes (`email_otp`); the server refuses to start with the flag on and no host or sender |
+| `KAVACH_SETUP_CODE` | *(empty)* | Public installs: first-run setup asks for this code |
 | `KAVACH_PORT` | `8080` | Port on the host |
 
 With `site` on, the public website is served at `/` and the dashboard moves to `/app`. Without a reachable AI model,
@@ -162,7 +166,7 @@ and UPDATE and DELETE on the audit log are blocked while the chain still verifie
 ## Roadmap
 
 Planned work is tracked in [docs/MASTER_PLAN.md](docs/MASTER_PLAN.md) and [docs/LAUNCH_CHECKLIST.md](docs/LAUNCH_CHECKLIST.md):
-email invites and password reset, two-factor sign-in for admins, billing, and desktop and mobile apps.
+email invites and password reset, TOTP for admins, billing, and app-store builds of the installable app.
 
 ## Team
 

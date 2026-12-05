@@ -6,7 +6,7 @@ import hmac
 import json
 import logging
 import re
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from typing import Annotated, Callable
 from urllib.parse import quote
 
@@ -17,6 +17,7 @@ from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from . import otp as otp_mod
 from . import progress as progress_mod
 from . import proofs as proofs_mod
 from . import search as search_mod
@@ -48,9 +49,24 @@ def _doc_json(row) -> dict:
     return d
 
 
+_EMAIL = r"^[^@\s]{1,64}@[^@\s]{1,190}\.[^@\s]{2,}$"
+_DEVICE = Field(default="", max_length=128)
+
+
 class LoginBody(BaseModel):
     username: str = Field(max_length=64)
     password: str = Field(max_length=256)
+    device_id: str = _DEVICE  # random id the browser keeps; used only by KAVACH_FEATURES=email_otp
+
+
+class OtpBody(BaseModel):
+    challenge: str = Field(max_length=64)
+    code: str = Field(pattern=r"^\s*\d{6}\s*$")
+    device_id: str = _DEVICE
+
+
+class OtpResendBody(BaseModel):
+    challenge: str = Field(max_length=64)
 
 
 class RetypeBody(BaseModel):
@@ -84,6 +100,8 @@ class SetupBody(BaseModel):
     employee_id: str = Field(pattern=_EMP_ID)
     department: str = Field(min_length=2, max_length=60)
     setup_code: str = Field(default="", max_length=256)
+    email: str | None = Field(None, pattern=_EMAIL, max_length=254)
+    device_id: str = _DEVICE
 
 
 class PasswordBody(BaseModel):
@@ -109,6 +127,7 @@ class NewUserBody(BaseModel):
     department: str = Field(min_length=2, max_length=60)
     employee_id: str | None = Field(None, pattern=_EMP_ID)
     temporary_password: str = Field(max_length=256)
+    email: str | None = Field(None, pattern=_EMAIL, max_length=254)
 
 
 class UserPatch(BaseModel):
@@ -117,6 +136,7 @@ class UserPatch(BaseModel):
     department: str | None = Field(None, min_length=2, max_length=60)
     employee_id: str | None = Field(None, pattern=_EMP_ID)
     active: bool | None = None
+    email: str | None = Field(None, pattern=_EMAIL, max_length=254)
 
 
 class ResetBody(BaseModel):
@@ -128,6 +148,8 @@ KNOWN_PERMISSIONS = {"doc.read", "doc.upload", "doc.retype", "audit.read", "doc.
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or load_settings()
+    if settings.on("email_otp") and not (settings.smtp_host and settings.smtp_from):
+        raise RuntimeError("KAVACH_FEATURES=email_otp needs KAVACH_SMTP_HOST and KAVACH_SMTP_FROM")
     keys = KeyRing(read_master_secret(settings.master_key_file))
     db = Database(settings.db_path)
     audit = AuditLog(db, keys)
@@ -224,8 +246,54 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 raise HTTPException(429, f"Too many failed attempts. Try again in {LOCKOUT_MINUTES} minutes "
                                          "or ask an admin to reset your password.")
             raise HTTPException(401, "Wrong username or password")
-        audit.record(user.username, user.role, "login")
+        return session_or_code(user, body.device_id)
+
+    def session_or_code(user: User, device_id: str) -> dict:
+        """Issue the session, or (email_otp, browser not yet trusted) email a code and return a challenge."""
+        if not settings.on("email_otp") or otp_mod.device_trusted(db, keys.jwt_secret, user, device_id):
+            audit.record(user.username, user.role, "login")
+            return {"token": issue_token(user, keys.jwt_secret, settings.jwt_ttl_minutes), "user": user.public()}
+        row = db.one("SELECT email FROM users WHERE username = ?", (user.username,))
+        if not row or not row["email"]:
+            audit.record(user.username, user.role, "login_failed", detail="no email on file for the sign-in code")
+            raise HTTPException(403, "Your account has no email for sign-in codes. Ask an admin to add it.")
+        hour_ago = datetime.now(timezone.utc) - timedelta(hours=1)
+        sent = db.one("SELECT COUNT(*) FROM audit_log WHERE username = ? AND action = 'otp_sent' AND ts > ?",
+                      (user.username, hour_ago.isoformat(timespec="seconds")))[0]
+        if sent >= 10:
+            raise HTTPException(429, "Too many sign-in codes this hour. Try again later.")
+        try:
+            challenge = otp_mod.start(db, settings, keys.jwt_secret, user, row["email"], device_id, _company())
+        except otp_mod.OtpError as exc:
+            audit.record(user.username, user.role, "login_failed", detail="sign-in code email failed")
+            raise HTTPException(exc.status, exc.message)
+        audit.record(user.username, user.role, "otp_sent", detail="new browser: code emailed")
+        return {"otp_required": True, "challenge": challenge, "email": otp_mod.mask_email(row["email"])}
+
+    @app.post("/api/auth/otp", dependencies=[Depends(feature("email_otp"))])
+    def otp_verify(body: OtpBody):
+        pending = db.one("SELECT username FROM login_challenges WHERE id = ?", (body.challenge,))
+        try:
+            username = otp_mod.verify(db, keys.jwt_secret, body.challenge, body.code, body.device_id)
+        except otp_mod.OtpError as exc:
+            audit.record(pending["username"] if pending else "?", "-", "login_failed", detail=f"code: {exc.message}")
+            raise HTTPException(exc.status, exc.message)
+        user = load_user_or_401(username)
+        audit.record(user.username, user.role, "login", detail="new browser verified by email code")
         return {"token": issue_token(user, keys.jwt_secret, settings.jwt_ttl_minutes), "user": user.public()}
+
+    @app.post("/api/auth/otp/resend", status_code=204, dependencies=[Depends(feature("email_otp"))])
+    def otp_resend(body: OtpResendBody):
+        def email_for(username: str) -> str:
+            row = db.one("SELECT email FROM users WHERE username = ? AND active = 1", (username,))
+            if not row or not row["email"]:
+                raise otp_mod.OtpError(410, "This sign-in has expired. Enter your password again.")
+            return row["email"]
+        try:
+            otp_mod.resend(db, settings, keys.jwt_secret, body.challenge, email_for, _company())
+        except otp_mod.OtpError as exc:
+            raise HTTPException(exc.status, exc.message)
+        return Response(status_code=204)
 
     def _company() -> str:
         row = db.one("SELECT value FROM app_settings WHERE key = 'company'")
@@ -239,6 +307,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         problem = password_problem(body.password, body.username)
         if problem:
             raise HTTPException(422, problem)
+        if settings.on("email_otp") and not body.email:
+            raise HTTPException(422, "Add your email: sign-in codes are sent there")
         pw = hash_password(body.password)
         with db.tx() as c:
             if c.execute("SELECT 1 FROM users LIMIT 1").fetchone():
@@ -246,12 +316,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             c.execute("INSERT OR REPLACE INTO app_settings VALUES ('company', ?)", (body.company.strip(),))
             c.execute("INSERT OR IGNORE INTO employees VALUES (?,?,?)",
                       (body.employee_id, body.name.strip(), body.department.strip()))
-            c.execute("INSERT INTO users (username, name, password_hash, role, department, employee_id, created_at)"
-                      " VALUES (?,?,?,?,?,?,?)", (body.username, body.name.strip(), pw, "admin",
-                                                  body.department.strip(), body.employee_id, now_iso()))
+            c.execute("INSERT INTO users (username, name, password_hash, role, department, employee_id, created_at,"
+                      " email) VALUES (?,?,?,?,?,?,?,?)",
+                      (body.username, body.name.strip(), pw, "admin", body.department.strip(), body.employee_id,
+                       now_iso(), body.email.strip().lower() if body.email else None))
         user = load_user_or_401(body.username)
         audit.record(user.username, user.role, "setup", detail=f"company={body.company.strip()}")
-        return {"token": issue_token(user, keys.jwt_secret, settings.jwt_ttl_minutes), "user": user.public()}
+        return session_or_code(user, body.device_id)
 
     def load_user_or_401(username: str) -> User:
         from .auth import load_user
@@ -563,7 +634,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return sum("admin.manage" in json.loads(r["permissions"]) for r in rows)
 
     _USER_FIELDS = ("SELECT username, name, role, department, employee_id, active, must_change_password,"
-                    " locked_until, created_at FROM users")
+                    " locked_until, created_at, email FROM users")
 
     def _user_json(row) -> dict:
         d = dict(row)
@@ -585,13 +656,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         problem = password_problem(body.temporary_password, body.username)
         if problem:
             raise HTTPException(422, problem)
+        if settings.on("email_otp") and not body.email:
+            raise HTTPException(422, "Add the person's email: sign-in codes are sent there")
         with db.tx() as c:
             if c.execute("SELECT 1 FROM users WHERE username = ?", (body.username,)).fetchone():
                 raise HTTPException(409, "Username already taken")
             c.execute("INSERT INTO users (username, name, password_hash, role, department, employee_id,"
-                      " must_change_password, created_at) VALUES (?,?,?,?,?,?,1,?)",
+                      " must_change_password, created_at, email) VALUES (?,?,?,?,?,?,1,?,?)",
                       (body.username, body.name.strip(), hash_password(body.temporary_password), body.role,
-                       body.department.strip(), body.employee_id, now_iso()))
+                       body.department.strip(), body.employee_id, now_iso(),
+                       body.email.strip().lower() if body.email else None))
         audit.record(user.username, user.role, "user_create", detail=f"{body.username} role={body.role}")
         return _user_json(db.one(f"{_USER_FIELDS} WHERE username = ?", (body.username,)))
 
@@ -615,6 +689,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 raise HTTPException(409, "You cannot deactivate your own account")
             if "active" in changes:
                 changes["active"] = int(changes["active"])
+            if changes.get("email"):
+                changes["email"] = changes["email"].strip().lower()
             sets = ", ".join(f"{k} = ?" for k in changes)
             # Any change to access ends the user's current sessions so it applies immediately.
             c.execute(f"UPDATE users SET {sets}, token_version = token_version + 1 WHERE username = ?",
@@ -673,6 +749,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         site_dir = dist / "site"
         # KAVACH_FEATURES=site: the public website (pre-rendered by the web build) owns "/", the dashboard moves to /app.
         use_site = settings.on("site") and (site_dir / "index.html").exists()
+        # Brand icons from the logo kit (favicon, PWA, Apple touch icon). Allowlist: nothing else at the root is served.
+        # Also under /app/, so the installed app (desktop, Android, iOS) finds its manifest next to the dashboard.
+        root_files = ("favicon.svg", "favicon.ico", "apple-touch-icon.png", "icon-192.png", "icon-512.png",
+                      "icon-maskable-192.png", "icon-maskable-512.png", "site.webmanifest")
         app.mount("/assets", StaticFiles(directory=dist / "assets"), name="assets")
         if use_site:
             app.mount("/app/assets", StaticFiles(directory=dist / "assets"), name="app-assets")
@@ -681,22 +761,24 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             @app.get("/app", include_in_schema=False)
             @app.get("/app/{rest:path}", include_in_schema=False)
             def dashboard(rest: str = ""):
+                if rest in root_files and (dist / rest).exists():
+                    return _root_file(rest)
                 return FileResponse(dist / "index.html")
 
         @app.get("/", include_in_schema=False)
         def index():
             return FileResponse(site_dir / "index.html" if use_site else dist / "index.html")
 
-        # Brand icons from the logo kit (favicon, PWA, Apple touch icon). Allowlist: nothing else at the root is served.
-        root_files = ("favicon.svg", "favicon.ico", "apple-touch-icon.png", "icon-192.png", "icon-512.png",
-                      "icon-maskable-192.png", "icon-maskable-512.png", "site.webmanifest")
+        def _root_file(path: str) -> FileResponse:
+            media = "application/manifest+json" if path.endswith(".webmanifest") else None
+            return FileResponse(dist / path, media_type=media)
+
         site_page = re.compile(r"[a-z0-9-]+(/[a-z0-9-]+)?")
 
         @app.get("/{path:path}", include_in_schema=False)
         def root_file(path: str):
             if path in root_files and (dist / path).exists():
-                media = "application/manifest+json" if path.endswith(".webmanifest") else None
-                return FileResponse(dist / path, media_type=media)
+                return _root_file(path)
             if use_site and not path.startswith("api/"):
                 if path in ("robots.txt", "sitemap.xml"):
                     return FileResponse(site_dir / path)

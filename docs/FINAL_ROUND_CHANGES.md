@@ -5,7 +5,7 @@ tested, and **off by default**. Nothing here is claimed in the deck. If the pane
 walk through the code, run its test, and present it honestly as the change made on the day. If the panel asks for
 something else, the same structure (flags, roles table, types table) keeps the change small.
 
-Switch on: set `KAVACH_FEATURES` in `.env` (comma list, or `all`) and run `docker compose up -d`.
+Switch on: set `KAVACH_FEATURES` in `.env` (comma list, or `all`; `all` skips `email_otp`, which also needs SMTP) and run `docker compose up -d`.
 
 | Likely ask (deck) | Flag / where | What it does | Test | Code to show |
 |---|---|---|---|---|
@@ -19,6 +19,7 @@ Switch on: set `KAVACH_FEATURES` in `.env` (comma list, or `all`) and run `docke
 | Who opened my file (extra) | `access_view` | Employee sees every upload, view, download, type change and refused attempt on their own documents, from the audit log. | `test_who_opened_my_file` | `my_access()` in `main.py`, `AccessHistory.tsx` |
 | Guide and progress (extra) | `guide` | Role tour (HR 6, admin 7, employee 4), one tip per main screen, a Guide drawer (`?`) with the setup checklist, articles, milestones and the chain streak; vault-health ring on Security. Every tick comes from `GET /api/me/progress`, computed from tables and the audit log. Adds two once-a-day audit entries: `verify` (Verify chain pressed, chain OK) and `access_view`. No confetti. | `test_progress.py`, `guide.test.ts` | `apps/api/kavach/progress.py`, `components/GuideDrawer.tsx`, `components/Progress.tsx` |
 | Public website (extra) | `site` | Pre-rendered marketing site at `/` (Home, Security, Features + 8 feature pages, Pricing, Download, Help, Privacy, Terms, Security disclosure, real 404, sitemap, robots, JSON-LD); dashboard moves to `/app` (sign-in `/app/login`). Built by the web build into `dist/site/`; prices from one data file (`src/site/content.ts`, proposal). | `test_site.py`, `site.test.ts` | `apps/web/src/site/`, web-app routes at the end of `main.py` |
+| Email sign-in codes (extra) | `email_otp` + `KAVACH_SMTP_*` | Password, then a 6-digit code emailed to the account on sign-up and on each new browser; the browser is then trusted for 90 days or until the password changes. Codes are HMAC-hashed, 10-minute, 5 tries, resend after 60 s, 10 per hour. Accounts need an email (People > Email). Not "passwordless" and not full MFA for every sign-in: a second check on new browsers. | `test_email_otp.py` | `apps/api/kavach/otp.py`, `session_or_code()` in `main.py`, `components/OtpStep.tsx` |
 | Aadhaar / PAN masking (extra) | `id_masking` | At upload, valid Aadhaar (Verhoeff) and PAN numbers are masked in the search index (`XXXX XXXX 1234`); the encrypted file stays original. Masked counts in the upload result and audit detail. Applies to new uploads, so reset the vault after switching on. | `test_aadhaar_and_pan_masked_in_index`, `test_mask_ids` | `apps/api/kavach/masking.py`, `store()` in `vault.py` |
 
 Audit coverage on the proofs page fails on a fresh vault until someone views, downloads and searches once. That is the

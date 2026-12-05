@@ -83,6 +83,29 @@ CREATE TABLE IF NOT EXISTS delete_requests (
     decided_at TEXT
 );
 
+-- Email one-time codes (KAVACH_FEATURES=email_otp): a pending sign-in waiting for the code sent to the user's email.
+CREATE TABLE IF NOT EXISTS login_challenges (
+    id TEXT PRIMARY KEY,                  -- random, given to the browser; the code itself is stored only as a hash
+    username TEXT NOT NULL,
+    code_hash TEXT NOT NULL,
+    device_hash TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    expires_at TEXT NOT NULL,
+    attempts INTEGER NOT NULL DEFAULT 0,
+    sends INTEGER NOT NULL DEFAULT 1,
+    last_sent_at TEXT NOT NULL
+);
+
+-- Browsers that passed an email code. Trust ends with the account's token_version (password change, reset,
+-- sign out everywhere, access change) or after TRUST_DAYS.
+CREATE TABLE IF NOT EXISTS trusted_devices (
+    username TEXT NOT NULL,
+    device_hash TEXT NOT NULL,
+    token_version INTEGER NOT NULL,
+    created_at TEXT NOT NULL,
+    PRIMARY KEY (username, device_hash)
+);
+
 -- Append-only audit log, hash-chained with SHA3-256.
 CREATE TABLE IF NOT EXISTS audit_log (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -134,6 +157,7 @@ class Database:
         "failed_logins": "INTEGER NOT NULL DEFAULT 0",
         "locked_until": "TEXT",
         "created_at": "TEXT",
+        "email": "TEXT",                                      # where sign-in codes go (KAVACH_FEATURES=email_otp)
     }
 
     def _migrate(self) -> None:

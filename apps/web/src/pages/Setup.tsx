@@ -1,15 +1,24 @@
 import { useState, type FormEvent } from "react";
+import { Building2, KeyRound, MailCheck, ShieldCheck } from "lucide-react";
 import { api, ApiError } from "../api";
-import { useAuth } from "../auth";
-import { StackedLogo } from "../components/Logo";
+import { useAuth, type OtpPending } from "../auth";
+import { StackedLogo, Wordmark } from "../components/Logo";
+import { OtpStep } from "../components/OtpStep";
 
 /** First run of a new install: create the company and its first admin. The server refuses once any user exists. */
 export function Setup() {
-  const { setSession, refreshConfig, config } = useAuth();
-  const [f, setF] = useState({ company: "", name: "", username: "", password: "", confirm: "", employee_id: "", department: "", setup_code: "" });
+  const { finish, refreshConfig, config } = useAuth();
+  const emailOtp = !!config?.features.email_otp;
+  const [f, setF] = useState({ company: "", name: "", email: "", username: "", password: "", confirm: "", employee_id: "", department: "", setup_code: "" });
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [pending, setPending] = useState<OtpPending | null>(null);
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
+
+  const enter = async () => {
+    await refreshConfig();
+    location.hash = "#/people";
+  };
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -17,11 +26,10 @@ export function Setup() {
     setBusy(true);
     setError(null);
     try {
-      const { confirm: _c, ...body } = f;
-      const res = await api.setup({ ...body, username: body.username.trim().toLowerCase() });
-      setSession(res.token, res.user);
-      await refreshConfig();
-      location.hash = "#/people";
+      const { confirm: _c, email, ...body } = f;
+      const next = finish(await api.setup({ ...body, username: body.username.trim().toLowerCase(), ...(email.trim() ? { email: email.trim() } : {}) }));
+      if (next) setPending(next);
+      else await enter();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Setup failed.");
     } finally {
@@ -30,46 +38,86 @@ export function Setup() {
   };
 
   return (
-    <div className="login-page wide">
-      <div className="login-brand">
-        <StackedLogo height={88} />
-      </div>
-      <form className="login-card card stack" onSubmit={submit}>
-        <div>
-          <h1>Set up Kavach for your company</h1>
-          <p className="muted">You become the first admin. Then add HR staff and employees from People; each gets a temporary password they must change.</p>
+    <div className="login-split">
+      <section className="login-panel" aria-label="About Kavach setup">
+        <div className="stripe" aria-hidden="true"><i /><i /><i /></div>
+        <Wordmark size={34} onDark />
+        <div className="login-panel-copy">
+          <span className="eyebrow-gold">First-time setup</span>
+          <h1>Your company's own vault, in one step.</h1>
+          <p>This server belongs to one company. You become its first admin, then add HR staff and employees from People.</p>
         </div>
-        <label className="field"><span>Company name</span>
-          <input className="input" value={f.company} onChange={set("company")} required minLength={2} maxLength={120} autoFocus />
-        </label>
-        <label className="field"><span>Your full name</span>
-          <input className="input" value={f.name} onChange={set("name")} required minLength={2} maxLength={80} autoComplete="name" />
-        </label>
-        <div className="grid-2">
-          <label className="field"><span>Employee ID</span>
-            <input className="input" value={f.employee_id} onChange={set("employee_id")} required pattern="[A-Za-z0-9][A-Za-z0-9_\-]{0,31}" />
-          </label>
-          <label className="field"><span>Department</span>
-            <input className="input" value={f.department} onChange={set("department")} required minLength={2} maxLength={60} />
-          </label>
+        <ol className="setup-steps">
+          <li><Building2 size={18} /><span><b>Name the company</b> as staff will see it.</span></li>
+          <li><KeyRound size={18} /><span><b>Create the admin account.</b> Passwords are stored as Argon2id hashes.</span></li>
+          {emailOtp && <li><MailCheck size={18} /><span><b>Confirm your email</b> with a one-time code.</span></li>}
+          <li><ShieldCheck size={18} /><span><b>Done.</b> Setup closes for good once an account exists.</span></li>
+        </ol>
+      </section>
+      <main className="login-page">
+        <div className="login-brand phone-only">
+          <StackedLogo height={80} />
         </div>
-        {config?.setup_code_required && (
-          <label className="field"><span>Setup code (set on the server as KAVACH_SETUP_CODE)</span>
-            <input className="input" value={f.setup_code} onChange={set("setup_code")} required autoComplete="off" />
-          </label>
-        )}
-        <label className="field"><span>Username</span>
-          <input className="input" value={f.username} onChange={set("username")} required pattern="[a-z0-9][a-z0-9._\-]{1,63}" autoComplete="username" />
-        </label>
-        <label className="field"><span>Password (at least 10 characters)</span>
-          <input className="input" type="password" value={f.password} onChange={set("password")} required minLength={10} autoComplete="new-password" />
-        </label>
-        <label className="field"><span>Confirm password</span>
-          <input className="input" type="password" value={f.confirm} onChange={set("confirm")} required minLength={10} autoComplete="new-password" />
-        </label>
-        {error && <div className="callout callout-bad">{error}</div>}
-        <button className="btn btn-primary btn-lg btn-block" disabled={busy}>{busy ? "Setting up…" : "Create company and admin"}</button>
-      </form>
+        <div className="login-card card setup-card">
+          {pending ? (
+            // The company and admin already exist now: going back means signing in, which emails a fresh code.
+            <OtpStep pending={pending} onDone={() => void enter()} onBack={() => void refreshConfig()} />
+          ) : (
+            <form className="stack" onSubmit={submit}>
+              <div>
+                <h2>Set up Kavach</h2>
+                <p className="muted">Each new user gets a temporary password that they must change at first sign-in.</p>
+              </div>
+              <fieldset className="field-group">
+                <legend>Company</legend>
+                <label className="field"><span>Company name</span>
+                  <input className="input" value={f.company} onChange={set("company")} required minLength={2} maxLength={120} autoFocus />
+                </label>
+                {config?.setup_code_required && (
+                  <label className="field"><span>Setup code</span>
+                    <input className="input" value={f.setup_code} onChange={set("setup_code")} required autoComplete="off" aria-describedby="setup-code-help" />
+                    <small id="setup-code-help" className="muted">The code set on the server as KAVACH_SETUP_CODE.</small>
+                  </label>
+                )}
+              </fieldset>
+              <fieldset className="field-group">
+                <legend>Your admin account</legend>
+                <label className="field"><span>Full name</span>
+                  <input className="input" value={f.name} onChange={set("name")} required minLength={2} maxLength={80} autoComplete="name" />
+                </label>
+                <label className="field"><span>Work email{emailOtp ? "" : " (optional)"}</span>
+                  <input className="input" type="email" value={f.email} onChange={set("email")} required={emailOtp} maxLength={254} autoComplete="email" />
+                  {emailOtp && <small className="muted">We email a sign-in code here now, and on each new browser.</small>}
+                </label>
+                <div className="grid-2">
+                  <label className="field"><span>Employee ID</span>
+                    <input className="input" value={f.employee_id} onChange={set("employee_id")} required pattern="[A-Za-z0-9][A-Za-z0-9_\-]{0,31}" />
+                  </label>
+                  <label className="field"><span>Department</span>
+                    <input className="input" value={f.department} onChange={set("department")} required minLength={2} maxLength={60} />
+                  </label>
+                </div>
+                <label className="field"><span>Username</span>
+                  <input className="input" value={f.username} onChange={set("username")} required pattern="[a-z0-9][a-z0-9._\-]{1,63}" autoComplete="username" autoCapitalize="none" />
+                </label>
+                <div className="grid-2">
+                  <label className="field"><span>Password</span>
+                    <input className="input" type="password" value={f.password} onChange={set("password")} required minLength={10} autoComplete="new-password" />
+                  </label>
+                  <label className="field"><span>Confirm password</span>
+                    <input className="input" type="password" value={f.confirm} onChange={set("confirm")} required minLength={10} autoComplete="new-password" />
+                  </label>
+                </div>
+                <small className="muted">At least 10 characters. A short sentence is easier to remember than symbols.</small>
+              </fieldset>
+              {error && <div className="callout callout-bad" role="alert">{error}</div>}
+              <button className="btn btn-primary btn-lg btn-block" disabled={busy}>
+                {busy ? <><span className="spinner" /> Setting up…</> : "Create company and admin"}
+              </button>
+            </form>
+          )}
+        </div>
+      </main>
     </div>
   );
 }

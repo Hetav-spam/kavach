@@ -8,13 +8,14 @@ from pathlib import Path
 VERSION = "1.0.0"
 
 ALL_FEATURES = ("watermark", "retention", "two_person_delete", "roles_ui", "types_ui", "proofs_page", "access_view",
-                "id_masking", "guide", "site")
+                "id_masking", "guide", "site", "email_otp")
+NEEDS_SETUP = frozenset({"email_otp"})  # need extra settings (SMTP), so "all" leaves them out unless named
 
 
 def _features(raw: str) -> frozenset[str]:
     wanted = {f.strip().lower() for f in raw.split(",") if f.strip()}
     if "all" in wanted:
-        return frozenset(ALL_FEATURES)
+        return frozenset(ALL_FEATURES) - (NEEDS_SETUP - wanted)
     unknown = wanted - set(ALL_FEATURES)
     if unknown:
         raise ValueError(f"Unknown KAVACH_FEATURES: {sorted(unknown)}")
@@ -43,6 +44,13 @@ class Settings:
     cors_origins: list[str] = field(default_factory=list)
     # Public installs: first-run setup also needs this code, so nobody else can claim a fresh server first.
     setup_code: str = ""
+    # Outgoing mail for sign-in codes (KAVACH_FEATURES=email_otp). Any SMTP server works; each company sets its own.
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_user: str = ""
+    smtp_password: str = ""
+    smtp_from: str = ""
+    smtp_tls: str = "starttls"  # starttls | ssl | none (none only for a local relay)
 
     @property
     def vault_dir(self) -> Path:
@@ -73,4 +81,10 @@ def load_settings() -> Settings:
         max_upload_mb=int(os.environ.get("KAVACH_MAX_UPLOAD_MB", "20")),
         cors_origins=[o for o in os.environ.get("KAVACH_CORS_ORIGINS", "").split(",") if o],
         setup_code=os.environ.get("KAVACH_SETUP_CODE", "").strip(),
+        smtp_host=os.environ.get("KAVACH_SMTP_HOST", "").strip(),
+        smtp_port=int(os.environ.get("KAVACH_SMTP_PORT", "587")),
+        smtp_user=os.environ.get("KAVACH_SMTP_USER", "").strip(),
+        smtp_password=os.environ.get("KAVACH_SMTP_PASSWORD", ""),
+        smtp_from=os.environ.get("KAVACH_SMTP_FROM", "").strip(),
+        smtp_tls=os.environ.get("KAVACH_SMTP_TLS", "starttls").strip().lower(),
     )

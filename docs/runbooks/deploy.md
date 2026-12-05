@@ -10,7 +10,11 @@ with a setup code you choose.
    If Mumbai reports "out of capacity", retry later or pick another availability domain.
 3. Advanced options → Management → paste [`deploy/oracle-cloud-init.yaml`](../../deploy/oracle-cloud-init.yaml) after
    replacing `GITHUB_TOKEN` (fine-grained, this repo only, Contents read-only) and `SETUP_CODE` (12+ characters).
-4. Networking → the instance's subnet → Security list → add ingress **TCP 80** and **TCP 443** from `0.0.0.0/0`.
+4. Networking: make sure **Assign a public IPv4 address** is on before you create. With a brand-new VCN the switch can
+   be greyed out; then the server boots without internet, cloud-init fails, and you must add an ephemeral IP later
+   (Instance → Attached VNICs → IPv4 addresses → Edit) and re-run `/opt/kavach-bootstrap.sh` over SSH. Download the
+   SSH private key here: Oracle shows it once.
+   Then the subnet's Security list → ingress **TCP 80** and **TCP 443** from `0.0.0.0/0` (the default list may already allow them).
 5. Note the instance's **public IP**. The first build takes about 10 minutes (`/var/log/kavach-bootstrap.log`).
 
 ## 2. DNS (Hostinger)
@@ -20,7 +24,18 @@ Leave every other record as it is. Caddy gets the Let's Encrypt certificate once
 ## 3. Finish
 1. Open https://kavach.vaquah.in (website) and https://kavach.vaquah.in/app (dashboard setup).
 2. Enter the setup code, create the company and the first admin. Setup is refused after that.
-3. Delete the GitHub token on GitHub. Back up `/opt/kavach/secrets/master_key` somewhere offline.
+3. Delete the GitHub token on GitHub. Back up `/opt/kavach/secrets/master_key` somewhere offline: without it the
+   vault cannot be decrypted. Copy it with `scp` from a machine you trust; never paste it into chat or email.
+
+## Email sign-in codes (optional, `email_otp`)
+1. Resend (free tier) → Domains → add `kavach.vaquah.in` (a subdomain, so the root's mail is untouched).
+2. Add only the records Resend shows (DKIM `resend._domainkey.kavach`, SPF/MX on `send.kavach`) at Hostinger.
+3. Resend → API Keys → create a **sending-only** key for that domain.
+4. On the server, add to `/opt/kavach/.env` (type the key yourself):
+   `KAVACH_SMTP_HOST=smtp.resend.com`, `KAVACH_SMTP_USER=resend`, `KAVACH_SMTP_PASSWORD=<key>`,
+   `KAVACH_SMTP_FROM=Kavach <no-reply@kavach.vaquah.in>`.
+5. In the dashboard, give every account an email (People → Email), then add `email_otp` to `KAVACH_FEATURES` and run
+   the update command below. Sign in from a new browser to see the code arrive.
 
 ## Update
 `ssh ubuntu@<ip>`, then `cd /opt/kavach && git pull` (with a fresh read-only token) and
