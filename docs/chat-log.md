@@ -23,3 +23,4 @@ One line per exchange: date (IST) · owner input → response.
 - 2026-12-05 05:02 · "Public website separate from the dashboard like Invaq; Ollama free plan only" → Ollama free plan gives this key no API calls (402 on gemma4:31b, gpt-oss:20b); asked owner to choose Gemini free tier; website waits on design.
 - 2026-12-05 05:27 · Design handoff R3 (guide, progress, website) → guide built behind `guide` flag with server-computed progress; website next.
 - 2026-12-05 05:38 · Website like Invaq's (site before dashboard) → built behind `site` flag: site at /, dashboard at /app; PR 5 merged.
+- 2026-12-05 05:46 · "Make it live; merge non-conflicting PRs; professional README" → PR 12 merged (only open PR); deploy kit (Oracle + Caddy, Hostinger A record); owner chose empty production vault, prices hidden; setup code added; README rewritten.

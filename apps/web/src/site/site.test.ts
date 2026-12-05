@@ -23,12 +23,12 @@ describe("website", () => {
       }
     }
   });
-  it("takes prices from the one pricing data file", () => {
-    const html = renderPage(pages.find((p) => p.path === "/pricing")!);
+  it("shows prices from the one data file only once they are published", () => {
+    const html = pages.map(renderPage).join("");
     for (const plan of PRICING.plans) {
-      expect(html).toContain(rupees(plan.monthly));
-      expect(html).toContain(`data-yearly="${rupees(plan.yearly)}"`);
+      expect(html.includes(`data-yearly="${rupees(plan.yearly)}"`)).toBe(PRICING.published);
     }
+    expect(html.includes(rupees(PRICING.platformFee))).toBe(PRICING.published);
   });
   it("keeps the 404 page out of the sitemap and maps paths to files", () => {
     expect(sitemapXml(pages)).not.toContain("/404");

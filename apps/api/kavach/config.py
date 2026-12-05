@@ -41,6 +41,8 @@ class Settings:
     seed_demo: bool
     max_upload_mb: int = 20
     cors_origins: list[str] = field(default_factory=list)
+    # Public installs: first-run setup also needs this code, so nobody else can claim a fresh server first.
+    setup_code: str = ""
 
     @property
     def vault_dir(self) -> Path:
@@ -70,4 +72,5 @@ def load_settings() -> Settings:
         seed_demo=os.environ.get("KAVACH_SEED_DEMO", "0") == "1",  # fictional data + demo logins; off in production
         max_upload_mb=int(os.environ.get("KAVACH_MAX_UPLOAD_MB", "20")),
         cors_origins=[o for o in os.environ.get("KAVACH_CORS_ORIGINS", "").split(",") if o],
+        setup_code=os.environ.get("KAVACH_SETUP_CODE", "").strip(),
     )

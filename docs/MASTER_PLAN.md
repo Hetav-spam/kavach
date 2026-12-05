@@ -56,8 +56,10 @@ _Last updated: 5 Dec 2026, 01:40 IST_
 - **AI via Ollama Cloud** (owner's Mac can't run models); same Ollama `/api/chat` API, so a local Ollama also works.
   Rules classify all samples, so AI is never on the critical path.
 - **Finale: laptop demo.** Hostinger shared hosting can't run Docker/Python; Render free tier loses files.
-- **Product hosting (5 Dec, owner: ≤ ₹100/month, Cloudflare allowed)**: Oracle Cloud Always Free ARM VM running the same
-  compose file + free Cloudflare Tunnel for HTTPS on kavach.vaquah.in → ₹0/month. Not set up yet.
+- **Product hosting (5 Dec, owner: ≤ ₹100/month)**: Oracle Cloud Always Free ARM VM running the same compose file +
+  Caddy (Let's Encrypt) on kavach.vaquah.in → ₹0/month. DNS stays at Hostinger (one A record): a Cloudflare Tunnel
+  would need the whole vaquah.in zone on Cloudflare. Owner chose an empty production vault with prices hidden;
+  setup is locked by `KAVACH_SETUP_CODE`. Runbook: docs/runbooks/deploy.md. Waiting on owner's Oracle account + DNS.
 - **4 Dec (owner): one install per company** (not a shared multi-company app). Each customer gets their own server;
   prices must leave **≥ 50% profit after that customer's server costs** (replaces the 40% target for this model).
   Production installs start empty: first-run setup creates the company and first admin; demo data only with

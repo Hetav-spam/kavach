@@ -25,9 +25,10 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 ## 3. Per-company server
 - [x] Server per customer priced: Hostinger KVM 1/2/4 by tier, platform fee ₹2,699 (Starter, Business), ≥ 50% worst case (pricing §0)
 - [ ] Owner confirms the platform fee and India-only hosting
-- [ ] Provisioning runbook: server, Docker, compose, master key, HTTPS (Cloudflare Tunnel), domain `<company>.kavach.vaquah.in`
+- [x] Provisioning runbook: [docs/runbooks/deploy.md](runbooks/deploy.md) (Oracle Always Free, Caddy HTTPS, Hostinger A record, setup code)
+- [ ] kavach.vaquah.in live: owner creates the Oracle server and the `kavach` A record; first admin created with the setup code; GitHub token deleted; master key backed up offline
 - [ ] `KAVACH_SEED_DEMO=0`, `KAVACH_FEATURES` chosen per plan, `KAVACH_CORS_ORIGINS` unset
-- [ ] Website (`site` flag): owner approves pricing in `apps/web/src/site/content.ts` (marked proposal on the page), a lawyer reviews Privacy and Terms, and a real security contact address replaces "your Kavach contact or vaquah.in" on the disclosure page
+- [ ] Website (`site` flag): owner approves pricing, then set `PRICING.published = true` in `apps/web/src/site/content.ts` (hidden until then), a lawyer reviews Privacy and Terms, and a real security contact address replaces "your Kavach contact or vaquah.in" on the disclosure page
 - [ ] Decide whether `guide` is on for customers (tour, Guide drawer, checklist, vault health); it adds two once-a-day audit entries per user (`verify`, `access_view`)
 - [ ] Uptime check + alert per install; error reporting (Sentry, PII scrubbed)
 - [ ] Update procedure (pull image, migrate, roll back) tested on a staging install
