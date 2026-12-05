@@ -23,6 +23,7 @@ export interface Features {
   access_view?: boolean;
   id_masking?: boolean;
   guide?: boolean;
+  site?: boolean;
 }
 
 /** GET /api/me/progress (KAVACH_FEATURES=guide): everything is computed by the server from the audit log. */

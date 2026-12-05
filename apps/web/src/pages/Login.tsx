@@ -39,7 +39,11 @@ export function Login() {
     <div className="login-split">
       <section className="login-panel" aria-label="About Kavach">
         <div className="stripe" aria-hidden="true"><i /><i /><i /></div>
-        <Wordmark size={34} onDark />
+        {config?.features.site ? (
+          <a href="/" aria-label="Kavach website"><Wordmark size={34} onDark /></a>
+        ) : (
+          <Wordmark size={34} onDark />
+        )}
         <div className="login-panel-copy">
           <span className="eyebrow-gold">{config?.company ? `${config.company} · HR vault` : "HR vault"}</span>
           <h1>Encrypted HR documents, with proof.</h1>

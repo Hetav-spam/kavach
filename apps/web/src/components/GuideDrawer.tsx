@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { ARTICLES, runs, type Article } from "../articles";
 import { ArrowLeft, BookOpen, ChevronRight, Compass, Keyboard, Lock, ScanText, ShieldCheck, Users, X } from "lucide-react";
 import { useAuth } from "../auth";
 import { replayTour } from "../guide";
@@ -6,86 +7,36 @@ import { focusGuideButton } from "./Guide";
 import { useProgress } from "./Progress";
 import { Milestones, SetupChecklist, Streak } from "./ProgressViews";
 
-interface Article {
-  id: string;
-  title: string;
-  icon: ReactNode;
-  body: ReactNode;
+const ICONS: Record<Article["id"], ReactNode> = {
+  protected: <Lock />, who: <Users />, scans: <ScanText />, proof: <ShieldCheck />, keys: <Keyboard />,
+};
+
+function Line({ text }: { text: string }) {
+  return (
+    <>
+      {runs(text).map((r, i) => (r.kind === "bold" ? <b key={i}>{r.text}</b> : r.kind === "code" ? <kbd key={i}>{r.text}</kbd> : r.text))}
+    </>
+  );
 }
 
-/** "How Kavach works": short articles written from the real system (design: GuideDrawer). */
-function useArticles(): Article[] {
-  const { config, user } = useAuth();
+/** One "How Kavach works" article (shared with the website's Help page), plus the reader's own scope where it helps. */
+function ArticleBody({ a }: { a: Article }) {
+  const { user } = useAuth();
   const scope = user?.search_scope === "all" ? "every department" : user?.search_scope === "dept" ? `the ${user.department ?? "your"} department` : "your own files";
-  return [
-    {
-      id: "protected", title: "How your files are protected", icon: <Lock />,
-      body: (
-        <>
-          <p>Every file is encrypted before it is written to disk, with its own key.</p>
-          <ul>
-            <li><b>Contents:</b> {config?.file_cipher ?? "AES-256-GCM"}. A changed byte fails the GCM tag check, so tampering is detected on open.</li>
-            <li><b>Key wrap:</b> {config?.key_wrap ?? "ML-KEM-768 + X25519"}. Each file key is wrapped with a post-quantum and a classical key, so both would have to be broken.</li>
-            <li><b>Master key:</b> kept in the server's secrets folder, outside the database and outside the code.</li>
-          </ul>
-          <p>Downloads are decrypted on the server for the signed-in user only{config?.features.watermark ? ", and PDFs are stamped with their name" : ""}.</p>
-        </>
-      ),
-    },
-    {
-      id: "who", title: "Who can see what", icon: <Users />,
-      body: (
-        <>
-          <p>One gate checks every request: your role decides which files you can open and search.</p>
-          <ul>
-            <li><b>Admin:</b> every department, plus people, roles and the audit log.</li>
-            <li><b>HR:</b> the files of their own department, upload and the audit log.</li>
-            <li><b>Employee:</b> only their own files{config?.features.access_view ? ", and who opened them" : ""}.</li>
-          </ul>
-          <p>You are signed in as <b>{user?.role === "hr" ? "HR" : user?.role}</b>, so search covers {scope}. A refused request is recorded too.</p>
-        </>
-      ),
-    },
-    {
-      id: "scans", title: "Searching scanned documents", icon: <ScanText />,
-      body: (
-        <>
-          <p>At upload, Kavach reads the text of PDFs and Word files, and runs OCR on scans and photos. The text is indexed, then the file is encrypted.</p>
-          <p>Search shows highlighted snippets from the matching page, only from files you are allowed to open. Every search is logged with its query.</p>
-        </>
-      ),
-    },
-    {
-      id: "proof", title: "Proving nothing was changed", icon: <ShieldCheck />,
-      body: (
-        <>
-          <p>The audit log is a hash chain: each entry stores the SHA3-256 hash of the one before it, and the database refuses edits and deletes.</p>
-          <ul>
-            <li><b>Verify chain</b> re-checks every link. One edited row breaks it at that entry.</li>
-            <li><b>Seal checkpoint</b> signs the chain head with ML-DSA-65, so a later check can prove the log as it was then.</li>
-          </ul>
-        </>
-      ),
-    },
-    {
-      id: "keys", title: "Keyboard shortcuts", icon: <Keyboard />,
-      body: (
-        <ul>
-          <li><kbd>/</kbd> Search</li>
-          <li><kbd>U</kbd> Upload</li>
-          <li><kbd>?</kbd> Open or close the Guide</li>
-          <li><kbd>Esc</kbd> Close the Guide, a dialog or the tour</li>
-        </ul>
-      ),
-    },
-  ];
+  return (
+    <article className="kv-article">
+      <p><Line text={a.intro} /></p>
+      {a.points && <ul>{a.points.map((p) => <li key={p}><Line text={p} /></li>)}</ul>}
+      {a.outro && <p><Line text={a.outro} /></p>}
+      {a.id === "who" && user && <p>You are signed in as <b>{user.role === "hr" ? "HR" : user.role}</b>, so search covers {scope}.</p>}
+    </article>
+  );
 }
 
 /** The help centre beside the page: checklist, tour, articles, milestones (no scrim on desktop). */
 export function GuideDrawer({ onClose }: { onClose: () => void }) {
   const { user } = useAuth();
   const { progress } = useProgress();
-  const articles = useArticles();
   const [open, setOpen] = useState<Article | null>(null);
   const box = useRef<HTMLDivElement>(null);
 
@@ -119,7 +70,7 @@ export function GuideDrawer({ onClose }: { onClose: () => void }) {
         </div>
         <div className="kv-drawer-body">
           {open ? (
-            <article className="kv-article">{open.body}</article>
+            <ArticleBody a={open} />
           ) : (
             <>
               {progress ? <SetupChecklist progress={progress} /> : <div className="kv-skel kv-skel--title" aria-hidden="true" />}
@@ -131,9 +82,9 @@ export function GuideDrawer({ onClose }: { onClose: () => void }) {
               </section>
               <section className="kv-drawer-sec">
                 <h3>How Kavach works</h3>
-                {articles.map((a) => (
+                {ARTICLES.map((a) => (
                   <button key={a.id} className="kv-topic" onClick={() => setOpen(a)}>
-                    {a.icon} {a.title} <ChevronRight className="kv-meta" />
+                    {ICONS[a.id]} {a.title} <ChevronRight className="kv-meta" />
                   </button>
                 ))}
               </section>

@@ -4,6 +4,7 @@ import asyncio
 import contextlib
 import json
 import logging
+import re
 from datetime import date, datetime, timezone
 from typing import Annotated, Callable
 from urllib.parse import quote
@@ -663,21 +664,41 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     # ---- web app -----------------------------------------------------------------------------------------------
     if settings.web_dist and (settings.web_dist / "index.html").exists():
-        app.mount("/assets", StaticFiles(directory=settings.web_dist / "assets"), name="assets")
+        dist = settings.web_dist
+        site_dir = dist / "site"
+        # KAVACH_FEATURES=site: the public website (pre-rendered by the web build) owns "/", the dashboard moves to /app.
+        use_site = settings.on("site") and (site_dir / "index.html").exists()
+        app.mount("/assets", StaticFiles(directory=dist / "assets"), name="assets")
+        if use_site:
+            app.mount("/app/assets", StaticFiles(directory=dist / "assets"), name="app-assets")
+            app.mount("/site", StaticFiles(directory=site_dir), name="site")
+
+            @app.get("/app", include_in_schema=False)
+            @app.get("/app/{rest:path}", include_in_schema=False)
+            def dashboard(rest: str = ""):
+                return FileResponse(dist / "index.html")
 
         @app.get("/", include_in_schema=False)
         def index():
-            return FileResponse(settings.web_dist / "index.html")
+            return FileResponse(site_dir / "index.html" if use_site else dist / "index.html")
 
         # Brand icons from the logo kit (favicon, PWA, Apple touch icon). Allowlist: nothing else at the root is served.
         root_files = ("favicon.svg", "favicon.ico", "apple-touch-icon.png", "icon-192.png", "icon-512.png",
                       "icon-maskable-192.png", "icon-maskable-512.png", "site.webmanifest")
+        site_page = re.compile(r"[a-z0-9-]+(/[a-z0-9-]+)?")
 
-        @app.get("/{name}", include_in_schema=False)
-        def root_file(name: str):
-            if name not in root_files or not (settings.web_dist / name).exists():
-                raise HTTPException(404, "Not found")
-            media = "application/manifest+json" if name.endswith(".webmanifest") else None
-            return FileResponse(settings.web_dist / name, media_type=media)
+        @app.get("/{path:path}", include_in_schema=False)
+        def root_file(path: str):
+            if path in root_files and (dist / path).exists():
+                media = "application/manifest+json" if path.endswith(".webmanifest") else None
+                return FileResponse(dist / path, media_type=media)
+            if use_site and not path.startswith("api/"):
+                if path in ("robots.txt", "sitemap.xml"):
+                    return FileResponse(site_dir / path)
+                page = site_dir / f"{path.rstrip('/')}.html"
+                if site_page.fullmatch(path.rstrip("/")) and page.is_file():
+                    return FileResponse(page)
+                return FileResponse(site_dir / "404.html", status_code=404)
+            raise HTTPException(404, "Not found")
 
     return app
