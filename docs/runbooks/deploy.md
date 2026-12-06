@@ -50,7 +50,7 @@ The root's Hostinger mail (MX, SPF on `@`) and Invaq's `*.invaq` records are unt
 The server pulls with a read-only **deploy key** (`/root/.ssh/kavach_deploy`, listed in the repo's Settings → Deploy
 keys as "kavach-prod server"), so no token is needed. One-time setup, already done on vaqard.vaquah.in: create the key
 with `ssh-keygen -t ed25519`, add its `.pub` as a read-only deploy key, then
-`git remote set-url origin git@github.com:Hetav-spam/kavach.git` and
+`git remote set-url origin git@github.com:Hetav-spam/vaqard.git` and
 `git config core.sshCommand "ssh -i /root/.ssh/kavach_deploy -o StrictHostKeyChecking=accept-new"`.
 
 Each update: `ssh ubuntu@<ip>`, then `cd /opt/kavach && sudo git pull --ff-only` and

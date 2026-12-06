@@ -27,8 +27,7 @@ listed below). What is left is owner set-up (accounts, keys, servers) plus a few
 
 ### Waiting to merge
 - PR 34: under-50 Starter plan in the control plane and API, costing re-check, CI private mode. PR 33's contact form
-  sends the new `small` plan, so PR 33 merges after it.
-- PR 35: repo URLs pointed at `Hetav-spam/vaqard`.
+  sends the new `small` plan, so PR 33 merges after it. (PR 35, repo URLs, merged.)
 
 ### Owner steps before the first paying company
 1. **Email:** sending-only Resend key in `/opt/kavach/.env` as `VAQARD_SMTP_PASSWORD`, restart, send a test email
