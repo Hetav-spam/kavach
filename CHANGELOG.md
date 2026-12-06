@@ -12,6 +12,13 @@ Flags are `VAQARD_FEATURES` names (`KAVACH_FEATURES` before #32; old names still
 - FUTURE_UPDATES: suggested next features (retention + legal hold, exit mode, signed acknowledgements, expiry tracker,
   guest room for auditors, DigiLocker intake, bulk onboarding). LAUNCH_CHECKLIST: data export ticked (built in #21).
 
+## 2026-12-07: approved prices and repo rename
+- **#35 Repo URLs** point at `Hetav-spam/vaqard` after the GitHub rename (README, cloud-init, deploy runbook).
+- **#34 Approved prices:** new Starter for under 50 (key `small`, ₹169/₹149 + ₹2,199, billed for at least 10), the
+  50–200 plan shown as Basic (key `starter` kept), orders below a plan's minimum billed at the minimum, costing re-check
+  (`oracle_per_install.py`), CI private mode behind `CI_MODE` / `LINUX_RUNNER` (runbook `ci-private-mode.md`), Bandit in
+  the audit job; the sales form accepts `small`.
+
 ## 2026-12-07: control plane, passphrase kit, docs
 - **#32 Identifiers renamed to Vaqard** (ADR-0023): package `apps/api/vaqard`, `VAQARD_*` settings (old `KAVACH_*`
   still read), `@vaqard/*` packages, Compose service `vaqard`, image `ghcr.io/hetav-spam/vaqard`. Encryption labels, the

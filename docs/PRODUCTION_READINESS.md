@@ -26,8 +26,7 @@ listed below). What is left is owner set-up (accounts, keys, servers) plus a few
 - CI: tests, CodeQL, pnpm/pip audit, gitleaks, Docker smoke test, actions pinned to SHAs.
 
 ### Waiting to merge
-- PR 34: under-50 Starter plan in the control plane and API, costing re-check, CI private mode. PR 33's contact form
-  sends the new `small` plan, so PR 33 merges after it. (PR 35, repo URLs, merged.)
+- Nothing besides PR 33 itself: PR 34 (under-50 Starter, CI private mode) and PR 35 (repo URLs) merged.
 
 ### Owner steps before the first paying company
 1. **Email:** sending-only Resend key in `/opt/kavach/.env` as `VAQARD_SMTP_PASSWORD`, restart, send a test email
@@ -46,8 +45,8 @@ listed below). What is left is owner set-up (accounts, keys, servers) plus a few
 8. **Legal and money:** lawyer review of Privacy, Terms, DPA, breach-kit templates and erasure wording; GSTIN and seller
    details for invoices; a real security contact address on the disclosure page.
 9. **Demo video:** re-record with the updated recording tools.
-10. **Repo:** make it private again when all PRs are merged; set `CI_MODE=private` first (runbook
-    [ci-private-mode.md](runbooks/ci-private-mode.md), arrives with PR 34).
+10. **Repo:** make it private again now that all PRs are merged, then add the runner and set `CI_MODE=private` (runbook
+    [ci-private-mode.md](runbooks/ci-private-mode.md); private first, never a self-hosted runner on a public repo).
 
 ### Security and operations gaps left (not features)
 | Gap | Risk | Fix |

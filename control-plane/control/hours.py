@@ -1,4 +1,4 @@
-"""Office hours (production plan §3c): Starter and Business servers are awake during the company's office hours and
+"""Office hours (production plan §3c): Starter, Basic and Business servers are awake during the company's office hours and
 asleep outside them unless someone with after-hours access pays with credits.
 
 Rules: up to 12 hours a day and 6 days a week; the server wakes 15 minutes before the start; a change is locked for
