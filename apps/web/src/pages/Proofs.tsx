@@ -8,7 +8,7 @@ import { HealthChecks, HealthRing, healthSentence, Milestones, Streak } from "..
 import { useToast } from "../components/Toast";
 import { formatDate } from "../format";
 
-/** Security hero with the vault-health ring (KAVACH_FEATURES=guide); the plain proofs card otherwise. */
+/** Security hero with the vault-health ring (VAQARD_FEATURES=guide); the plain proofs card otherwise. */
 function SecurityHero() {
   const { user } = useAuth();
   const { progress, enabled } = useProgress();

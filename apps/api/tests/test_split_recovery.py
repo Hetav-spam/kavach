@@ -1,4 +1,4 @@
-"""Split recovery key (KAVACH_FEATURES=split_recovery): any k of n shares rebuild the master key."""
+"""Split recovery key (VAQARD_FEATURES=split_recovery): any k of n shares rebuild the master key."""
 from __future__ import annotations
 
 import io
@@ -12,10 +12,10 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from kavach import shamir
-from kavach.config import Settings
-from kavach.crypto import write_master_secret
-from kavach.main import create_app
+from vaqard import shamir
+from vaqard.config import Settings
+from vaqard.crypto import write_master_secret
+from vaqard.main import create_app
 
 PW = "Correct-Horse-42"
 CODE = "orion-provisioned-7731"

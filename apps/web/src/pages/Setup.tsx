@@ -70,7 +70,7 @@ export function Setup() {
               </div>
               {config?.setup_locked && (
                 <div className="callout callout-bad" role="alert">
-                  Setup is locked on this server. Your Vaqard provider sets a setup code (KAVACH_SETUP_CODE, at least 12
+                  Setup is locked on this server. Your Vaqard provider sets a setup code (VAQARD_SETUP_CODE, at least 12
                   characters) when the server is prepared for your company, then gives it to you.
                 </div>
               )}
@@ -82,7 +82,7 @@ export function Setup() {
                 {config?.setup_code_required && (
                   <label className="field"><span>Setup code</span>
                     <input className="input" value={f.setup_code} onChange={set("setup_code")} required autoComplete="off" aria-describedby="setup-code-help" />
-                    <small id="setup-code-help" className="muted">The code set on the server as KAVACH_SETUP_CODE.</small>
+                    <small id="setup-code-help" className="muted">The code set on the server as VAQARD_SETUP_CODE.</small>
                   </label>
                 )}
               </fieldset>

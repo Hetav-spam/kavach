@@ -1,4 +1,4 @@
-// Commercial features (API: apps/api/kavach/ops.py). Each call exists only when its KAVACH_FEATURES flag is on.
+// Commercial features (API: apps/api/vaqard/ops.py). Each call exists only when its VAQARD_FEATURES flag is on.
 import { json, post, raw, tokenStore } from "./api";
 
 export interface UsageSummary {

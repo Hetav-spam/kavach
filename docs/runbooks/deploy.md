@@ -24,7 +24,7 @@ Leave every other record as it is. Caddy gets the Let's Encrypt certificate once
 ## 3. Finish
 1. Open https://vaqard.vaquah.in (website) and https://vaqard.vaquah.in/app (dashboard setup).
 2. Enter the setup code, create the company and the first admin. Setup is refused after that, and refused entirely
-   while `KAVACH_SETUP_CODE` is unset or shorter than 12 characters (no public sign-up).
+   while `VAQARD_SETUP_CODE` is unset or shorter than 12 characters (no public sign-up).
    The admin is then asked to choose a passphrase, download the **recovery key** file sealed with it, and type back
    the last 8 characters of the key line; Vaqard never shows it again after that. To restore on a new server:
    `python scripts/open_kit.py <kit file> > secrets/master_key` (asks for the passphrase without showing it). Give the company that step, do not do it for them.
@@ -39,8 +39,8 @@ The root's Hostinger mail (MX, SPF on `@`) and Invaq's `*.invaq` records are unt
 2. (Done) Hostinger DNS records added.
 3. Resend → API Keys → create a **sending-only** key restricted to `vaquah.in`, straight into the server's `.env`.
 4. On the server, add to `/opt/kavach/.env` (type the key yourself):
-   `KAVACH_SMTP_HOST=smtp.resend.com`, `KAVACH_SMTP_USER=resend`, `KAVACH_SMTP_PASSWORD=<key>`,
-   `KAVACH_SMTP_FROM=Vaqard <no-reply-vaqard@vaquah.in>`.
+   `VAQARD_SMTP_HOST=smtp.resend.com`, `VAQARD_SMTP_USER=resend`, `VAQARD_SMTP_PASSWORD=<key>`,
+   `VAQARD_SMTP_FROM=Vaqard <no-reply-vaqard@vaquah.in>`.
 5. In the dashboard, give every account an email (People → Email), then run the update command below (email codes
    switch on by themselves once the SMTP settings are present). People → test email checks the setup. Sign in from a new browser to see the code arrive.
 
@@ -52,13 +52,13 @@ with `ssh-keygen -t ed25519`, add its `.pub` as a read-only deploy key, then
 `git config core.sshCommand "ssh -i /root/.ssh/kavach_deploy -o StrictHostKeyChecking=accept-new"`.
 
 Each update: `ssh ubuntu@<ip>`, then `cd /opt/kavach && sudo git pull --ff-only` and
-`sudo docker compose -f docker-compose.yml -f deploy/docker-compose.prod.yml up -d --build`. Data and the key stay.
+`sudo docker compose -f docker-compose.yml -f deploy/docker-compose.prod.yml up -d --build --remove-orphans`. Data and the key stay.
 
 ### Signed image updates (once `release.yml` has run on main)
 One-time on the server: install cosign (`https://github.com/sigstore/cosign/releases`, check its checksum) and run
 `docker login ghcr.io -u <github user>` with a token that can only read packages. Then each update is
 `cd /opt/kavach && sudo git pull --ff-only && sudo sh deploy/update.sh`. The script verifies that the image was signed
-by this repo's release workflow on main, pins that exact digest in `.env` (`KAVACH_IMAGE`) and restarts without
+by this repo's release workflow on main, pins that exact digest in `.env` (`VAQARD_IMAGE`) and restarts without
 building. To roll back, run `sudo sh deploy/update.sh sha-<full commit hash>` of an earlier commit on main.
 
 ### Two-factor after the first deploy with it

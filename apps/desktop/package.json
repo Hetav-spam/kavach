@@ -1,5 +1,5 @@
 {
-  "name": "@kavach/desktop",
+  "name": "@vaqard/desktop",
   "private": true,
   "version": "1.0.0",
   "description": "Native Windows, macOS and Linux app (Tauri) around apps/web, with screenshot protection.",

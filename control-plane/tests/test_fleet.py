@@ -21,8 +21,8 @@ def test_provisioning_emails_a_one_time_setup_code(client, env):
     assert "acme-logistics-pvt-ltd.vault.example.test/app" in welcome
     doc = json.loads(env.cloud.last_user_data.split("\n", 1)[1])  # JSON cloud-config: nothing can break out
     app_env = [f for f in doc["write_files"] if f["path"].endswith("app.env")][0]
-    assert "KAVACH_AI_PROVIDER=none" in app_env["content"] and app_env["permissions"] == "0600"
-    assert "KAVACH_SEED_DEMO=0" in app_env["content"]
+    assert "VAQARD_AI_PROVIDER=none" in app_env["content"] and app_env["permissions"] == "0600"
+    assert "VAQARD_SEED_DEMO=0" in app_env["content"]
     # the provisioning token is single-use
     r = client.post("/api/cells/register", json={"company_id": cid, "provision_token": "x", "public_key": "y"})
     assert r.status_code in (400, 403)

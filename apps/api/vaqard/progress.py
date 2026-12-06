@@ -1,4 +1,4 @@
-"""Guide progress (KAVACH_FEATURES=guide): the setup checklist, vault health, milestones and the chain streak.
+"""Guide progress (VAQARD_FEATURES=guide): the setup checklist, vault health, milestones and the chain streak.
 
 Everything is computed from tables and the audit log, so it is the same on every device and nobody can tick a task by
 clicking it. Nothing here writes; main.py records the two once-a-day audit entries this reads ("verify", "access_view").

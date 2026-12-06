@@ -18,7 +18,7 @@ vendor or a retention rule.
 | Employees and accounts | Name, employee id, department, email, username | SQLite | Argon2id password hashes; email only for codes and invites | `people.manage` within department rank rules | Until removed; erasure strips the account |
 | Audit log | Username, role, action, document name, time, IP-derived limits, trace codes | SQLite, append-only | SHA3-256 chain, ML-DSA-65 checkpoints | `audit.read` (all-departments roles) | Kept for the install's life; DPDP Rules ask ≥ 1 year, CERT-In 180 days in India. Not erased on request (security record) |
 | Sign-in codes, trusted browsers | Email, browser token hash | SQLite | Codes hashed, short expiry; trust 90 days | System only | Codes minutes; trust 90 days |
-| RAG cache (`rag_search`) | Masked query, result ids | Redis on the private network, memory only | AES-256-GCM sealed values, HMAC keys per user | System only | TTL `KAVACH_RAG_CACHE_TTL` (300 s) |
+| RAG cache (`rag_search`) | Masked query, result ids | Redis on the private network, memory only | AES-256-GCM sealed values, HMAC keys per user | System only | TTL `VAQARD_RAG_CACHE_TTL` (300 s) |
 | Product analytics (`analytics`) | HMAC'd actor, screen names; no names, ids or search terms | SQLite | HMAC | Admins (Insights) | Install's life |
 | Support tickets, data requests | Sender, message (Aadhaar/PAN masked) | SQLite + email to the configured inbox | Masking | Admins; inbox owner | Until closed + inbox policy |
 | Master key | Not personal data; unlocks all of it | `secrets/master_key` (read-only mount) | File mode 400, fingerprint check; Recovery Kit with the owner | Nobody after setup | Install's life |
@@ -27,7 +27,7 @@ vendor or a retention rule.
 | Recipient | What | When | Location |
 |---|---|---|---|
 | Google Gemini API | Masked excerpts and query (embeddings, answers) | `rag_search` with a Gemini key; cloud answers to be opt-in per company (ADR-0010) | Global |
-| Ollama Cloud | Masked text for typing/answers | `KAVACH_AI_PROVIDER=ollama` with a key | Mainly US |
+| Ollama Cloud | Masked text for typing/answers | `VAQARD_AI_PROVIDER=ollama` with a key | Mainly US |
 | SMTP provider (Resend for our installs) | Recipient email, codes, invite/reset links, alert text without file names | SMTP configured | Resend region set per domain |
 | GlitchTip (self-hosted by Harkeswanen) | Error type, stack, version, screen; scrubbed of names, emails, tokens, bodies | `error_reports` | Harkeswanen's server |
 

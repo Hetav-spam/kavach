@@ -15,7 +15,7 @@ from .db import Database
 
 _ph = PasswordHasher()
 # A real hash of a random string, verified on unknown users so timing does not reveal which usernames exist.
-_DUMMY_HASH = _ph.hash("kavach-dummy-password-not-used")
+_DUMMY_HASH = _ph.hash("vaqard-dummy-password-not-used")
 
 
 MAX_FAILED_LOGINS = 5

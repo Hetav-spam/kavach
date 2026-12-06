@@ -10,7 +10,7 @@ export function linkToken(hash: string): string | null {
   return m ? new URLSearchParams(m[1]).get("t") : null;
 }
 
-/** Choose a password from an emailed invite or reset link (KAVACH_FEATURES=email_invites). Works signed out. */
+/** Choose a password from an emailed invite or reset link (VAQARD_FEATURES=email_invites). Works signed out. */
 export function SetPassword() {
   const token = linkToken(location.hash) ?? "";
   const [info, setInfo] = useState<{ purpose: string; name: string; username: string } | null>(null);

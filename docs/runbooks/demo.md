@@ -4,7 +4,7 @@ Pitch pack in the project folder (not in git): deck `kavach/Vaqard_NUC-09_2AM_Co
 `kavach/Vaqard_Pitch_Guide.docx` (full demo script and judge Q&A), backup video `kavach/demo/Vaqard_demo_narrated.mp4`.
 
 ## Demo mode (required for the finale)
-`.env` must contain `KAVACH_SEED_DEMO=1`. Without it a fresh vault starts empty with the first-time setup screen
+`.env` must contain `VAQARD_SEED_DEMO=1`. Without it a fresh vault starts empty with the first-time setup screen
 (that is the production behaviour). Changing it needs a fresh vault: `docker compose down -v && docker compose up -d`.
 
 ## Before you leave
@@ -20,13 +20,13 @@ docker compose down -v && docker compose up -d   # fresh vault, fresh audit log,
 
 ## The four proofs (deck slide 4)
 1. **Unreadable on disk**: admin → Documents → `offer_EMP0142.scan.pdf` → "Show vault bytes": random hex, entropy ≈ 8.
-   Terminal alternative: `docker compose exec kavach python -c "import glob;print(open(sorted(glob.glob('/data/vault/*.bin'))[0],'rb').read(96).hex(' '))"`.
+   Terminal alternative: `docker compose exec vaqard python -c "import glob;print(open(sorted(glob.glob('/data/vault/*.bin'))[0],'rb').read(96).hex(' '))"`.
 2. **Search inside a scan**: Search `relocation bonus` → offer letter scan with the phrase highlighted → open it.
 3. **Wrong role refused**: log in as `hr.ops` → search `masked` → 0 results (the Finance ID card exists, admin finds it).
    Show the 403 with the terminal call below (the UI never even lists the file for hr.ops).
 4. **Every action on record**: admin → Audit log → the search, view and `denied` rows → "Verify chain" (SHA3-256 intact)
    → "Seal now" (ML-DSA-65 checkpoint). Then show the database refusing an edit:
-   `docker compose exec kavach python -c "import sqlite3;sqlite3.connect('/data/kavach.db').execute('UPDATE audit_log SET username=\"x\"')"`
+   `docker compose exec vaqard python -c "import sqlite3;sqlite3.connect('/data/kavach.db').execute('UPDATE audit_log SET username=\"x\"')"`
    → `audit log is append-only: UPDATE blocked`.
 
 403 from the terminal. Never type a password into a command line: it shows on screen and recordings, and stays in shell
@@ -37,7 +37,7 @@ T=$(printf '{"username":"hr.ops","password":"%s"}' "$PW" | curl -s localhost:808
 curl -i localhost:8080/api/documents/<finance-doc-id>/view -H "Authorization: Bearer $T"   # → 403
 ```
 
-## Extras (switch on with `KAVACH_FEATURES=proofs_page,access_view,id_masking`, then `docker compose down -v && up -d`)
+## Extras (switch on with `VAQARD_FEATURES=proofs_page,access_view,id_masking`, then `docker compose down -v && up -d`)
 - **Security proofs**: admin → Security proofs → Run. Do the four proofs above first so audit coverage passes (8/8).
 - **Who opened my files**: log in as `emp.riya` → Who opened my files → shows hr.ops opening her offer letter.
 - **ID masking**: search `0124` as admin → the bank details file shows `XXXX XXXX 0124`, and `2345` finds nothing; the downloaded original is intact. Masking happens before AI type detection, so ID numbers never leave the machine.
@@ -46,9 +46,9 @@ curl -i localhost:8080/api/documents/<finance-doc-id>/view -H "Authorization: Be
 Our laptops can't run a useful model at demo speed. The cloud tiers we use are paid and don't train on our data, and only
 the first ~2,000 characters of OCR text leave the machine, only when the keyword rules can't decide (they decide all
 samples). Switching to a local model is one setting: `OLLAMA_URL=http://host.docker.internal:11434` with the key empty.
-`KAVACH_AI_PROVIDER=none` turns AI off entirely.
+`VAQARD_AI_PROVIDER=none` turns AI off entirely.
 
 ## If something breaks
-- Port busy → set `KAVACH_PORT=8090` in `.env`.
+- Port busy → set `VAQARD_PORT=8090` in `.env`.
 - Ollama errors in logs → harmless; rules still classify. 
 - "Master key not found" → the keygen service didn't run: `docker compose up keygen` then `up -d`.

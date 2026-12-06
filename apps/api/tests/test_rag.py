@@ -1,4 +1,4 @@
-"""Load-aware RAG search (KAVACH_FEATURES=rag_search): Haystack + Gemini + local Redis TTL cache, FTS5 under low load.
+"""Load-aware RAG search (VAQARD_FEATURES=rag_search): Haystack + Gemini + local Redis TTL cache, FTS5 under low load.
 
 Gemini and Redis are faked here (no network): embeddings are a bag-of-words hash, so ranking is deterministic.
 """
@@ -10,13 +10,13 @@ import json
 import pytest
 from fastapi.testclient import TestClient
 
-from kavach import llm_guard
-from kavach import rag as rag_mod
-from kavach.auth import load_user
-from kavach.config import Settings
-from kavach.crypto import write_master_secret
-from kavach.main import create_app
-from kavach.masking import verhoeff_ok
+from vaqard import llm_guard
+from vaqard import rag as rag_mod
+from vaqard.auth import load_user
+from vaqard.config import Settings
+from vaqard.crypto import write_master_secret
+from vaqard.main import create_app
+from vaqard.masking import verhoeff_ok
 
 ADMIN_PW = "correct horse battery"
 SENT: list[str] = []  # every text that would have gone to Gemini
@@ -53,8 +53,8 @@ def fake_gemini(monkeypatch):
     SENT.clear()
     ANSWER["text"] = "Found in your documents."
     monkeypatch.setenv("GEMINI_API_KEY", "test-key")
-    monkeypatch.delenv("KAVACH_REDIS_URL", raising=False)
-    monkeypatch.setenv("KAVACH_RAG_MODE", "auto")
+    monkeypatch.delenv("VAQARD_REDIS_URL", raising=False)
+    monkeypatch.setenv("VAQARD_RAG_MODE", "auto")
     monkeypatch.setattr(llm_guard, "_transport", fake_transport)
     monkeypatch.setattr(rag_mod.RagSearch, "index_async", rag_mod.RagSearch.index_doc)  # synchronous in tests
 
@@ -143,7 +143,7 @@ def test_high_load_switches_to_rag_and_audits(tmp_path):
 
 
 def test_concurrent_search_threshold_is_configurable(tmp_path, monkeypatch):
-    monkeypatch.setenv("KAVACH_RAG_SEARCH_BUSY", "1")  # every search counts as busy
+    monkeypatch.setenv("VAQARD_RAG_SEARCH_BUSY", "1")  # every search counts as busy
     c = _client(tmp_path)
     h = _vault(c)
     assert c.get("/api/search?q=notice", headers=h).json()["path"] == "rag"
@@ -216,10 +216,10 @@ def test_local_redis_gets_hashed_key_and_sealed_value(tmp_path, monkeypatch):
             store[k] = (v, ex)
 
     seen = {}
-    monkeypatch.setenv("KAVACH_REDIS_URL", "redis://redis:6379/0")
+    monkeypatch.setenv("VAQARD_REDIS_URL", "redis://redis:6379/0")
     pw = tmp_path / "redis_password"
     pw.write_text("s3cret-redis-pw\n")
-    monkeypatch.setenv("KAVACH_REDIS_PASSWORD_FILE", str(pw))
+    monkeypatch.setenv("VAQARD_REDIS_PASSWORD_FILE", str(pw))
     monkeypatch.setattr(redis.Redis, "from_url", lambda url, **kw: seen.update(url=url, **kw) or FakeRedis())
     c = _client(tmp_path)
     h = _vault(c)

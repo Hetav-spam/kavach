@@ -1,4 +1,4 @@
-"""Split recovery key (KAVACH_FEATURES=split_recovery): Shamir's secret sharing over GF(256).
+"""Split recovery key (VAQARD_FEATURES=split_recovery): Shamir's secret sharing over GF(256).
 
 The 32-byte master key is split into n shares so that any k of them rebuild it and k-1 reveal nothing about it
 (information-theoretic, not a cipher). Coefficients come from ``secrets`` (the OS CSPRNG). The field is GF(2^8) with
