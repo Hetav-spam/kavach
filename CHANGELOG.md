@@ -4,14 +4,23 @@ One entry per merged pull request, newest first. Format loosely follows Keep a C
 Flags are `VAQARD_FEATURES` names (`KAVACH_FEATURES` before #32; old names still work), off by default unless marked **on**.
 
 ## Unreleased (open PRs)
-- Website shows the approved prices: Starter (new, under 50, billed for at least 10) ₹169/₹149 + ₹2,199, Basic
+
+## 2026-12-07: security and ops gaps closed, docs as logs
+- **#38 CI:** the ZAP baseline retries up to 3 times when ZAP itself fails to start (exit 3).
+- **#37 Security and ops:** ClamAV scan of every upload (infected → 422 + `malware_blocked` audit, scanner down → 503,
+  on when `VAQARD_CLAMD_HOST` is set); nightly encrypted off-server backups for standalone installs with a copy of the
+  signed audit checkpoints (`cellagent.backup push`, systemd timer); restore drill (`deploy/restore-drill.sh`,
+  `scripts/verify_restore.py`); Trivy image scan, ZAP baseline and an EICAR test in CI; staging runbook.
+- **#36 Owner steps done:** old fine-grained GitHub token deleted (server copy in `/opt/kavach-bootstrap.sh` still to
+  delete); Dependabot alerts, security updates and malware alerts on.
+- **#33** Website shows the approved prices: Starter (new, under 50, billed for at least 10) ₹169/₹149 + ₹2,199, Basic
   (was Starter) ₹49/₹44 + ₹1,999, Business ₹79/₹69 + ₹2,499, Enterprise ₹119/₹105, Enterprise Plus ₹105/₹95, each with
   its seat minimum; compare table for all five plans; contact form uses `small` for Starter.
-- Security: `tar` forced to 8.1.4 (pnpm override) for `@capacitor/cli`, closing 20 Dependabot advisories (path escape,
+- **#33** Security: `tar` forced to 8.1.4 (pnpm override) for `@capacitor/cli`, closing 20 Dependabot advisories (path escape,
   DoS); Capacitor's template extraction checked.
-- Every Markdown file is time-stamped: a Last updated line and a dated Log from git (`scripts/doc_log.py`).
-- `docs/PRODUCTION_READINESS.md`: first dated audit (built, owner steps, security and ops gaps).
-- FUTURE_UPDATES: suggested next features (retention + legal hold, exit mode, signed acknowledgements, expiry tracker,
+- **#33** Every Markdown file is time-stamped: a Last updated line and a dated Log from git (`scripts/doc_log.py`).
+- **#33** `docs/PRODUCTION_READINESS.md`: first dated audit (built, owner steps, security and ops gaps).
+- **#33** FUTURE_UPDATES: suggested next features (retention + legal hold, exit mode, signed acknowledgements, expiry tracker,
   guest room for auditors, DigiLocker intake, bulk onboarding). LAUNCH_CHECKLIST: data export ticked (built in #21).
 
 ## 2026-12-07: approved prices and repo rename
