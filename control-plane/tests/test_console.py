@@ -78,3 +78,36 @@ def test_staff_actions_need_csrf(client, env):
     cid = company_id(env)
     r = client.post(f"/staff/customers/{cid}/hold", data={"action": "on", "reason": "dispute 123"})
     assert r.status_code == 403
+
+
+def test_staff_set_up_from_an_emailed_link_not_the_terminal(client, env):
+    import re
+
+    from control.auth import invite_staff
+    with env.engine.begin() as c:
+        raw = invite_staff(c, "new@hk.example", "New", "support")
+    r = client.get(f"/staff/enrol?t={raw}")
+    assert r.status_code == 200 and "data:image/svg+xml" in r.text and r.headers["referrer-policy"] == "no-referrer"
+    secret = re.search(r'<p class="mono">([A-Z2-7]+)</p>', r.text).group(1)
+    assert client.get(f"/staff/enrol?t={raw}").text.count(secret) == 1  # same key on reload
+    assert login(client, "new@hk.example", secret).status_code == 401  # not usable before setup
+    form = {"t": raw, "password": "correct horse 1", "password2": "correct horse 1"}
+    assert client.post("/staff/enrol", data={**form, "code": "000000"}).status_code == 400
+    code = totp_at(secret, int(time.time() // 30))
+    assert client.post("/staff/enrol", data={**form, "code": code}).status_code == 200
+    assert client.get(f"/staff/enrol?t={raw}").status_code == 410  # link works once
+    assert login(client, "new@hk.example", secret, step_offset=1).status_code == 303
+    with env.engine.connect() as c:
+        assert c.execute(select(staff.c.password_hash).where(staff.c.email == "new@hk.example")).scalar() != ""
+
+
+def test_cli_emails_the_link_and_prints_no_secret(env, capsys, monkeypatch):
+    from control import cli
+    monkeypatch.setattr("control.bootstrap.build", lambda role: env)
+    assert cli.main(["create-staff", "ops@hk.example", "Ops", "owner"]) == 0
+    out = capsys.readouterr().out
+    to, subject, body = env.mailer.sent[-1]
+    token = body.split("enrol?t=")[1].split()[0]
+    assert to == ["ops@hk.example"] and token not in out and "enrol" not in out
+    assert cli.main(["reset-staff", "ops@hk.example"]) == 0
+    assert env.mailer.sent[-1][2].split("enrol?t=")[1].split()[0] != token

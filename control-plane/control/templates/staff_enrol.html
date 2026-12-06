@@ -1,0 +1,21 @@
+{% extends "base.html" %}{% block mainclass %}narrow{% endblock %}{% block nav %}{% endblock %}
+{% block title %}Set up your staff account{% endblock %}
+{% block body %}
+<h1>Welcome, {{ who.name }}</h1>
+{% if error %}<div class="err" role="alert">{{ error }}</div>{% endif %}
+<form method="post" action="/staff/enrol" class="card">
+  <input type="hidden" name="t" value="{{ t }}">
+  <p><b>1.</b> Scan this with an authenticator app (Google Authenticator, Microsoft Authenticator, 1Password).</p>
+  <p><img src="{{ qr }}" alt="QR code for your authenticator app" width="205" height="205"></p>
+  <details><summary>Can't scan? Type this key instead</summary><p class="mono">{{ key }}</p></details>
+  <label for="code"><b>2.</b> Enter the 6-digit code it shows</label>
+  <input id="code" name="code" inputmode="numeric" maxlength="6" required autocomplete="one-time-code">
+  <label for="password"><b>3.</b> Choose a password (12+ characters)</label>
+  <input id="password" name="password" type="password" minlength="12" required autocomplete="new-password">
+  <label for="password2">Password again</label>
+  <input id="password2" name="password2" type="password" minlength="12" required autocomplete="new-password">
+  <input type="hidden" name="username" value="{{ who.email }}" autocomplete="username">
+  <p><button>Finish setup</button></p>
+  <p class="note">This page works once and expires 24 hours after the invitation was sent. Every staff action is recorded.</p>
+</form>
+{% endblock %}

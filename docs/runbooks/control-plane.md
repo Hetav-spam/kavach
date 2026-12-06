@@ -33,6 +33,8 @@ cp control.env.example control.env && cp glitchtip.env.example glitchtip.env && 
 docker compose up -d --build
 docker compose run --rm web python -m control.cli signing-key      # back up secrets/signing_key.pem offline
 docker compose run --rm web python -m control.cli create-staff you@harkeswanen.in "Your Name" owner
+# -> emails a one-time setup link (24 h): QR code for the authenticator + password, in the browser. Nothing secret
+#    is printed. Lost phone or password: `python -m control.cli reset-staff EMAIL` (signs them out, new link).
 ```
 Open `https://errors.vaqard.vaquah.in`, create the first GlitchTip user (registration is then closed), an
 organisation and two projects (`control-plane`, `company-servers`); put their DSNs in `control.env` and

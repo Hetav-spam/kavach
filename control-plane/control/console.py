@@ -78,6 +78,53 @@ def login(request: Request, c: C, email: Annotated[str, Form()], password: Annot
     return resp
 
 
+@router.get("/enrol")
+def enrol_form(request: Request, c: C, t: str = "") -> Response:
+    """Invitation link: set up the authenticator (QR code in the browser) and a password. Nothing secret is ever
+    printed in a terminal or written to a log."""
+    _ip_ok(request, c)
+    limit(request, c, "staff_enrol", 20, 900)
+    with c.engine.begin() as conn:
+        row = auth.invited(conn, t)
+        if row is not None and not row.totp_secret:
+            conn.execute(staff.update().where(staff.c.id == row.id).values(totp_secret=auth.new_totp_secret()))
+            row = auth.invited(conn, t)
+    if row is None:
+        return page(request, "message.html", 410, title="Link expired",
+                    text="This link has expired or was already used. Ask the owner for a new one.")
+    return _enrol_page(request, row, t, "")
+
+
+def _enrol_page(request: Request, row, t: str, error: str, status: int = 200) -> Response:  # noqa: ANN001
+    import segno
+    uri = auth.otpauth_uri(row.totp_secret, row.email)
+    resp = page(request, "staff_enrol.html", status, who=row, t=t, error=error,
+                qr=segno.make(uri, error="m").svg_data_uri(scale=5, border=2), key=row.totp_secret)
+    resp.headers["Referrer-Policy"] = "no-referrer"
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
+
+
+@router.post("/enrol")
+def enrol(request: Request, c: C, t: Annotated[str, Form()], password: Annotated[str, Form()],
+          password2: Annotated[str, Form()], code: Annotated[str, Form()]) -> Response:
+    _ip_ok(request, c)
+    limit(request, c, "staff_enrol", 20, 900)
+    with c.engine.begin() as conn:
+        row = auth.invited(conn, t)
+        error = "The two passwords don't match." if password != password2 else auth.accept_invite(
+            conn, t, password, code)
+    if row is None:
+        return page(request, "message.html", 410, title="Link expired",
+                    text="This link has expired or was already used. Ask the owner for a new one.")
+    if error:
+        return _enrol_page(request, row, t, error, 400)
+    audit(c, request, row, "enrolled", row.email)
+    return page(request, "message.html", title="You're set up",
+                text="Sign in with your email, the password you chose and the code from your authenticator app.",
+                link="/staff/login")
+
+
 @router.post("/logout")
 def logout(request: Request, c: C) -> Response:
     with c.engine.begin() as conn:

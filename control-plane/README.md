@@ -28,7 +28,7 @@ control-plane/
   cellagent/          runs on every company server: Caddy -> agent -> app; licence + read-only + activity;
                       backup.py = nightly encrypted backup and restore
   deploy/             docker compose for the control plane server: web, worker, PostgreSQL, GlitchTip, Caddy
-  tests/              56 tests (SQLite by default; CP_TEST_DATABASE_URL for PostgreSQL)
+  tests/              58 tests (SQLite by default; CP_TEST_DATABASE_URL for PostgreSQL)
 ```
 
 ## Run the tests

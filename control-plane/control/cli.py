@@ -1,13 +1,14 @@
 """Operator commands. Run inside the control-plane container:
 
     python -m control.cli signing-key            create the Ed25519 signing key (once; never overwritten)
-    python -m control.cli create-staff EMAIL NAME ROLE   add a staff member (owner | support | finance)
+    python -m control.cli create-staff EMAIL NAME ROLE   invite a staff member (owner | support | finance): a one-time
+                                                 setup link (authenticator QR + password) goes to their email
+    python -m control.cli reset-staff EMAIL      lost phone or password: clear both, sign out, email a new link
     python -m control.cli deactivate-staff EMAIL
     python -m control.cli lifecycle              run the renewal lifecycle job now
 """
 from __future__ import annotations
 
-import getpass
 import sys
 
 from sqlalchemy import select
@@ -27,26 +28,31 @@ def main(argv: list[str]) -> int:
     from .bootstrap import build
     from .db import staff, utcnow
     c = build("cli")
-    if cmd == "create-staff" and len(args) == 3:
-        from .auth import new_totp_secret, otpauth_uri, ph
-        email, name, role = args[0].strip().lower(), args[1], args[2]
-        if role not in ("owner", "support", "finance"):
-            print("role must be owner, support or finance")
-            return 2
-        pw = getpass.getpass("Password (12+ characters): ")
-        if len(pw) < 12 or pw != getpass.getpass("Again: "):
-            print("Passwords must match and be at least 12 characters")
-            return 2
-        secret = new_totp_secret()
+    if cmd in ("create-staff", "reset-staff") and len(args) == (3 if cmd == "create-staff" else 1):
+        from .auth import invite_staff
+        email = args[0].strip().lower()
         with c.engine.begin() as conn:
-            if conn.execute(select(staff.c.id).where(staff.c.email == email)).first():
-                print("That email already has an account")
+            row = conn.execute(select(staff).where(staff.c.email == email)).first()
+            if cmd == "create-staff":
+                name, role = args[1], args[2]
+                if role not in ("owner", "support", "finance"):
+                    print("role must be owner, support or finance")
+                    return 2
+                if row is not None:
+                    print("That email already has an account (use reset-staff to send a new setup link)")
+                    return 1
+            elif row is None:
+                print("No such staff member")
                 return 1
-            conn.execute(staff.insert().values(email=email, name=name, role=role, password_hash=ph.hash(pw),
-                                               totp_secret=secret, active=True, created_at=utcnow()))
-        # Straight to the terminal, never to stdout: piped output or container logs must not keep the TOTP secret.
-        with open("/dev/tty", "w") as tty:
-            tty.write("Add this to an authenticator app now (shown once):\n" + otpauth_uri(secret, email) + "\n")
+            else:
+                name, role = row.name, row.role
+            raw = invite_staff(conn, email, name, role)
+            # The link goes only to the person's inbox: no password, code or link is shown here or logged.
+            c.mailer.send([email], f"{c.s.seller_name} staff console: set up your account",
+                          f"Hello {name},\n\nOpen this link within 24 hours to set up your authenticator app and "
+                          f"password (it works once):\n{c.s.public_url}/staff/enrol?t={raw}\n\nIf you didn't "
+                          f"expect this, ignore it.\n\n{c.s.seller_name}")
+        print(f"Setup link emailed to {email} (valid 24 hours, works once).")
         return 0
     if cmd == "deactivate-staff" and len(args) == 1:
         from .db import sessions

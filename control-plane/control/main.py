@@ -29,7 +29,7 @@ def create_app(c: Ctx) -> FastAPI:
         resp = await call_next(request)
         resp.headers.setdefault("Content-Security-Policy", CSP)
         resp.headers["X-Content-Type-Options"] = "nosniff"
-        resp.headers["Referrer-Policy"] = "same-origin"
+        resp.headers.setdefault("Referrer-Policy", "same-origin")
         if request.url.path.startswith(("/staff", "/billing", "/api")):
             resp.headers["Cache-Control"] = "no-store"
         return resp

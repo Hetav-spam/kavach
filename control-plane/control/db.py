@@ -188,8 +188,10 @@ staff = Table(
     Column("email", String(254), nullable=False, unique=True),
     Column("name", String(200), nullable=False),
     Column("role", String(10), nullable=False),            # owner | support | finance
-    Column("password_hash", Text, nullable=False),
-    Column("totp_secret", String(64), nullable=False),
+    Column("password_hash", Text, nullable=False, default=""),  # empty until the invitation is accepted
+    Column("totp_secret", String(64), nullable=False, default=""),
+    Column("invite_hash", String(64), nullable=False, default=""),  # one-time enrolment link (emailed), hashed
+    Column("invite_expires", TS, nullable=True),
     Column("totp_last_step", BigInteger, nullable=False, default=0),  # no code reuse
     Column("active", Boolean, nullable=False, default=True),
     Column("failed", Integer, nullable=False, default=0),

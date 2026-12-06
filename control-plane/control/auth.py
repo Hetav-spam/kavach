@@ -104,7 +104,8 @@ def staff_login(conn: Connection, email: str, password: str, code: str):  # noqa
     if row is None:
         ph.hash(password or "x")  # same work as a real check
         return None
-    if not row.active or (row.locked_until and aware(row.locked_until) > now):
+    if not row.active or (row.locked_until and aware(row.locked_until) > now) or not row.password_hash:
+        ph.hash(password or "x")
         return None
     try:
         ph.verify(row.password_hash, password or "")
@@ -120,6 +121,48 @@ def staff_login(conn: Connection, email: str, password: str, code: str):  # noqa
     conn.execute(staff.update().where(staff.c.id == row.id).values(failed=0, locked_until=None,
                                                                    totp_last_step=step))
     return row
+
+
+INVITE_TTL = timedelta(hours=24)
+
+
+def invite_staff(conn: Connection, email: str, name: str, role: str) -> str:
+    """Create (or reset) a staff account with no password or authenticator; returns the one-time enrolment token,
+    which is only ever emailed to that address. Resetting signs the person out everywhere."""
+    raw, now = secrets.token_urlsafe(32), utcnow()
+    values = dict(password_hash="", totp_secret="", totp_last_step=0, invite_hash=sha(raw),
+                  invite_expires=now + INVITE_TTL, failed=0, locked_until=None, active=True)
+    row = conn.execute(select(staff).where(staff.c.email == email)).first()
+    if row is None:
+        conn.execute(staff.insert().values(email=email, name=name, role=role, created_at=now, **values))
+    else:
+        conn.execute(staff.update().where(staff.c.id == row.id).values(**values))
+        conn.execute(delete(sessions).where(sessions.c.kind == "staff", sessions.c.subject == str(row.id)))
+    return raw
+
+
+def invited(conn: Connection, raw: str):  # noqa: ANN201
+    if not raw:
+        return None
+    row = conn.execute(select(staff).where(staff.c.invite_hash == sha(raw))).first()
+    if row is None or not row.active or row.invite_expires is None or aware(row.invite_expires) < utcnow():
+        return None
+    return row
+
+
+def accept_invite(conn: Connection, raw: str, password: str, code: str) -> str:
+    """Set the password once the person proves the authenticator works. Returns '' or what is wrong."""
+    row = invited(conn, raw)
+    if row is None or not row.totp_secret:
+        return "This link has expired or was already used. Ask the owner for a new one."
+    if len(password) < 12:
+        return "Use a password of at least 12 characters."
+    step = totp_check(row.totp_secret, code, 0)
+    if step is None:
+        return "That code didn't match. Check the time on your phone and try the newest code."
+    conn.execute(staff.update().where(staff.c.id == row.id).values(
+        password_hash=ph.hash(password), totp_last_step=step, invite_hash="", invite_expires=None))
+    return ""
 
 
 # -- emailed codes -------------------------------------------------------------------------------------------------
