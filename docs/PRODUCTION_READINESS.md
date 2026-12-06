@@ -1,10 +1,40 @@
 # Production readiness audit
 
-<!-- doc-log:updated -->_Last updated 2026-12-07 03:48 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
+<!-- doc-log:updated -->_Last updated 2026-12-07 04:43 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
 
 A dated check of `main` against everything agreed in this project. Each audit is a new dated section, newest first;
 details and tick boxes stay in [LAUNCH_CHECKLIST.md](LAUNCH_CHECKLIST.md). Features to build next are in
 [FUTURE_UPDATES.md](FUTURE_UPDATES.md), not here.
+
+## 2026-12-07 04:45 IST: re-check after PRs 33–38
+
+Verdict unchanged: **code ready, launch waits on owner set-up.** Every PR is merged, including PR 39: the owner's
+step-by-step guide is [OWNER_BABY_STEPS.md](OWNER_BABY_STEPS.md).
+
+### Gaps closed since the last audit
+- Malware scan of uploads: ClamAV, fail closed, audited (PR 37).
+- Off-server encrypted backups for standalone installs such as vaqard.vaquah.in, with a copy of the signed audit
+  checkpoints (PR 37).
+- Restore drill script that decrypts every document and verifies the chain and checkpoints (PR 37).
+- Trivy image scan, OWASP ZAP baseline and an EICAR test in CI (PRs 37, 38).
+- Staging set-up documented (PR 37).
+- 20 Dependabot advisories in `tar` fixed (PR 33); Dependabot alerts and security updates on, old GitHub token
+  deleted (PR 36).
+
+### Still open (owner)
+| Item | Next step |
+|---|---|
+| Run the backups for real | Bucket `vaqard-backups` + retention rule + write-only link, `BACKUP_PAR_URL` in `.env`, enable the timer |
+| First restore drill | `deploy/restore-drill.sh` on a fresh VM; write date and time taken in LAUNCH_CHECKLIST |
+| ClamAV on the server | Start `deploy/docker-compose.clamav.yml` and set `VAQARD_CLAMD_HOST` |
+| Staging server and VAPT | Second Oracle VM + `staging.vaqard` record; book a CERT-In empanelled firm |
+| Master key offline copy | Recovery Kit download after the redeploy |
+| `/opt/kavach-bootstrap.sh` | Delete it on the server (holds a copy of the deleted token) |
+| Everything in the owner steps list below | Unchanged: Resend key, redeploy, TOTP, Razorpay, Oracle, monitoring, lawyer, demo video |
+| Repo visibility | Make it private now, then the runner, then `CI_MODE` / `LINUX_RUNNER` (OWNER_BABY_STEPS.md) |
+
+Code-side gaps left: plain file names and OCR text in SQLite (SQLCipher, Phase 3), master key in a KMS/HSM (Phase 3),
+Alembic for the records database before its first schema change.
 
 ## 2026-12-07 04:00 IST: audit after PRs 21–35
 
@@ -67,6 +97,7 @@ listed below). What is left is owner set-up (accounts, keys, servers) plus a few
 <!-- doc-log:start -->
 ## Log
 
+- 2026-12-07 04:43 IST · Docs: CHANGELOG for #33 and #36-#38, readiness re-check
 - 2026-12-07 03:48 IST · Security: override tar to 8.1.4 for @capacitor/cli (20 Dependabot advisories)
 - 2026-12-07 03:35 IST · Docs: time-stamp every md, production-readiness audit, next features
 <!-- /doc-log:end -->
