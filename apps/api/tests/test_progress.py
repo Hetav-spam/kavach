@@ -18,14 +18,15 @@ def _client(tmp_path, features):
     key = tmp_path / "secrets" / "master_key"
     write_master_secret(key)
     s = Settings(data_dir=tmp_path / "data", master_key_file=key, features=frozenset(features), ollama_url="",
-                 ollama_model="none", ollama_timeout=1, jwt_ttl_minutes=60, web_dist=None, seed_demo=False)
+                 ollama_model="none", ollama_timeout=1, jwt_ttl_minutes=60, web_dist=None, seed_demo=False,
+                 setup_code="test-setup-code-1234")
     return TestClient(create_app(s))
 
 
 def _setup(client):
     r = client.post("/api/setup", json={"company": "Orion BPO Services (fictional)", "name": "Asha Rao",
                                         "username": "asha", "password": ADMIN_PW, "employee_id": "E001",
-                                        "department": "HR"})
+                                        "department": "HR", "setup_code": "test-setup-code-1234"})
     assert r.status_code == 200, r.text
     return {"Authorization": f"Bearer {r.json()['token']}"}
 

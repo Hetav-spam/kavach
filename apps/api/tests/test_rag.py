@@ -1,6 +1,6 @@
-"""Load-aware RAG search (KAVACH_FEATURES=rag_search): Haystack + Gemini + Upstash TTL cache, FTS5 under low load.
+"""Load-aware RAG search (KAVACH_FEATURES=rag_search): Haystack + Gemini + local Redis TTL cache, FTS5 under low load.
 
-Gemini and Upstash are faked here (no network): embeddings are a bag-of-words hash, so ranking is deterministic.
+Gemini and Redis are faked here (no network): embeddings are a bag-of-words hash, so ranking is deterministic.
 """
 from __future__ import annotations
 
@@ -12,6 +12,7 @@ from fastapi.testclient import TestClient
 
 from kavach import llm_guard
 from kavach import rag as rag_mod
+from kavach.auth import load_user
 from kavach.config import Settings
 from kavach.crypto import write_master_secret
 from kavach.main import create_app
@@ -52,8 +53,7 @@ def fake_gemini(monkeypatch):
     SENT.clear()
     ANSWER["text"] = "Found in your documents."
     monkeypatch.setenv("GEMINI_API_KEY", "test-key")
-    monkeypatch.delenv("UPSTASH_REDIS_REST_URL", raising=False)
-    monkeypatch.delenv("UPSTASH_REDIS_REST_TOKEN", raising=False)
+    monkeypatch.delenv("KAVACH_REDIS_URL", raising=False)
     monkeypatch.setenv("KAVACH_RAG_MODE", "auto")
     monkeypatch.setattr(llm_guard, "_transport", fake_transport)
     monkeypatch.setattr(rag_mod.RagSearch, "index_async", rag_mod.RagSearch.index_doc)  # synchronous in tests
@@ -63,7 +63,8 @@ def _client(tmp_path, features=("rag_search",)):
     key = tmp_path / "secrets" / "master_key"
     write_master_secret(key)
     s = Settings(data_dir=tmp_path / "data", master_key_file=key, features=frozenset(features), ollama_url="",
-                 ollama_model="none", ollama_timeout=1, jwt_ttl_minutes=60, web_dist=None, seed_demo=False)
+                 ollama_model="none", ollama_timeout=1, jwt_ttl_minutes=60, web_dist=None, seed_demo=False,
+                 setup_code="test-setup-code-1234")
     return TestClient(create_app(s))
 
 
@@ -73,7 +74,8 @@ def _h(token):
 
 def _setup(c):
     r = c.post("/api/setup", json={"company": "Orion BPO Services (fictional)", "name": "Asha Rao", "username": "asha",
-                                   "password": ADMIN_PW, "employee_id": "E001", "department": "HR"})
+                                   "password": ADMIN_PW, "employee_id": "E001", "department": "HR",
+                                   "setup_code": "test-setup-code-1234"})
     assert r.status_code == 200, r.text
     return _h(r.json()["token"])
 
@@ -200,37 +202,38 @@ def test_ids_are_masked_before_gemini_index_and_cache(tmp_path):
     assert AADHAAR not in cache and "ABCPE1234F" not in cache
 
 
-def test_upstash_gets_hashed_key_and_masked_value(tmp_path, monkeypatch):
-    calls = []
+def test_local_redis_gets_hashed_key_and_sealed_value(tmp_path, monkeypatch):
+    """The cache is the install's own Redis: hashed keys, TTL, and values encrypted so a dump shows nothing."""
+    import redis
 
-    class R:
-        def __init__(self, result=None):
-            self._r = result
+    store: dict = {}
 
-        def raise_for_status(self):
-            pass
+    class FakeRedis:
+        def get(self, k):
+            return store.get(k, (None,))[0]
 
-        def json(self):
-            return {"result": self._r}
+        def set(self, k, v, ex=None):
+            store[k] = (v, ex)
 
-    def post(url, json=None, headers=None, timeout=None):
-        calls.append((url, json, headers))
-        return R()
-
-    monkeypatch.setenv("UPSTASH_REDIS_REST_URL", "https://example.upstash.io")
-    monkeypatch.setenv("UPSTASH_REDIS_REST_TOKEN", "tok")
-    monkeypatch.setattr(rag_mod.httpx, "post", post)
+    seen = {}
+    monkeypatch.setenv("KAVACH_REDIS_URL", "redis://redis:6379/0")
+    pw = tmp_path / "redis_password"
+    pw.write_text("s3cret-redis-pw\n")
+    monkeypatch.setenv("KAVACH_REDIS_PASSWORD_FILE", str(pw))
+    monkeypatch.setattr(redis.Redis, "from_url", lambda url, **kw: seen.update(url=url, **kw) or FakeRedis())
     c = _client(tmp_path)
     h = _vault(c)
     _mode(c, h, "always")
-    assert c.get("/api/search/status", headers=h).json()["cache"] == "upstash"
-    c.get("/api/search?q=relocation bonus", headers=h)
-    cmds = [j for _, j, _ in calls]
-    get, put = cmds[0], cmds[1]
-    assert get[0] == "GET" and put[0] == "SET" and put[3] == "EX" and put[4] == 300
-    assert get[1].startswith("kavach:rag:") and "relocation" not in get[1]
-    assert AADHAAR not in put[2] and "ABCPE1234F" not in put[2]
-    assert calls[0][2]["Authorization"] == "Bearer tok"
+    assert c.get("/api/search/status", headers=h).json()["cache"] == "redis"
+    assert seen["url"] == "redis://redis:6379/0" and seen["password"] == "s3cret-redis-pw"
+    first = c.get("/api/search?q=relocation bonus", headers=h).json()
+    (key, (blob, ttl)), = store.items()
+    assert key.startswith("kavach:rag:") and "relocation" not in key and ttl == 300
+    assert b"relocation" not in blob and b"hits" not in blob and AADHAAR.encode() not in blob  # sealed
+    again = c.get("/api/search?q=relocation bonus", headers=h).json()
+    assert again["cached"] is True and again["total"] == first["total"]
+    store[key] = (blob[:-1] + bytes([blob[-1] ^ 1]), ttl)  # tampered value: treated as a miss, never trusted
+    assert c.get("/api/search?q=relocation bonus", headers=h).json()["cached"] is False
 
 
 def test_falls_back_to_fts_without_key_or_on_gemini_error(tmp_path, monkeypatch):
@@ -260,3 +263,106 @@ def test_mode_switch_is_admin_only_and_audited(tmp_path):
     _mode(c, h, "off")
     assert c.get("/api/search?q=relocation", headers=h).json()["path"] == "fts"
     assert c.get("/api/audit?action=search_mode", headers=h).json()["entries"][0]["detail"] == "auto → off"
+
+
+# ---- cache + relevance guardrails (regression: finale demo, 6 Dec) ---------------------------------------------------
+def _payslips(c):
+    """Riya (Operations) and Sneha (Finance), one payslip each, as in the demo vault."""
+    h = _setup(c)
+    for emp, name, dept in [("E142", "Riya Sharma", "Operations"), ("E231", "Sneha Patel", "Finance")]:
+        assert c.post("/api/employees", headers=h, json={"employee_id": emp, "name": name, "department": dept}
+                      ).status_code == 201
+        text = f"Payslip for October. Employee: {name} ({emp}). Basic salary Rs. 40,000. Net pay Rs. 71,850."
+        assert c.post("/api/documents", headers=h, data={"owner_employee_id": emp},
+                      files={"file": (f"payslip_{emp}.txt", text.encode(), "text/plain")}).status_code == 200
+    _mode(c, h, "always")
+    return h
+
+
+def _owners(r):
+    return [x["document"]["owner_employee_id"] for x in r["results"]]
+
+
+def test_demo_regression_name_of_other_employee_lists_nothing(tmp_path):
+    """In Riya's session: "salary of riya and salary of sneha", then "sneha", must not list salary files."""
+    c = _client(tmp_path)
+    h = _payslips(c)
+    riya = _user(c, h, "riya", "employee", "Operations", "E142")
+
+    both = c.get("/api/search?q=salary of riya and salary of sneha", headers=riya).json()
+    assert both["path"] == "rag" and _owners(both) in ([], ["E142"])  # never Sneha's file
+    assert both["answer"] is None  # a query naming someone outside scope gets no AI answer
+
+    only = c.get("/api/search?q=sneha", headers=riya).json()
+    assert only["path"] == "rag" and only["total"] == 0 and only["results"] == [] and only["answer"] is None
+    again = c.get("/api/search?q=sneha", headers=riya).json()
+    assert again["cached"] is True and again["total"] == 0  # the cached answer is the same empty one
+    assert "outside_scope_terms=1" in c.get("/api/audit?action=search", headers=h).json()["entries"][0]["detail"]
+
+    own = c.get("/api/search?q=riya salary", headers=riya).json()
+    assert _owners(own) == ["E142"]  # her own file still comes back
+
+
+def test_semantic_only_hits_need_min_similarity(tmp_path):
+    """Dense retrieval always returns the nearest files; unrelated ones must not be listed."""
+    c = _client(tmp_path)
+    h = _payslips(c)
+    r = c.get("/api/search?q=passport visa", headers=h).json()
+    assert r["path"] == "rag" and r["total"] == 0 and r["answer"] is None
+
+
+def test_cache_is_never_shared_between_people_with_the_same_role(tmp_path):
+    c = _client(tmp_path)
+    h = _payslips(c)
+    riya = _user(c, h, "riya", "employee", "Operations", "E142")
+    sneha = _user(c, h, "sneha", "employee", "Finance", "E231")
+    assert _owners(c.get("/api/search?q=payslip salary", headers=riya).json()) == ["E142"]
+    s = c.get("/api/search?q=payslip salary", headers=sneha).json()
+    assert s["cached"] is False and _owners(s) == ["E231"]
+
+
+def test_cache_hit_is_reauthorised_on_read(tmp_path):
+    c = _client(tmp_path)
+    h = _payslips(c)
+    riya = _user(c, h, "riya", "employee", "Operations", "E142")
+    rag = c.app.state.rag
+    db = c.app.state.db
+    sneha_doc = db.one("SELECT id FROM documents WHERE owner_employee_id = 'E231'")["id"]
+    riya_doc = db.one("SELECT id FROM documents WHERE owner_employee_id = 'E142'")["id"]
+    me = load_user(db, "riya")
+    key = rag._scope_key(me, "payslip", rag._allowed_ids(me))
+    leak = {"hits": [{"id": sneha_doc, "score": 1.0, "snippet_html": "Sneha Patel net pay"}], "answer": "Sneha: 88,420"}
+
+    # 1. An entry naming someone else's file under Riya's key: the file and the answer are dropped on read.
+    rag.cache._mem[key] = (10 ** 12, json.dumps(leak))
+    r = c.get("/api/search?q=payslip", headers=riya).json()
+    assert r["cached"] is True and r["results"] == [] and r["answer"] is None
+
+    # 2. A correctly signed but out-of-scope entry (e.g. stale): filtered on read, and its answer dropped.
+    rag.cache.set(key, {**leak, "hits": leak["hits"] + [{"id": riya_doc, "score": 0.5, "snippet_html": "x"}]}, 300)
+    out = rag.search(me, "payslip")
+    assert out["cached"] is True and [x["id"] for x in out["hits"]] == [riya_doc] and out["answer"] is None
+
+
+def test_cache_keys_are_per_install(tmp_path):
+    c = _client(tmp_path)
+    _payslips(c)
+    db = c.app.state.db
+    me = load_user(db, "asha")
+    a = rag_mod.RagSearch(db, cache_key=b"install-a-key-32-bytes-long-xxxx")
+    b = rag_mod.RagSearch(db, cache_key=b"install-b-key-32-bytes-long-xxxx")
+    allowed = a._allowed_ids(me)
+    assert a._scope_key(me, "salary", allowed) != b._scope_key(me, "salary", allowed)
+
+    store: dict = {}
+
+    class FakeRedis:
+        def get(self, k):
+            return store.get(k)
+
+        def set(self, k, v, ex=None):
+            store[k] = v
+
+    ca, cb = rag_mod.TTLCache(b"a" * 32, client=FakeRedis()), rag_mod.TTLCache(b"b" * 32, client=FakeRedis())
+    cb.set("k", {"hits": [], "answer": None}, 60)  # another install's entry on a shared Redis
+    assert ca.get("k") is None and cb.get("k") == {"hits": [], "answer": None}

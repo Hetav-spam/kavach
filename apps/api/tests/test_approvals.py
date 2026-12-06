@@ -16,10 +16,12 @@ def client(tmp_path):
     key = tmp_path / "secrets" / "master_key"
     write_master_secret(key)
     s = Settings(data_dir=tmp_path / "data", master_key_file=key, features=frozenset(), ollama_url="",
-                 ollama_model="none", ollama_timeout=1, jwt_ttl_minutes=60, web_dist=None, seed_demo=False)
+                 ollama_model="none", ollama_timeout=1, jwt_ttl_minutes=60, web_dist=None, seed_demo=False,
+                 setup_code="test-setup-code-1234")
     c = TestClient(create_app(s))
     r = c.post("/api/setup", json={"company": "Acme", "name": "Dev Shah", "username": "dev", "password": PW,
-                                   "employee_id": "E001", "department": "Management", "role_label": "Director"})
+                                   "employee_id": "E001", "department": "Management", "role_label": "Director",
+                                   "setup_code": "test-setup-code-1234"})
     c.headers["Authorization"] = f"Bearer {r.json()['token']}"
     return c
 

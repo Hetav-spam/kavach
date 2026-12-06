@@ -19,14 +19,16 @@ def _settings(tmp, demo=False):
     if not key.exists():
         write_master_secret(key)
     return Settings(data_dir=tmp / "data", master_key_file=key, features=frozenset(), ollama_url="",
-                    ollama_model="none", ollama_timeout=1, jwt_ttl_minutes=60, web_dist=None, seed_demo=demo)
+                    ollama_model="none", ollama_timeout=1, jwt_ttl_minutes=60, web_dist=None, seed_demo=demo,
+                    setup_code="test-setup-code-1234")
 
 
 @pytest.fixture()
 def client(tmp_path):
     c = TestClient(create_app(_settings(tmp_path)))
     r = c.post("/api/setup", json={"company": "Acme Pvt Ltd", "name": "Dev Shah", "username": "dev", "password": PW,
-                                   "employee_id": "E001", "department": "Management", "role_label": "Director"})
+                                   "employee_id": "E001", "department": "Management", "role_label": "Director",
+                                   "setup_code": "test-setup-code-1234"})
     assert r.status_code == 200, r.text
     c.headers["Authorization"] = f"Bearer {r.json()['token']}"
     return c

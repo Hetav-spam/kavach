@@ -68,6 +68,12 @@ export function Setup() {
                 <h2>Set up Kavach</h2>
                 <p className="muted">Each new user gets a temporary password that they must change at first sign-in.</p>
               </div>
+              {config?.setup_locked && (
+                <div className="callout callout-bad" role="alert">
+                  Setup is locked on this server. Your Kavach provider sets a setup code (KAVACH_SETUP_CODE, at least 12
+                  characters) when the server is prepared for your company, then gives it to you.
+                </div>
+              )}
               <fieldset className="field-group">
                 <legend>Company</legend>
                 <label className="field"><span>Company name</span>

@@ -16,13 +16,15 @@ def client(tmp_path):
     key = tmp_path / "secrets" / "master_key"
     write_master_secret(key)
     s = Settings(data_dir=tmp_path / "data", master_key_file=key, features=frozenset(), ollama_url="",
-                 ollama_model="none", ollama_timeout=1, jwt_ttl_minutes=60, web_dist=None, seed_demo=False)
+                 ollama_model="none", ollama_timeout=1, jwt_ttl_minutes=60, web_dist=None, seed_demo=False,
+                 setup_code="test-setup-code-1234")
     return TestClient(create_app(s))
 
 
 def setup(client):
     r = client.post("/api/setup", json={"company": "Acme Pvt Ltd", "name": "Asha Rao", "username": "asha",
-                                        "password": ADMIN_PW, "employee_id": "E001", "department": "HR"})
+                                        "password": ADMIN_PW, "employee_id": "E001", "department": "HR",
+                                        "setup_code": "test-setup-code-1234"})
     assert r.status_code == 200, r.text
     return {"Authorization": f"Bearer {r.json()['token']}"}
 
@@ -39,7 +41,8 @@ def test_fresh_install_has_no_users_and_no_demo(client):
 
 def test_setup_once_then_refused(client):
     assert client.post("/api/setup", json={"company": "Acme", "name": "A B", "username": "a1", "password": "short",
-                                           "employee_id": "E1", "department": "HR"}).status_code == 422
+                                           "employee_id": "E1", "department": "HR",
+                                           "setup_code": "test-setup-code-1234"}).status_code == 422
     setup(client)
     cfg = client.get("/api/config").json()
     assert cfg["setup_needed"] is False and cfg["company"] == "Acme Pvt Ltd"
