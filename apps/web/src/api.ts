@@ -47,6 +47,57 @@ export interface Features {
   /** Password, then a code emailed to the account, on sign-up and on each new browser. */
   email_otp?: boolean;
   rag_search?: boolean;
+  insider_alerts?: boolean;
+  breach_kit?: boolean;
+  leak_tracer?: boolean;
+  split_recovery?: boolean;
+}
+
+export interface InsiderAlert {
+  id: number;
+  ts: string;
+  rule: string;
+  severity: "high" | "medium" | "low";
+  username: string;
+  doc_id: string | null;
+  doc_name: string | null;
+  detail: string;
+  acked_by: string | null;
+  acked_at: string | null;
+  note: string | null;
+}
+
+export interface Decoy {
+  doc_id: string;
+  filename: string;
+  marked_by: string;
+  marked_at: string;
+}
+
+export interface Incident {
+  id: number;
+  title: string;
+  status: "open" | "closed";
+  discovered_at: string;
+  started_at: string;
+  ended_at: string;
+  description: string;
+  suspects: string[];
+  mitigation: string;
+  contact: string;
+  board_deadline: string;
+  cert_in_deadline: string;
+  hours_left: number;
+  documents?: { id: string; filename: string; owner_name: string | null; copies_out: number }[];
+  people?: { employee_id: string; name: string; email: string | null }[];
+  timeline?: AuditEntry[];
+}
+
+export interface TraceResult {
+  found: boolean;
+  chain_ok: boolean;
+  match: { code: string; found_by: string; copy: { id: number; ts: string; username: string; action: string; doc_name: string | null } | null } | null;
+  candidates: { code: string; found_by: string }[];
 }
 
 /** GET /api/me/progress (KAVACH_FEATURES=guide): everything is computed by the server from the audit log. */
@@ -553,7 +604,28 @@ export const api = {
   auditVerify: (record = false) => json<AuditVerify>(record ? "/audit/verify?record=true" : "/audit/verify"),
   myProgress: () => json<Progress>("/me/progress", {}, { silent: true }),
   auditSeal: () => json<unknown>("/audit/seal", post()),
-  recoveryKey: async (): Promise<Blob> => (await raw("/recovery-key", {}, { silent: true })).blob(),
+  recoveryKey: async (split?: { shares: number; threshold: number }): Promise<Blob> =>
+    (await raw(`/recovery-key${split ? qs(split) : ""}`, {}, { silent: true })).blob(),
+
+  alerts: (all = false) => json<{ alerts: InsiderAlert[]; rules: Record<string, string> }>(`/alerts${all ? "?all=true" : ""}`),
+  ackAlert: (id: number, note: string) => json<InsiderAlert>(`/alerts/${id}/ack`, post({ note }), { silent: true }),
+  decoys: () => json<Decoy[]>("/decoys"),
+  markDecoy: (doc_id: string) => json<unknown>("/decoys", post({ doc_id }), { silent: true }),
+  unmarkDecoy: (doc_id: string) => json<unknown>(`/decoys/${encodeURIComponent(doc_id)}`, { method: "DELETE" }, { silent: true }),
+
+  incidents: () => json<Incident[]>("/incidents"),
+  openIncident: (body: { title: string; discovered_at: string; started_at: string; ended_at?: string; description: string; suspects: string[]; contact: string }) =>
+    json<Incident>("/incidents", post(body), { silent: true }),
+  updateIncident: (id: number, body: Partial<Pick<Incident, "status" | "mitigation" | "description" | "contact">> & { findings?: string; remedial?: string }) =>
+    json<Incident>(`/incidents/${id}`, { method: "PATCH", body: JSON.stringify(body) }, { silent: true }),
+  incidentReport: async (id: number): Promise<Blob> => (await raw(`/incidents/${id}/report.docx`, {}, { silent: true })).blob(),
+
+  traceFile: (file: File) => {
+    const fd = new FormData();
+    fd.append("file", file);
+    return json<TraceResult>("/leaks/trace", { method: "POST", body: fd }, { silent: true });
+  },
+  traceCode: (code: string) => json<TraceResult>(`/leaks/trace${qs({ code })}`, {}, { silent: true }),
   confirmRecoveryKey: (last_chars: string) =>
     json<{ confirmed: boolean }>("/recovery-key/confirm", post({ last_chars }), { silent: true }),
   auditExport: async (action: string, outcome: AuditOutcome | ""): Promise<Blob> =>

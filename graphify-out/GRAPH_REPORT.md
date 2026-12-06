@@ -1,78 +1,78 @@
 # Graph Report - kavach  (2026-12-06)
 
 ## Corpus Check
-- 143 files · ~105,358 words
+- 156 files · ~118,107 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 10 file(s) not represented in the graph (top: (none) 6, .example 1, .ini 1)
 
 ## Summary
-- 1702 nodes · 4113 edges · 85 communities (80 shown, 5 thin omitted)
-- Extraction: 95% EXTRACTED · 5% INFERRED · 0% AMBIGUOUS · INFERRED: 204 edges (avg confidence: 0.9)
+- 1901 nodes · 4675 edges · 91 communities (88 shown, 3 thin omitted)
+- Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 200 edges (avg confidence: 0.89)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `65db772d`
+- Built from commit: `d4537ee4`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
-- crypto.py
-- test_rag.py
+- pages.ts
+- leaktrace.py
 - Layout.tsx
-- Documents.tsx
+- ocr.py
 - react
-- create_app
-- Documents.tsx
-- auth.tsx
+- environment
+- PageHeader
+- react
 - test_rag.py
-- test_proofs.py
+- RagSearch
 - web/package.json
 - Proofs.tsx
-- useAuth
-- json
-- Database
+- Kavach pricing research (4 Dec 2026)
+- mount
+- formatDate
 - test_commercial.py
 - User
 - User
 - main.py
 - rag.py
 - Proofs.tsx
-- PageHeader
-- mount
+- Upload.tsx
 - Audit.tsx
-- package.json
-- Layout.tsx
-- user_json
-- Settings
-- BrandCard.tsx
-- proofs.py
+- Audit.tsx
+- AuditLog
+- visible_clause
+- RagSearch
+- test_email_otp.py
+- redis
+- Alerts
 - rag.py
 - kavach
 - _serve
-- fastapi_testclient
-- RagSearch
+- People
+- write_master_secret
 - test_access_audit.py
-- CLAUDE.md
+- auth.tsx
 - crypto.py
 - vault.py
 - totp.py
 - services
 - Kavach HTTP API (v1)
-- keygen
+- test_leak_tracer.py
 - write_master_secret
-- test_employee_upload.py
+- DocLink.tsx
 - test_progress.py
 - How it works, in diagrams
-- tasks
+- test_roles_permissions.py
 - ci.yml
 - How it works, in diagrams
 - tasks
-- useToast
-- with
+- react
+- _company
 - audit
 - services
-- steps
-- Demo runbook (finale, 5 Dec 2026)
+- oracle-cloud-init.yaml
+- db.py
 - Security note
 - Kavach vs Invaq: production gap review (4 Dec 2026)
 - Deploy the public install (kavach.vaquah.in), ₹0/month
@@ -80,127 +80,134 @@
 - keygen
 - Architecture
 - on
-- on
-- KeyRing
+- api
+- proofs.py
 - Deploy the public install (kavach.vaquah.in), ₹0/month
 - with
 - test_approvals.py
-- visible_clause
-- org.py
-- test_units.py
-- test_roles_permissions.py
-- session_or_code
+- leaktrace.py
+- BreachKit
+- re
+- test_leak_tracer.py
+- shamir.py
 - json
-- classify.py
-- dep
-- load_user_or_401
-- test_approvals.py
+- Audit.tsx
+- fitz
+- io
+- test_insider_alerts.py
 - test_audit_export.py
-- Approvals.tsx
-- services
+- io
+- Roles
+- Kavach HTTP API (v1)
+- test_two_factor.py
 - Change note: role-based access with a per-access audit log
-- update.sh
+- fitz
+- test_breach_kit.py
+- Incidents.tsx
+- Roles
+- Standout features for commercial Kavach (6 Dec 2026)
+- Alerts
 
 ## God Nodes (most connected - your core abstractions)
-1. `create_app()` - 164 edges
-2. `useAuth()` - 61 edges
-3. `Database` - 57 edges
-4. `Settings` - 50 edges
-5. `react` - 40 edges
-6. `User` - 35 edges
-7. `write_master_secret()` - 35 edges
-8. `lucide-react` - 35 edges
-9. `mount()` - 32 edges
-10. `useToast()` - 30 edges
+1. `create_app()` - 177 edges
+2. `Database` - 64 edges
+3. `useAuth()` - 61 edges
+4. `Settings` - 58 edges
+5. `write_master_secret()` - 43 edges
+6. `react` - 43 edges
+7. `lucide-react` - 38 edges
+8. `User` - 35 edges
+9. `useToast()` - 34 edges
+10. `mount()` - 32 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `Final-round changes: ready to switch on` --references--> `visible_clause()`  [INFERRED]
-  docs/FINAL_ROUND_CHANGES.md → apps/api/kavach/auth.py
+- `What we changed` --references--> `visible_doc()`  [INFERRED]
+  docs/CHANGE_NOTE.md → apps/api/kavach/main.py
 - `Final-round changes: ready to switch on` --references--> `session_or_code()`  [INFERRED]
   docs/FINAL_ROUND_CHANGES.md → apps/api/kavach/main.py
 - `Final-round changes: ready to switch on` --references--> `_serve()`  [INFERRED]
   docs/FINAL_ROUND_CHANGES.md → apps/api/kavach/main.py
-- `Audit (admin)` --references--> `view()`  [INFERRED]
-  docs/API.md → apps/api/kavach/main.py
 - `Documents` --references--> `view()`  [INFERRED]
+  docs/API.md → apps/api/kavach/main.py
+- `Feature-gated (404 when the flag is off)` --references--> `proofs_run()`  [INFERRED]
   docs/API.md → apps/api/kavach/main.py
 
 ## Import Cycles
 - None detected.
 
-## Communities (85 total, 5 thin omitted)
+## Communities (91 total, 3 thin omitted)
 
-### Community 0 - "crypto.py"
-Cohesion: 0.13
-Nodes (6): encrypt_file(), sniff_mime(), _safe_name(), store(), Stored, VaultError
+### Community 0 - "pages.ts"
+Cohesion: 0.08
+Nodes (17): _default_key_file(), Settings, decrypt_file(), encrypt_file(), read_master_secret(), shannon_entropy(), sniff_mime(), crypto_shred() (+9 more)
 
-### Community 1 - "test_rag.py"
-Cohesion: 0.07
-Nodes (67): Article, ARTICLES, runs(), SITE_JS, FAQ, Feature, featureBySlug(), FEATURES (+59 more)
+### Community 1 - "leaktrace.py"
+Cohesion: 0.08
+Nodes (63): SITE_JS, FAQ, Feature, featureBySlug(), FEATURES, PRICING, rupees(), SITE (+55 more)
 
 ### Community 2 - "Layout.tsx"
-Cohesion: 0.05
-Nodes (51): _int(), LlmGuard, redact(), Report, sanitize(), sub(), _shingles(), strip_injection() (+43 more)
+Cohesion: 0.06
+Nodes (47): _int(), LlmGuard, Report, sanitize(), sub(), _shingles(), strip_injection(), _transport() (+39 more)
 
-### Community 3 - "Documents.tsx"
-Cohesion: 0.07
-Nodes (23): build_xlsx(), outcome_of(), _text(), health(), _docx(), extract(), Extracted, ocr_image_bytes() (+15 more)
+### Community 3 - "ocr.py"
+Cohesion: 0.29
+Nodes (8): health(), _docx(), extract(), Extracted, ocr_image_bytes(), OcrUnavailable, _pdf(), tesseract_available()
 
 ### Community 4 - "react"
-Cohesion: 0.09
-Nodes (37): tierOf(), findAnchor(), focusGuideButton(), Place, place(), ScreenTip(), done(), Tour() (+29 more)
+Cohesion: 0.07
+Nodes (55): Milestone, Progress, PROGRESS_EVENT, ProgressTask, tierOf(), findAnchor(), focusGuideButton(), Place (+47 more)
 
-### Community 5 - "create_app"
-Cohesion: 0.11
-Nodes (15): create_app(), approve(), audit_verify(), current_user(), dashboard(), _decide(), download(), lifespan() (+7 more)
-
-### Community 6 - "Documents.tsx"
-Cohesion: 0.12
-Nodes (27): api, AuditOutcome, KDocument, VaultProof, CopyLinkButton(), copy(), copyText(), DocumentViewer() (+19 more)
-
-### Community 7 - "auth.tsx"
+### Community 5 - "environment"
 Cohesion: 0.08
-Nodes (31): Account, AppConfig, APPROVABLE, AUDIT_ACTIONS, auditOutcome(), AuditPage, DeletionRequest, DocTypeDef (+23 more)
+Nodes (26): create_app(), approve(), config(), create_type(), current_user(), dashboard(), _decide(), download() (+18 more)
+
+### Community 6 - "PageHeader"
+Cohesion: 0.08
+Nodes (43): api, asList(), AuditOutcome, KDocument, qs(), SearchResponse, VaultProof, ScanBadge() (+35 more)
+
+### Community 7 - "react"
+Cohesion: 0.09
+Nodes (24): ApiError, Decoy, InsiderAlert, OtpPending, InstallApp(), InstallPrompt, ios(), standalone() (+16 more)
 
 ### Community 8 - "test_rag.py"
-Cohesion: 0.13
-Nodes (24): my_access(), docs(), env(), login(), _settings(), test_aadhaar_and_pan_masked_in_index(), test_audit_coverage_and_integrity(), test_flags_off_hide_finale_routes() (+16 more)
+Cohesion: 0.09
+Nodes (33): docs(), env(), login(), _settings(), test_aadhaar_and_pan_masked_in_index(), test_audit_coverage_and_integrity(), test_flags_off_hide_finale_routes(), test_live_proofs_all_pass() (+25 more)
 
-### Community 9 - "test_proofs.py"
+### Community 9 - "RagSearch"
 Cohesion: 0.06
-Nodes (39): approvalNeeds(), asList(), AuditEntry, Checkpoint, Classification, COUNTS_FOR_PROGRESS(), DemoLogin, errorMessage() (+31 more)
+Nodes (40): Account, AppConfig, APPROVABLE, AuditEntry, Checkpoint, Classification, COUNTS_FOR_PROGRESS(), DeletionRequest (+32 more)
 
 ### Community 10 - "web/package.json"
 Cohesion: 0.07
 Nodes (34): dependencies, @fontsource/ibm-plex-mono@^5.3.0, @fontsource/public-sans@^5.3.0, lucide-react@^1.87.0, react@^19.3.1, react-dom@^19.3.1, devDependencies, @types/node@^22.20.7 (+26 more)
 
 ### Community 11 - "Proofs.tsx"
+Cohesion: 0.13
+Nodes (23): Database, lookup(), _bind_master_key(), audit_verify(), my_access(), my_progress(), open_request_count(), _all_passed() (+15 more)
+
+### Community 12 - "Kavach pricing research (4 Dec 2026)"
+Cohesion: 0.10
+Nodes (27): ApprovalTicket, App(), PAGES, useAuth(), PageHeader(), useNav(), ShieldIcon(), StackedLogo() (+19 more)
+
+### Community 13 - "mount"
 Cohesion: 0.15
-Nodes (19): Database, open_request(), open_request_count(), _all_passed(), compute(), _count(), _first(), health_for() (+11 more)
+Nodes (15): _company(), otp_resend(), email_for(), session_or_code(), test_email(), device_trusted(), _digest(), _mail_code() (+7 more)
 
-### Community 12 - "useAuth"
-Cohesion: 0.08
-Nodes (35): ApiError, App(), PAGES, OtpPending, useAuth(), saveBlob(), InstallApp(), InstallPrompt (+27 more)
-
-### Community 13 - "json"
-Cohesion: 0.14
-Nodes (12): otp_resend(), email_for(), device_trusted(), _digest(), _mail_code(), _now(), OtpError, resend() (+4 more)
-
-### Community 14 - "Database"
-Cohesion: 0.12
-Nodes (31): Milestone, Progress, PROGRESS_EVENT, ProgressTask, ArticleBody(), GuideDrawer(), ICONS, Line() (+23 more)
+### Community 14 - "formatDate"
+Cohesion: 0.15
+Nodes (21): Article, ARTICLES, runs(), ArticleBody(), ICONS, Line(), HealthChecks(), HealthRing() (+13 more)
 
 ### Community 15 - "test_commercial.py"
-Cohesion: 0.10
-Nodes (19): read_master_secret(), DeleteRequestBody, EmployeeBody, EmployeePatch, LoginBody, NewUserBody, OtpBody, OtpResendBody (+11 more)
+Cohesion: 0.12
+Nodes (19): DeleteRequestBody, EmployeeBody, EmployeePatch, LoginBody, NewUserBody, OtpBody, OtpResendBody, PasswordBody (+11 more)
 
 ### Community 16 - "User"
 Cohesion: 0.06
 Nodes (30): name, runs-on, steps, strategy, timeout-minutes, jobs, analyze, language (+22 more)
 
 ### Community 17 - "User"
-Cohesion: 0.16
-Nodes (7): authenticate(), can_open(), issue_token(), load_user(), LoginRefused, User, user_from_token()
+Cohesion: 0.07
+Nodes (19): authenticate(), can_open(), issue_token(), load_user(), LoginRefused, User, user_from_token(), visible_clause() (+11 more)
 
 ### Community 18 - "main.py"
 Cohesion: 0.07
@@ -214,41 +221,45 @@ Nodes (26): GEMINI_API_KEY, GEMINI_EMBED_MODEL, GEMINI_MODEL, KAVACH_AI_PROVIDER
 Cohesion: 0.19
 Nodes (19): load_settings(), _admin(), _docx(), _png(), _settings(), test_a_different_master_key_cannot_start_an_existing_vault(), test_admin_can_send_a_test_email(), test_email_codes_turn_on_when_mail_is_configured() (+11 more)
 
-### Community 21 - "PageHeader"
-Cohesion: 0.11
-Nodes (27): AccessEntry, Employee, UploadRequest, ACTION_GROUP, ActionBadge(), RoleBadge(), ScanBadge(), TypeBadge() (+19 more)
+### Community 21 - "Upload.tsx"
+Cohesion: 0.21
+Nodes (9): Employee, UploadRequest, UploadResult, requestState(), UploadRequests(), STEPS, UploadForm(), onDrop() (+1 more)
 
-### Community 22 - "mount"
-Cohesion: 0.06
-Nodes (47): all_roles(), approval_problems(), can_assign(), effective_approvals(), lockout_problem(), problems(), rank_of(), role_json() (+39 more)
+### Community 22 - "Audit.tsx"
+Cohesion: 0.10
+Nodes (33): all_roles(), approval_problems(), can_assign(), lockout_problem(), problems(), rank_of(), role_json(), role_row() (+25 more)
 
 ### Community 23 - "Audit.tsx"
 Cohesion: 0.12
 Nodes (17): devDependencies, turbo@^2.11.13, engines, node, name, packageManager, private, scripts (+9 more)
 
-### Community 24 - "package.json"
+### Community 24 - "AuditLog"
 Cohesion: 0.12
 Nodes (16): compilerOptions, allowImportingTsExtensions, isolatedModules, jsx, lib, module, moduleResolution, noEmit (+8 more)
 
-### Community 25 - "Layout.tsx"
+### Community 25 - "visible_clause"
 Cohesion: 0.12
 Nodes (16): depends_on, environment, image, ports, restart, volumes, KAVACH_DOMAIN, KAVACH_TRUST_PROXY (+8 more)
 
-### Community 26 - "user_json"
+### Community 26 - "RagSearch"
+Cohesion: 0.19
+Nodes (17): password_problem(), _check_approvals(), _check_dept(), _check_role(), create_employee(), create_user(), _employee_exists(), list_users() (+9 more)
+
+### Community 27 - "test_email_otp.py"
 Cohesion: 0.21
-Nodes (16): password_problem(), _check_approvals(), _check_dept(), _check_role(), create_employee(), create_user(), _employee_exists(), list_users() (+8 more)
+Nodes (8): _features(), client(), outbox(), _settings(), test_account_without_email_is_refused_and_logged(), test_all_features_leaves_email_otp_out_unless_named(), test_email_otp_without_smtp_refuses_to_start(), test_flag_off_keeps_the_plain_password_sign_in()
 
-### Community 27 - "Settings"
-Cohesion: 0.11
-Nodes (17): _features(), Settings, write_master_secret(), client(), client(), test_setup_code_guards_a_public_fresh_install(), client(), client() (+9 more)
+### Community 28 - "redis"
+Cohesion: 0.24
+Nodes (10): AuditVerify, BrandCard(), Fact, useChainCheck(), useProtectionFacts(), formatTime(), Login(), doLogin() (+2 more)
 
-### Community 28 - "BrandCard.tsx"
-Cohesion: 0.43
-Nodes (6): AuditVerify, BrandCard(), Fact, useChainCheck(), useProtectionFacts(), formatTime()
+### Community 29 - "Alerts"
+Cohesion: 0.10
+Nodes (6): Alerts, _env_int(), _iso(), _now(), routes(), Rules
 
-### Community 29 - "proofs.py"
-Cohesion: 0.15
-Nodes (11): _default_key_file(), decrypt_file(), shannon_entropy(), WrappedKey, create_type(), list_types(), vault_proof(), _result() (+3 more)
+### Community 30 - "rag.py"
+Cohesion: 0.09
+Nodes (3): AckBody, DecoyBody, chunks()
 
 ### Community 31 - "kavach"
 Cohesion: 0.14
@@ -258,19 +269,19 @@ Nodes (13): patterns, actions, minor-and-patch, update-types, day, interval, upd
 Cohesion: 0.14
 Nodes (13): Architecture, Configuration, Deployment, Development, Features, License, Quick start, Repository layout (+5 more)
 
-### Community 33 - "fastapi_testclient"
+### Community 33 - "People"
 Cohesion: 0.47
 Nodes (3): _client(), test_off_by_default_dashboard_at_root(), test_site_at_root_dashboard_at_app()
 
-### Community 34 - "RagSearch"
+### Community 34 - "write_master_secret"
 Cohesion: 0.06
-Nodes (10): chunks(), _float(), GeminiQueryEmbedder, _int(), _key(), LoadMeter, mask(), RagConfig (+2 more)
+Nodes (10): _float(), GeminiQueryEmbedder, _int(), _key(), LoadMeter, mask(), RagConfig, RagSearch (+2 more)
 
 ### Community 35 - "test_access_audit.py"
-Cohesion: 0.38
-Nodes (10): audit(), docs(), login(), test_allowed_access_writes_one_row_each(), test_direct_link_to_another_persons_file_is_refused_and_audited(), test_forged_link_to_missing_document_is_audited(), test_hr_link_outside_department_is_refused(), test_lists_are_filtered_by_logged_in_user() (+2 more)
+Cohesion: 0.30
+Nodes (11): audit(), client(), docs(), login(), test_allowed_access_writes_one_row_each(), test_direct_link_to_another_persons_file_is_refused_and_audited(), test_forged_link_to_missing_document_is_audited(), test_hr_link_outside_department_is_refused() (+3 more)
 
-### Community 36 - "CLAUDE.md"
+### Community 36 - "auth.tsx"
 Cohesion: 0.21
 Nodes (7): graphify (repo knowledge graph), Working on this repo, Chat log, Build, Finale checklist, Owner (manual), Master prompt (owner's brief)
 
@@ -283,14 +294,14 @@ Cohesion: 0.15
 Nodes (13): redis, depends_on, extra_hosts, image, networks, ports, read_only, restart (+5 more)
 
 ### Community 39 - "totp.py"
-Cohesion: 0.11
-Nodes (26): _bind_master_key(), check_second_factor(), totp_enable(), totp_start(), master_key_id(), _backup_hash(), code_at(), _keys() (+18 more)
+Cohesion: 0.19
+Nodes (12): totp_start(), _backup_hash(), code_at(), issue_challenge(), _keys(), match_step(), new_secret(), otpauth_uri() (+4 more)
 
 ### Community 41 - "Kavach HTTP API (v1)"
 Cohesion: 0.35
 Nodes (10): login(), setup(), test_admin_adds_people_and_temporary_password_must_change(), test_deactivate_ends_sessions_and_last_admin_is_protected(), test_employee_transfer_moves_documents_scope(), test_fresh_install_has_no_users_and_no_demo(), test_hr_manages_only_lower_levels_in_their_department(), test_lockout_after_five_failures_and_admin_reset_unlocks() (+2 more)
 
-### Community 42 - "keygen"
+### Community 42 - "test_leak_tracer.py"
 Cohesion: 0.26
 Nodes (12): steps, steps, steps, GITHUB_TOKEN, KAVACH_OLLAMA_DISABLED, TURBO_TELEMETRY_DISABLED, env, if (+4 more)
 
@@ -298,19 +309,19 @@ Nodes (12): steps, steps, steps, GITHUB_TOKEN, KAVACH_OLLAMA_DISABLED, TURBO_TEL
 Cohesion: 0.18
 Nodes (10): description, name, private, scripts, dev, keys, lint, samples (+2 more)
 
-### Community 44 - "test_employee_upload.py"
-Cohesion: 0.51
-Nodes (8): ask(), last(), login(), test_cancelled_request_cannot_be_used_and_hr_uploads_unchanged(), test_only_requesters_in_scope_can_open_requests(), test_request_lets_one_upload_to_own_record_then_closes(), test_without_a_request_employees_cannot_upload(), upload()
+### Community 44 - "DocLink.tsx"
+Cohesion: 0.38
+Nodes (9): ask(), client(), last(), login(), test_cancelled_request_cannot_be_used_and_hr_uploads_unchanged(), test_only_requesters_in_scope_can_open_requests(), test_request_lets_one_upload_to_own_record_then_closes(), test_without_a_request_employees_cannot_upload() (+1 more)
 
 ### Community 45 - "test_progress.py"
-Cohesion: 0.27
-Nodes (7): client(), _client(), _setup(), test_admin_checklist_ticks_from_the_server(), test_employee_gets_their_own_tasks_and_no_health(), test_longest_run(), test_off_by_default()
+Cohesion: 0.17
+Nodes (11): write_master_secret(), client(), test_setup_code_guards_a_public_fresh_install(), client(), _client(), _setup(), test_admin_checklist_ticks_from_the_server(), test_employee_gets_their_own_tasks_and_no_health() (+3 more)
 
 ### Community 46 - "How it works, in diagrams"
 Cohesion: 0.20
 Nodes (9): Access control, Audit log, Commercial release guardrails (6 Dec 2026), Compliance pointer, Security note, What is encrypted, What is not protected yet (honest gaps), What we would add in production (+1 more)
 
-### Community 47 - "tasks"
+### Community 47 - "test_roles_permissions.py"
 Cohesion: 0.20
 Nodes (9): concurrency, cancel-in-progress, group, jobs, web, name, name, runs-on (+1 more)
 
@@ -326,11 +337,11 @@ Nodes (9): dependsOn, outputs, $schema, tasks, build, lint, test, typecheck (+1 
 Cohesion: 0.22
 Nodes (7): package_update, packages, runcmd, write_files, content, path, permissions
 
-### Community 51 - "useToast"
+### Community 51 - "react"
 Cohesion: 0.22
 Nodes (8): Before you leave, Clean start right before presenting, Demo mode (required for the finale), Demo runbook (finale, 5 Dec 2026), Extras (switch on with `KAVACH_FEATURES=proofs_page,access_view,id_masking`, then `docker compose down -v && up -d`), If asked "why Ollama Cloud, not a local model?", If something breaks, The four proofs (deck slide 4)
 
-### Community 52 - "with"
+### Community 52 - "_company"
 Cohesion: 0.06
 Nodes (36): concurrency, cancel-in-progress, group, DIGEST, IMAGE, env, name, permissions (+28 more)
 
@@ -342,11 +353,11 @@ Nodes (8): 1. Accounts and access, 2. Data protection and compliance (DPDP Act 2
 Cohesion: 0.25
 Nodes (8): name, permissions, runs-on, timeout-minutes, audit, permissions, contents, pull-requests
 
-### Community 55 - "steps"
+### Community 55 - "oracle-cloud-init.yaml"
 Cohesion: 0.08
 Nodes (24): env, permissions, runs-on, steps, timeout-minutes, FAILED, GH_TOKEN, REPO (+16 more)
 
-### Community 56 - "Demo runbook (finale, 5 Dec 2026)"
+### Community 56 - "db.py"
 Cohesion: 0.33
 Nodes (6): People(), addEmployee(), addUser(), run(), setEmail(), transfer()
 
@@ -378,13 +389,13 @@ Nodes (6): with, cache, cache-dependency-path, fetch-depth, node-version, python
 Cohesion: 0.40
 Nodes (4): Architecture, Data model (SQLite), Module map (apps/api/kavach), Why these choices
 
-### Community 64 - "on"
+### Community 64 - "api"
 Cohesion: 0.40
 Nodes (5): on, pull_request, push, workflow_dispatch, branches
 
-### Community 65 - "KeyRing"
-Cohesion: 0.19
-Nodes (5): AuditLog, _hkdf(), KeyRing, load_samples(), test_wrap_roundtrip_and_binding()
+### Community 65 - "proofs.py"
+Cohesion: 0.09
+Nodes (12): WatchedAuditLog, AuditLog, _entry_hash(), _hkdf(), KeyRing, WrappedKey, _result(), run_all() (+4 more)
 
 ### Community 66 - "Deploy the public install (kavach.vaquah.in), ₹0/month"
 Cohesion: 0.50
@@ -394,79 +405,107 @@ Nodes (4): Decisions, Master plan, Status board, Timeline
 Cohesion: 0.50
 Nodes (4): name, runs-on, timeout-minutes, docker
 
-### Community 69 - "visible_clause"
-Cohesion: 0.19
-Nodes (14): visible_clause(), list_documents(), retype(), search(), _serve(), throttle(), upload(), view() (+6 more)
+### Community 69 - "leaktrace.py"
+Cohesion: 0.14
+Nodes (18): _codes_in(), _docx(), embed(), extract(), _from_lsb(), _from_zw(), _lsb_payload(), new_code() (+10 more)
 
-### Community 70 - "org.py"
-Cohesion: 0.17
-Nodes (6): ApprovalBody, Denied, OrderBody, RoleBody, RolePatch, UploadRequestBody
+### Community 70 - "BreachKit"
+Cohesion: 0.13
+Nodes (5): BreachKit, IncidentBody, IncidentPatch, routes(), _utc()
 
-### Community 71 - "test_units.py"
-Cohesion: 0.23
-Nodes (8): generate_master_secret(), _snippet(), safe_snippet(), to_fts_query(), test_fts_query_is_safe(), test_other_master_cannot_unwrap(), test_rules_pick_best_and_tie_defers(), test_snippet_escapes_html()
+### Community 71 - "re"
+Cohesion: 0.13
+Nodes (20): by_gemini(), by_ollama(), by_rules(), Classification, classify(), _pick(), _prompt(), generate_master_secret() (+12 more)
 
-### Community 72 - "test_roles_permissions.py"
-Cohesion: 0.24
-Nodes (9): client(), last(), person(), _settings(), test_ladder_order_create_below_and_delete(), test_list_without_open_hides_text_in_search(), test_matrix_change_takes_effect_at_once_and_is_audited(), test_scope_rules_and_no_self_escalation() (+1 more)
+### Community 72 - "test_leak_tracer.py"
+Cohesion: 0.29
+Nodes (13): c(), _client(), _docx(), last_access(), login(), _png(), test_each_copy_traces_back_to_its_download(), test_off_by_default_no_ref_in_stamp() (+5 more)
 
-### Community 73 - "session_or_code"
-Cohesion: 0.21
-Nodes (12): _company(), config(), login(), recovery_key(), recovery_key_confirm(), recovery_key_pending(), recovery_key_state(), session_or_code() (+4 more)
+### Community 73 - "shamir.py"
+Cohesion: 0.16
+Nodes (15): recovery_key(), split_recovery_kit(), master_key_id(), _checksum(), combine(), decode(), _div(), encode() (+7 more)
 
 ### Community 74 - "json"
-Cohesion: 0.29
-Nodes (7): upgrade(), hash_password(), summary(), _insert_role(), seed_config(), seed_people(), test_company_cannot_lock_itself_out()
+Cohesion: 0.21
+Nodes (7): effective_approvals(), hash_password(), change_password(), _insert_role(), seed_config(), seed_people(), new_backup_codes()
 
-### Community 75 - "classify.py"
-Cohesion: 0.45
-Nodes (8): by_gemini(), by_ollama(), by_rules(), Classification, classify(), _pick(), _prompt(), test_provider_switch()
+### Community 75 - "Audit.tsx"
+Cohesion: 0.20
+Nodes (14): AccessEntry, AUDIT_ACTIONS, auditOutcome(), AuditPage, ACTION_GROUP, ActionBadge(), OutcomeBadge(), RoleBadge() (+6 more)
 
-### Community 76 - "dep"
+### Community 76 - "fitz"
 Cohesion: 0.20
 Nodes (9): can_upload(), client_ip(), feature(), guardrails(), ip_limit(), dep(), needs_2fa_setup(), require() (+1 more)
 
-### Community 77 - "load_user_or_401"
-Cohesion: 0.27
-Nodes (10): change_password(), finish_sign_in(), load_user_or_401(), otp_verify(), session(), totp_disable(), totp_required(), totp_verify() (+2 more)
+### Community 77 - "io"
+Cohesion: 0.29
+Nodes (11): check_second_factor(), finish_sign_in(), load_user_or_401(), otp_verify(), session(), throttle(), totp_disable(), totp_enable() (+3 more)
 
-### Community 78 - "test_approvals.py"
-Cohesion: 0.47
-Nodes (8): last(), person(), test_clerk_upload_needs_one_approval_per_upload(), test_per_person_rules_set_at_registration_and_only_from_above(), test_rules_are_set_from_above_and_need_the_permission(), test_search_can_need_approval_off_by_default(), test_view_rule_and_rejection(), up()
+### Community 78 - "test_insider_alerts.py"
+Cohesion: 0.15
+Nodes (24): client(), last(), person(), test_clerk_upload_needs_one_approval_per_upload(), test_per_person_rules_set_at_registration_and_only_from_above(), test_rules_are_set_from_above_and_need_the_permission(), test_search_can_need_approval_off_by_default(), test_view_rule_and_rejection() (+16 more)
 
 ### Community 79 - "test_audit_export.py"
-Cohesion: 0.54
-Nodes (6): export(), login(), test_admin_exports_every_row_with_outcome(), test_cells_can_never_run_as_formulas(), test_only_audit_readers_can_export_and_export_is_audited(), test_outcome_filter_matches_the_page()
+Cohesion: 0.16
+Nodes (10): build_xlsx(), outcome_of(), _text(), client(), export(), login(), test_admin_exports_every_row_with_outcome(), test_cells_can_never_run_as_formulas() (+2 more)
 
-### Community 80 - "Approvals.tsx"
-Cohesion: 0.39
-Nodes (6): ApprovalTicket, actionLabel(), Approvals(), decide(), state(), target()
+### Community 80 - "io"
+Cohesion: 0.26
+Nodes (7): apply(), stamp_text(), watermark_docx(), watermark_image(), watermark_pdf(), watermark_text(), WatermarkError
 
-### Community 81 - "services"
+### Community 81 - "Roles"
 Cohesion: 0.25
 Nodes (7): image, pull_policy, image, pull_policy, services, kavach, keygen
 
-### Community 82 - "Change note: role-based access with a per-access audit log"
+### Community 82 - "Kavach HTTP API (v1)"
+Cohesion: 0.09
+Nodes (21): audit_export(), delete_request(), proofs_run(), view(), Approval rules and tickets, Audit (admin), Auth, Config (+13 more)
+
+### Community 83 - "test_two_factor.py"
 Cohesion: 0.40
-Nodes (4): Change note: role-based access with a per-access audit log, Show it live (about 3 minutes), Tests that prove it, The change we were given
+Nodes (10): _client(), _enrol(), _h(), test_admin_must_enrol_before_anything_else(), test_another_admin_resets_a_lost_phone(), test_employees_are_not_forced_and_can_opt_in(), test_off_switch_keeps_the_old_flow(), test_rfc6238_reference_vector() (+2 more)
+
+### Community 85 - "fitz"
+Cohesion: 0.29
+Nodes (5): font(), main(), save_scan_pdf(), scan_image(), text_pdf()
+
+### Community 86 - "test_breach_kit.py"
+Cohesion: 0.30
+Nodes (8): c(), _client(), iso(), login(), test_incident_pulls_timeline_documents_and_people_for_the_suspect(), test_off_by_default(), test_only_admins_and_bad_windows_refused(), test_report_has_board_cert_in_notices_and_chain_evidence()
+
+### Community 87 - "Incidents.tsx"
+Cohesion: 0.31
+Nodes (8): Incident, Incidents(), fail(), report(), saveMitigation(), submit(), localNow(), toIso()
+
+### Community 88 - "Roles"
+Cohesion: 0.44
+Nodes (8): approvalNeeds(), Roles(), add(), label(), move(), run(), toggle(), toggleRule()
+
+### Community 89 - "Standout features for commercial Kavach (6 Dec 2026)"
+Cohesion: 0.33
+Nodes (5): Ranked shortlist, Recommendation, Sources, Standout features for commercial Kavach (6 Dec 2026), What the market tells us
+
+### Community 90 - "Alerts"
+Cohesion: 0.70
+Nodes (5): Alerts(), ack(), fail(), mark(), unmark()
 
 ## Knowledge Gaps
-- **5 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **3 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `create_app()` connect `create_app` to `Layout.tsx`, `Documents.tsx`, `test_rag.py`, `Proofs.tsx`, `json`, `test_commercial.py`, `User`, `Proofs.tsx`, `mount`, `user_json`, `Settings`, `proofs.py`, `rag.py`, `fastapi_testclient`, `RagSearch`, `test_access_audit.py`, `totp.py`, `Kavach HTTP API (v1)`, `test_employee_upload.py`, `test_progress.py`, `KeyRing`, `visible_clause`, `test_units.py`, `test_roles_permissions.py`, `session_or_code`, `json`, `dep`, `load_user_or_401`, `test_approvals.py`, `test_audit_export.py`?**
-  _High betweenness centrality (0.111) - this node is a cross-community bridge._
-- **Are the 7 inferred relationships involving `create_app()` (e.g. with `.record()` and `LoginRefused`) actually correct?**
+- **Why does `create_app()` connect `environment` to `pages.ts`, `Layout.tsx`, `ocr.py`, `test_rag.py`, `Proofs.tsx`, `mount`, `test_commercial.py`, `User`, `Proofs.tsx`, `Audit.tsx`, `RagSearch`, `test_email_otp.py`, `Alerts`, `rag.py`, `People`, `write_master_secret`, `test_access_audit.py`, `totp.py`, `Kavach HTTP API (v1)`, `DocLink.tsx`, `test_progress.py`, `proofs.py`, `leaktrace.py`, `BreachKit`, `re`, `test_leak_tracer.py`, `shamir.py`, `json`, `fitz`, `io`, `test_insider_alerts.py`, `test_audit_export.py`, `Kavach HTTP API (v1)`, `test_two_factor.py`, `test_breach_kit.py`?**
+  _High betweenness centrality (0.132) - this node is a cross-community bridge._
+- **Are the 7 inferred relationships involving `create_app()` (e.g. with `LoginRefused` and `User`) actually correct?**
   _`create_app()` has 7 INFERRED edges - model-reasoned connections that need verification._
-- **Should `crypto.py` be split into smaller, more focused modules?**
-  _Cohesion score 0.13105413105413105 - nodes in this community are weakly interconnected._
-- **Why does `Database` connect `Proofs.tsx` to `crypto.py`, `KeyRing`, `RagSearch`, `create_app`, `org.py`, `totp.py`, `visible_clause`, `test_units.py`, `json`, `json`, `test_commercial.py`, `User`, `.__init__`, `mount`, `proofs.py`, `rag.py`?**
-  _High betweenness centrality (0.015) - this node is a cross-community bridge._
-- **Are the 36 inferred relationships involving `Database` (e.g. with `AuditLog` and `authenticate()`) actually correct?**
-  _`Database` has 36 INFERRED edges - model-reasoned connections that need verification._
-- **Should `test_rag.py` be split into smaller, more focused modules?**
-  _Cohesion score 0.07106293285155074 - nodes in this community are weakly interconnected._
+- **Should `pages.ts` be split into smaller, more focused modules?**
+  _Cohesion score 0.08140610545790934 - nodes in this community are weakly interconnected._
+- **Why does `Database` connect `Proofs.tsx` to `pages.ts`, `proofs.py`, `write_master_secret`, `leaktrace.py`, `environment`, `re`, `json`, `mount`, `test_commercial.py`, `User`, `Audit.tsx`, `Alerts`, `rag.py`?**
+  _High betweenness centrality (0.018) - this node is a cross-community bridge._
+- **Are the 25 inferred relationships involving `Database` (e.g. with `AuditLog` and `device_trusted()`) actually correct?**
+  _`Database` has 25 INFERRED edges - model-reasoned connections that need verification._
+- **Should `leaktrace.py` be split into smaller, more focused modules?**
+  _Cohesion score 0.07723855092276145 - nodes in this community are weakly interconnected._
 - **Are the 10 inferred relationships involving `Settings` (e.g. with `create_app()` and `_mail_code()`) actually correct?**
   _`Settings` has 10 INFERRED edges - model-reasoned connections that need verification._
