@@ -57,7 +57,7 @@ _Last updated: 5 Dec 2026, finale change round_
 | 6.5 | Provisioning runbook, email resets/invites, rate limits, legal pages, export/delete (LAUNCH_CHECKLIST.md) | Lead | ⏳ |
 | 8.1 | Commercial rebrand: Kavach is a product of **Harkeswanen** (README, site footer, privacy, terms, disclosure); hackathon history kept as history | Lead | ✅ PR |
 | 8.2 | Invaq features (owner approved all 7, 6 Dec), each behind a flag: `analytics` (in-app action tracking + Insights › Usage), `experiments` (website A/B tests), `contact_sales` (/contact form), `support` (Help and feedback form → support inbox), `email_invites` (invite + forgot-password links), `error_reports` (sentry-sdk → self-hosted GlitchTip, scrubbed), `data_requests` (DPDP export ZIP + erasure); `/api/health/ready` for uptime. Built from the 4 Dec gap review; Invaq repo itself still not reachable | Lead | ✅ PR 21 (14 API tests in `test_ops.py`, 4 web tests in `ops.test.ts`) |
-| 8.3 | Product rename Kavach → **Vaqard** by Harkeswanen (owner, 6 Dec) | Lead | ⏳ scope asked (repo, domain, package ids) |
+| 8.3 | Product rename Kavach → **Vaqard** by Harkeswanen (owner, 6 Dec: everything, incl. domain). Done: visible text, emails, watermark, placeholder logos, docs, `VAQARD_*` settings accepted, live server on **vaqard.vaquah.in** (sender no-reply-vaqard@vaquah.in), `kavach` DNS record deleted | Lead | ✅ PR 21; ⏳ python package, `KAVACH_*` names, `@kavach/*` and the GitHub repo rename wait until PRs 22–26 and the native-apps PR merge (coordinator agreed) |
 | 5.2 | Product track like Invaq: store builds (Play, App Store) of the installable app, BillDesk | Lead | ⏳ owner decides on developer accounts |
 
 ## Decisions
