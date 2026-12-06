@@ -62,6 +62,7 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 - [x] RAG cache moved from Upstash to the install's own Redis container (private network, password in `secrets/redis_password`, encrypted values)
 - [ ] Each existing install: pull, `docker compose up -d` (keygen adds `secrets/redis_password`), check `docker compose ps` shows `redis`; remove the old `UPSTASH_*` lines from `.env` and delete the Upstash database
 - [ ] `rag_search` in production: Gemini key with a spend cap, decide whether sending masked excerpts to Gemini is acceptable under each customer's DPA (DPDP Act); `KAVACH_RAG_ANSWER=0` keeps generation off and only embeds
+- [ ] Tune `KAVACH_RAG_MIN_SIMILARITY` (default 0.72) on real Gemini embeddings with the sample vault: name-only queries for another employee must list nothing, real topic queries must still match
 - [ ] Load-test the high-load thresholds (`KAVACH_RAG_OCR_BUSY`, `KAVACH_RAG_SEARCH_BUSY`) on the real server size
 
 ## 6. Apps

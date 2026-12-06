@@ -12,6 +12,7 @@ from fastapi.testclient import TestClient
 
 from kavach import llm_guard
 from kavach import rag as rag_mod
+from kavach.auth import load_user
 from kavach.config import Settings
 from kavach.crypto import write_master_secret
 from kavach.main import create_app
@@ -262,3 +263,106 @@ def test_mode_switch_is_admin_only_and_audited(tmp_path):
     _mode(c, h, "off")
     assert c.get("/api/search?q=relocation", headers=h).json()["path"] == "fts"
     assert c.get("/api/audit?action=search_mode", headers=h).json()["entries"][0]["detail"] == "auto → off"
+
+
+# ---- cache + relevance guardrails (regression: finale demo, 6 Dec) ---------------------------------------------------
+def _payslips(c):
+    """Riya (Operations) and Sneha (Finance), one payslip each, as in the demo vault."""
+    h = _setup(c)
+    for emp, name, dept in [("E142", "Riya Sharma", "Operations"), ("E231", "Sneha Patel", "Finance")]:
+        assert c.post("/api/employees", headers=h, json={"employee_id": emp, "name": name, "department": dept}
+                      ).status_code == 201
+        text = f"Payslip for October. Employee: {name} ({emp}). Basic salary Rs. 40,000. Net pay Rs. 71,850."
+        assert c.post("/api/documents", headers=h, data={"owner_employee_id": emp},
+                      files={"file": (f"payslip_{emp}.txt", text.encode(), "text/plain")}).status_code == 200
+    _mode(c, h, "always")
+    return h
+
+
+def _owners(r):
+    return [x["document"]["owner_employee_id"] for x in r["results"]]
+
+
+def test_demo_regression_name_of_other_employee_lists_nothing(tmp_path):
+    """In Riya's session: "salary of riya and salary of sneha", then "sneha", must not list salary files."""
+    c = _client(tmp_path)
+    h = _payslips(c)
+    riya = _user(c, h, "riya", "employee", "Operations", "E142")
+
+    both = c.get("/api/search?q=salary of riya and salary of sneha", headers=riya).json()
+    assert both["path"] == "rag" and _owners(both) in ([], ["E142"])  # never Sneha's file
+    assert both["answer"] is None  # a query naming someone outside scope gets no AI answer
+
+    only = c.get("/api/search?q=sneha", headers=riya).json()
+    assert only["path"] == "rag" and only["total"] == 0 and only["results"] == [] and only["answer"] is None
+    again = c.get("/api/search?q=sneha", headers=riya).json()
+    assert again["cached"] is True and again["total"] == 0  # the cached answer is the same empty one
+    assert "outside_scope_terms=1" in c.get("/api/audit?action=search", headers=h).json()["entries"][0]["detail"]
+
+    own = c.get("/api/search?q=riya salary", headers=riya).json()
+    assert _owners(own) == ["E142"]  # her own file still comes back
+
+
+def test_semantic_only_hits_need_min_similarity(tmp_path):
+    """Dense retrieval always returns the nearest files; unrelated ones must not be listed."""
+    c = _client(tmp_path)
+    h = _payslips(c)
+    r = c.get("/api/search?q=passport visa", headers=h).json()
+    assert r["path"] == "rag" and r["total"] == 0 and r["answer"] is None
+
+
+def test_cache_is_never_shared_between_people_with_the_same_role(tmp_path):
+    c = _client(tmp_path)
+    h = _payslips(c)
+    riya = _user(c, h, "riya", "employee", "Operations", "E142")
+    sneha = _user(c, h, "sneha", "employee", "Finance", "E231")
+    assert _owners(c.get("/api/search?q=payslip salary", headers=riya).json()) == ["E142"]
+    s = c.get("/api/search?q=payslip salary", headers=sneha).json()
+    assert s["cached"] is False and _owners(s) == ["E231"]
+
+
+def test_cache_hit_is_reauthorised_on_read(tmp_path):
+    c = _client(tmp_path)
+    h = _payslips(c)
+    riya = _user(c, h, "riya", "employee", "Operations", "E142")
+    rag = c.app.state.rag
+    db = c.app.state.db
+    sneha_doc = db.one("SELECT id FROM documents WHERE owner_employee_id = 'E231'")["id"]
+    riya_doc = db.one("SELECT id FROM documents WHERE owner_employee_id = 'E142'")["id"]
+    me = load_user(db, "riya")
+    key = rag._scope_key(me, "payslip", rag._allowed_ids(me))
+    leak = {"hits": [{"id": sneha_doc, "score": 1.0, "snippet_html": "Sneha Patel net pay"}], "answer": "Sneha: 88,420"}
+
+    # 1. An entry naming someone else's file under Riya's key: the file and the answer are dropped on read.
+    rag.cache._mem[key] = (10 ** 12, json.dumps(leak))
+    r = c.get("/api/search?q=payslip", headers=riya).json()
+    assert r["cached"] is True and r["results"] == [] and r["answer"] is None
+
+    # 2. A correctly signed but out-of-scope entry (e.g. stale): filtered on read, and its answer dropped.
+    rag.cache.set(key, {**leak, "hits": leak["hits"] + [{"id": riya_doc, "score": 0.5, "snippet_html": "x"}]}, 300)
+    out = rag.search(me, "payslip")
+    assert out["cached"] is True and [x["id"] for x in out["hits"]] == [riya_doc] and out["answer"] is None
+
+
+def test_cache_keys_are_per_install(tmp_path):
+    c = _client(tmp_path)
+    _payslips(c)
+    db = c.app.state.db
+    me = load_user(db, "asha")
+    a = rag_mod.RagSearch(db, cache_key=b"install-a-key-32-bytes-long-xxxx")
+    b = rag_mod.RagSearch(db, cache_key=b"install-b-key-32-bytes-long-xxxx")
+    allowed = a._allowed_ids(me)
+    assert a._scope_key(me, "salary", allowed) != b._scope_key(me, "salary", allowed)
+
+    store: dict = {}
+
+    class FakeRedis:
+        def get(self, k):
+            return store.get(k)
+
+        def set(self, k, v, ex=None):
+            store[k] = v
+
+    ca, cb = rag_mod.TTLCache(b"a" * 32, client=FakeRedis()), rag_mod.TTLCache(b"b" * 32, client=FakeRedis())
+    cb.set("k", {"hits": [], "answer": None}, 60)  # another install's entry on a shared Redis
+    assert ca.get("k") is None and cb.get("k") == {"hits": [], "answer": None}
