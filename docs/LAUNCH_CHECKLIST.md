@@ -40,7 +40,10 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 - [ ] Data map + retention policy (what, where, how long), as Invaq ADR-0013: data map written ([compliance/DATA_MAP.md](compliance/DATA_MAP.md)); retention policy page still open
 - [ ] Employee data export and deletion on request (crypto-shred exists; add an export ZIP)
 - [ ] Master key escrow procedure per customer (lost key = lost data): runbook + owner sign-off
-- [ ] Encrypted off-site backups of `/data` (vault + DB) per install; restore drill done once
+- [x] Encrypted off-site backups for standalone installs: `cellagent.backup push` (AES-256-GCM, key from the master key, bound to `BACKUP_ID`) to a write-only Object Storage link, with a copy of the signed audit checkpoints; nightly systemd timer (`deploy/docker-compose.backup.yml`, `deploy/systemd/`)
+- [ ] vaqard.vaquah.in backups: bucket `vaqard-backups` + retention rule + write-only pre-authenticated request, `BACKUP_PAR_URL` in `/opt/kavach/.env`, install the timer, run once ([runbooks/backup-and-restore.md](runbooks/backup-and-restore.md))
+- [x] Restore drill script: `deploy/restore-drill.sh BACKUP.vbk CHECKPOINTS.json` (decrypts every document, verifies the audit chain, compares with the off-server checkpoint copy; `scripts/verify_restore.py`, `test_restore_drill.py`)
+- [ ] First restore drill done (date, time taken): ______
 
 - [ ] Breach kit (`breach_kit`): a lawyer reviews the Word templates (Board intimation, 72-hour report, per-person notice, CERT-In fields) before a customer relies on them
 - [ ] Insider alerts (`insider_alerts`): each install sets office hours/time zone if not IST Mon-Sat, gives admins an email so alerts reach them, and plants at least one decoy file after go-live
@@ -97,7 +100,12 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 - [x] No secrets in terminal output, logs or audit details (demo password server-side only, masked failed-login names, masked IDs in search audit, masked emails, query-free access logs, no 422 echo, key recovery refuses a terminal; `test_no_leaks.py`)
 - [ ] Re-record the demo video with the updated recording tools (terminal now reads the password hidden)
 - [x] Content-Security-Policy on every HTML page (`script-src 'self'`, `object-src 'none'`, `frame-ancestors 'self'`); API responses keep `default-src 'none'`
-- [ ] ZAP baseline scan against a staging install
+- [x] CI: Trivy container scan (fixable HIGH/CRITICAL fail), OWASP ZAP baseline against the running app (`.zap/rules.tsv`), real ClamAV EICAR test
+- [x] Malware scan of uploads (ClamAV clamd, fail closed, `malware_blocked` audit; `deploy/docker-compose.clamav.yml`, `test_malware.py`)
+- [ ] vaqard.vaquah.in: add `-f deploy/docker-compose.clamav.yml` to the compose command (needs ~1.5 GB RAM free), upload a test file
+- [x] Staging setup documented: `deploy/staging.env.example`, [runbooks/staging.md](runbooks/staging.md)
+- [ ] Staging server: second Oracle VM + `staging.vaqard` A record at Hostinger, then ZAP full scan against it
+- [ ] External security test (VAPT) by an outside firm against staging (owner picks a CERT-In empanelled firm)
 
 - [x] RAG cache moved from Upstash to the install's own Redis container (private network, password in `secrets/redis_password`, encrypted values)
 - [ ] Each existing install: pull, `docker compose up -d` (keygen adds `secrets/redis_password`), check `docker compose ps` shows `redis`; remove the old `UPSTASH_*` lines from `.env` and delete the Upstash database

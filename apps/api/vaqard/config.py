@@ -86,6 +86,9 @@ class Settings:
     # Admins (admin.manage) must use an authenticator app. On in real installs (VAQARD_ADMIN_2FA=0 turns it off; demo
     # installs default to off); off for Settings built directly in tests.
     admin_2fa: bool = False
+    # Malware scan of uploads through clamd (malware.py). Empty = off; set in the compose files that run ClamAV.
+    clamd_host: str = ""
+    clamd_port: int = 3310
 
     @property
     def vault_dir(self) -> Path:
@@ -133,5 +136,7 @@ def load_settings() -> Settings:
         smtp_tls=os.environ.get("VAQARD_SMTP_TLS", "starttls").strip().lower(),
         trust_proxy=os.environ.get("VAQARD_TRUST_PROXY", "0") == "1",
         rate_limits=os.environ.get("VAQARD_RATE_LIMITS", "1") != "0",
+        clamd_host=os.environ.get("VAQARD_CLAMD_HOST", "").strip(),
+        clamd_port=int(os.environ.get("VAQARD_CLAMD_PORT", "3310")),
         admin_2fa=os.environ.get("VAQARD_ADMIN_2FA", "0" if os.environ.get("VAQARD_SEED_DEMO") == "1" else "1") != "0",
     )

@@ -1,0 +1,11 @@
+# 20:00 UTC = 01:30 IST. Persistent: a server that was off at that time backs up when it next starts.
+[Unit]
+Description=Vaqard nightly encrypted off-server backup
+
+[Timer]
+OnCalendar=*-*-* 20:00:00 UTC
+Persistent=true
+RandomizedDelaySec=10min
+
+[Install]
+WantedBy=timers.target

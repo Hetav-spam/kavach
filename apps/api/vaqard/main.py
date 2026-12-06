@@ -27,7 +27,7 @@ from . import mailer, ops
 from . import alerts as alerts_mod
 from . import breach as breach_mod
 from . import kit as kit_mod
-from . import leaktrace
+from . import leaktrace, malware
 from . import access, capture, org
 from . import otp as otp_mod
 from . import progress as progress_mod
@@ -859,6 +859,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 expires_at = expires_at[:10]
         data = await file.read(settings.max_upload_mb * 1024 * 1024 + 1)
         try:
+            if settings.clamd_host and len(data) <= settings.max_upload_mb * 1024 * 1024:
+                await asyncio.to_thread(malware.scan, settings.clamd_host, settings.clamd_port, data)
             with rag.meter.track("ocr") if rag else contextlib.nullcontext():  # OCR in progress = load signal
                 stored = await asyncio.to_thread(store, db, keys, settings, data=data, filename=file.filename or "",
                                                  owner_employee_id=owner_employee_id, uploaded_by=user.username,
@@ -871,6 +873,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 with db.tx() as c:
                     c.execute("UPDATE upload_requests SET status = 'open', closed_by = NULL, closed_at = NULL"
                               " WHERE id = ?", (req["id"],))
+            if isinstance(exc, malware.Infected):
+                audit.record(user.username, user.role, "malware_blocked", None, (file.filename or "")[:200],
+                             f"signature={exc.signature}; file not stored")
+            if isinstance(exc, malware.ScannerDown):
+                raise HTTPException(503, str(exc))
             raise HTTPException(422, str(exc))
         if req:
             with db.tx() as c:

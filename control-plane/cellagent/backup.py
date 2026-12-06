@@ -219,11 +219,73 @@ def run(env: dict[str, str] | None = None, client: httpx.Client | None = None) -
         file.unlink(missing_ok=True)
 
 
+# -- standalone install (no control plane), e.g. the public server ------------------------------------------------
+
+def checkpoints(data: Path) -> list[dict]:
+    """The signed audit checkpoints (chain head hash + ML-DSA-65 signature), read-only. Public values, no content."""
+    db = data / "kavach.db"
+    if not db.exists():
+        return []
+    con = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
+    try:
+        con.row_factory = sqlite3.Row
+        rows = con.execute("SELECT id, upto_id, chain_hash, ts, signature FROM audit_checkpoints ORDER BY id")
+        return [{**dict(r), "signature": r["signature"].hex() if isinstance(r["signature"], bytes) else r["signature"]}
+                for r in rows]
+    except sqlite3.OperationalError:
+        return []
+    finally:
+        con.close()
+
+
+def push(env: dict[str, str] | None = None, client: httpx.Client | None = None) -> dict:
+    """Encrypted backup + a copy of the signed audit checkpoints, PUT to a write-only Object Storage link.
+
+    BACKUP_PAR_URL: an Oracle Object Storage pre-authenticated request for the backup bucket, "permit object writes",
+    ending in "/o/" (or any S3-style URL prefix that accepts PUT). Objects get unique names, so with a retention rule
+    on the bucket nothing already uploaded can be replaced or deleted from this server.
+    BACKUP_ID: names the install (e.g. its domain); bound into the backup key, so a backup restores only as that id.
+    """
+    e = os.environ if env is None else env
+    base, bid = e["BACKUP_PAR_URL"].rstrip("/") + "/", e["BACKUP_ID"]
+    data, work = Path(e.get("CELL_DATA_DIR", "/data")), Path(e.get("CELL_WORK_DIR", "/work"))
+    master = read_master(e.get("CELL_MASTER_KEY_FILE", "/run/master_key"))
+    client = client or httpx.Client(timeout=httpx.Timeout(60, write=3600))
+    stamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
+    work.mkdir(parents=True, exist_ok=True)
+    file = work / "upload.vbk"
+    try:
+        with file.open("wb") as fh:
+            write_backup(data, work, fh, master, bid)
+        digest, size = hashlib.sha256(), file.stat().st_size
+        with file.open("rb") as fh:
+            for block in iter(lambda: fh.read(1 << 20), b""):
+                digest.update(block)
+        name = f"{bid}/{stamp}.vbk"
+        with file.open("rb") as fh:
+            r = client.put(base + name, content=fh, headers={"content-length": str(size),
+                                                             "content-type": "application/octet-stream"})
+        if r.status_code not in (200, 201):
+            raise BackupError(f"upload failed: {r.status_code}")
+        cps = checkpoints(data)
+        body = json.dumps({"install": bid, "taken": stamp, "backup": name, "backup_sha256": digest.hexdigest(),
+                           "checkpoints": cps}, indent=1).encode()
+        r = client.put(base + f"{bid}/checkpoints/{stamp}.json", content=body,
+                       headers={"content-type": "application/json"})
+        if r.status_code not in (200, 201):
+            raise BackupError(f"checkpoint copy upload failed: {r.status_code}")
+        log.info("backup %s uploaded (%d bytes), %d audit checkpoints copied", name, size, len(cps))
+        return {"object": name, "size": size, "sha256": digest.hexdigest(), "checkpoints": len(cps)}
+    finally:
+        file.unlink(missing_ok=True)
+
+
 def main(argv: list[str] | None = None) -> int:
     logging.basicConfig(level=logging.INFO)
     ap = argparse.ArgumentParser(prog="cellagent.backup")
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("run", help="back up /data now (what the nightly timer runs)")
+    sub.add_parser("push", help="standalone install: back up /data to BACKUP_PAR_URL with an audit checkpoint copy")
     r = sub.add_parser("restore", help="decrypt and unpack a backup into an empty folder")
     r.add_argument("file")
     r.add_argument("--key", required=True, help="the company's master key file (64 hex characters)")
@@ -233,6 +295,8 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if a.cmd == "run":
             run()
+        elif a.cmd == "push":
+            push()
         else:
             with open(a.file, "rb") as fh:
                 n = restore(fh, Path(a.to), read_master(a.key), a.company, Path(a.to).parent / ".restore-work")

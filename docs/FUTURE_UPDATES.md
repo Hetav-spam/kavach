@@ -20,8 +20,8 @@ insider alerts, breach kit, leak tracer, split recovery, native apps with screen
 - **Billing (Razorpay):** plans and seat limits enforced by the API, GST invoices, dunning, credit packs, top-ups.
 - **AI:** local embeddings (EmbeddingGemma / bge-small) on every server; local typing model on Business and above;
   Gemini 3.5 Flash-Lite primary with Ollama fallback; per-company opt-in screen; model test set and deprecation watcher.
-- **Security:** malware scan on upload, image scanning in CI, ZAP baseline, external VAPT (admin TOTP, CSP and signed
-  images shipped in PR 29).
+- **Security:** external VAPT on staging (malware scan, Trivy, ZAP baseline, off-server backups and restore drill
+  shipped after PR 31; admin TOTP, CSP and signed images in PR 29).
 
 ## Phase 3: larger and regulated customers
 SSO (Google Workspace, Microsoft Entra), IP allow-lists, Enterprise Plus warm standby in Hyderabad, Private Cloud

@@ -1,0 +1,30 @@
+# Malware scan of every upload (ClamAV). Add to the compose command on a server with 2 GB+ free RAM:
+#   docker compose -f docker-compose.yml -f deploy/docker-compose.prod.yml -f deploy/docker-compose.clamav.yml up -d
+# clamd listens only on the compose network (no published port). freshclam inside the image updates the signatures
+# every 2 hours. If clamd is down, uploads are refused rather than stored unscanned (apps/api/vaqard/malware.py).
+services:
+  clamav:
+    image: docker.io/clamav/clamav:1.5.5-debian
+    environment:
+      CLAMAV_NO_MILTERD: "true"
+    volumes:
+      - clamav-db:/var/lib/clamav       # signatures survive restarts, so a restart scans again in seconds
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "clamdcheck.sh"]
+      interval: 60s
+      timeout: 15s
+      start_period: 300s                # the first signature download takes a few minutes
+    restart: unless-stopped
+
+  vaqard:
+    depends_on:
+      clamav:
+        condition: service_healthy
+    environment:
+      VAQARD_CLAMD_HOST: clamav
+      VAQARD_CLAMD_PORT: "3310"
+
+volumes:
+  clamav-db:

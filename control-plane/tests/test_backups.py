@@ -171,3 +171,34 @@ def test_day_90_deletes_every_backup_before_the_certificate(client, env):
     assert events.index("backups_deleted") < events.index("deleted")
     cert = [b for _, s, b in env.mailer.sent if "certificate of deletion" in s][0]
     assert "every backup" in cert
+
+
+def test_standalone_push_uploads_backup_and_checkpoint_copy(tmp_path):
+    d, db = _data(tmp_path)
+    db.execute("CREATE TABLE audit_checkpoints (id INTEGER PRIMARY KEY, upto_id INT, chain_hash TEXT, ts TEXT,"
+               " signature TEXT)")
+    db.execute("INSERT INTO audit_checkpoints (upto_id, chain_hash, ts, signature) VALUES (41, 'ab12', 't', X'5167')")
+    db.commit()
+    (tmp_path / "master_key").write_text(MASTER.hex())
+    got: dict[str, bytes] = {}
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        assert req.method == "PUT" and str(req.url).startswith("https://os.example/p/TOKEN/b/backups/o/")
+        got[str(req.url).rsplit("/o/", 1)[1]] = req.read()
+        return httpx.Response(200)
+
+    out = bk.push({"BACKUP_PAR_URL": "https://os.example/p/TOKEN/b/backups/o/", "BACKUP_ID": "vaqard.vaquah.in",
+                   "CELL_DATA_DIR": str(d), "CELL_WORK_DIR": str(tmp_path / "work"),
+                   "CELL_MASTER_KEY_FILE": str(tmp_path / "master_key")},
+                  client=httpx.Client(transport=httpx.MockTransport(handler)))
+    db.close()
+    vbk = got[out["object"]]
+    assert vbk.startswith(bk.MAGIC) and b"row 1" not in vbk and out["checkpoints"] == 1
+    cp = next(v for k, v in got.items() if "/checkpoints/" in k)
+    assert b'"chain_hash": "ab12"' in cp and b'"signature": "5167"' in cp and out["sha256"].encode() in cp
+    target = tmp_path / "restored"
+    assert bk.restore(io.BytesIO(vbk), target, MASTER, "vaqard.vaquah.in", tmp_path / "w2") > 0
+    rows = sqlite3.connect(target / "kavach.db").execute("SELECT COUNT(*) FROM t").fetchone()[0]
+    assert rows == 500
+    with pytest.raises(bk.BackupError):  # bound to the install id
+        bk.restore(io.BytesIO(vbk), tmp_path / "other", MASTER, "someone-else", tmp_path / "w3")

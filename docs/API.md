@@ -140,7 +140,7 @@ Quotes in `q` make a phrase; otherwise all words must match (prefix match on the
 | GET | `/api/audit/verify` | `{ok, checked, broken_at|null, hash_alg: "SHA3-256", checkpoints: [{id, upto_id, ts, signature_alg: "ML-DSA-65", valid}]}` |
 | POST | `/api/audit/seal` | new checkpoint (signs the latest chain hash with ML-DSA-65) |
 
-Actions: `login`, `login_failed`, `upload`, `view`, `download`, `search`, `retype`, `denied`, `delete_request`,
+Actions: `login`, `login_failed`, `upload`, `malware_blocked` (ClamAV refused the file; not stored), `view`, `download`, `search`, `retype`, `denied`, `delete_request`,
 `delete_approve`, `delete_reject`, `purge`, `seal`, `role_create`, `type_create`, `tamper_detected`, `proofs_run`, `setup`, `user_create`, `user_update`, `password_reset`, `password_change`, `sign_out_all`,
 `employee_create`, `employee_update`, `role_update`, `role_order`, `role_delete`, `upload_request`, `upload_request_cancel`, `approval_request`, `approval_approve`, `approval_reject`, `setting_change`, `capture_attempt`.
 A role without `doc.view`/`doc.download` gets 403 and a `view_denied`/`download_denied` row (`denied: role lacks doc.view`);
