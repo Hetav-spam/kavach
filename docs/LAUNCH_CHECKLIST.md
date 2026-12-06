@@ -20,9 +20,14 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 - [ ] Data requests: legal review of the erasure wording and of which HR records must be kept despite a request (payroll, tax)
 - [ ] Merge the per-form caps in `quota.py` with PR 25's rate limiter once both are on main
 - [x] Email sign-in code on sign-up and new browsers (`email_otp` flag, SMTP per install; `test_email_otp.py`)
-- [ ] vaqard.vaquah.in email codes: verify `vaqard.vaquah.in` in Resend (owner's account), add only Resend's DNS records for `kavach` at Hostinger, put the API key in `/opt/kavach/.env` as `KAVACH_SMTP_PASSWORD` (owner types it), set host/user/from, add the admin's email in People, then add `email_otp` to `KAVACH_FEATURES` and restart
+- [x] Email sender `no-reply-vaqard@vaquah.in` (was no-reply-kavach before the rename): `vaquah.in` added to Resend and its DKIM/SPF/MX/return-path records added at Hostinger (6 Dec)
+- [ ] vaqard.vaquah.in email codes: create a sending-only Resend key for `vaquah.in`, put it in `/opt/kavach/.env` as `KAVACH_SMTP_PASSWORD` (owner types it) with `KAVACH_SMTP_HOST=smtp.resend.com`, `KAVACH_SMTP_USER=resend`, `KAVACH_SMTP_FROM=Vaqard <no-reply-vaqard@vaquah.in>`, add the admin's email in People, restart, send a test email
 - [ ] Two-factor sign-in for admins (TOTP)
-- [ ] Per-IP rate limits on login, upload and search (Invaq ADR-0007 pattern)
+- [x] Per-IP rate limits on login, codes, setup and all API calls; per-user limits on upload, search, view/download (`ratelimit.py`, `test_commercial.py`)
+- [x] No public sign-up: setup needs `KAVACH_SETUP_CODE` (12+ characters); a different master key cannot start an existing vault
+- [x] Recovery key step after setup (download once, confirm last 8 characters, never shown again)
+- [ ] vaqard.vaquah.in: after deploying this release the admin sees the recovery key step once; download it there, then confirm
+- [ ] Each install: `KAVACH_SETUP_CODE` of 12+ characters in `/opt/kavach/.env` before first start (provisioning)
 
 ## 2. Data protection and compliance (DPDP Act 2023)
 - [ ] Privacy policy, terms, refund policy, cookie notice pages (Invaq `apps/site` pattern); lawyer review
@@ -41,7 +46,7 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 - [ ] GitHub token `REPLACE_WITH_READ_ONLY_TOKEN` deleted on GitHub (a copy is in the instance user-data and `/opt/kavach-bootstrap.sh`, delete that file too); updates now use the read-only deploy key (added 5 Dec)
 - [ ] Server master key `/opt/kavach/secrets/master_key` backed up offline (owner)
 - [ ] Reserve the public IP in Oracle (it is ephemeral now: a stop/start can change it, then the A record must change)
-- [ ] `KAVACH_SEED_DEMO=0`, `KAVACH_FEATURES` chosen per plan, `KAVACH_CORS_ORIGINS` unset
+- [ ] `KAVACH_SEED_DEMO=0`, `KAVACH_FEATURES` chosen per plan, `KAVACH_CORS_ORIGINS` unset (watermark is now always on; email codes switch on by themselves once `KAVACH_SMTP_HOST` and `KAVACH_SMTP_FROM` are set)
 - [ ] Website (`site` flag): owner approves pricing, then set `PRICING.published = true` in `apps/web/src/site/content.ts` (hidden until then), a lawyer reviews Privacy and Terms, and a real security contact address replaces "your Kavach contact or vaquah.in" on the disclosure page
 - [ ] Decide whether `guide` is on for customers (tour, Guide drawer, checklist, vault health); it adds two once-a-day audit entries per user (`verify`, `access_view`)
 - [ ] Uptime check + alert per install; error reporting (Sentry, PII scrubbed)
@@ -61,7 +66,10 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 - [ ] OWASP Top 10 review written (`docs/security/`), as Invaq's
 - [ ] ZAP baseline scan against a staging install
 
-- [ ] `rag_search` in production: Gemini key with a spend cap, Upstash database in the Mumbai region (ap-south-1) with TLS, decide whether sending masked excerpts to Gemini is acceptable under each customer's DPA (DPDP Act); `KAVACH_RAG_ANSWER=0` keeps generation off and only embeds
+- [x] RAG cache moved from Upstash to the install's own Redis container (private network, password in `secrets/redis_password`, encrypted values)
+- [ ] Each existing install: pull, `docker compose up -d` (keygen adds `secrets/redis_password`), check `docker compose ps` shows `redis`; remove the old `UPSTASH_*` lines from `.env` and delete the Upstash database
+- [ ] `rag_search` in production: Gemini key with a spend cap, decide whether sending masked excerpts to Gemini is acceptable under each customer's DPA (DPDP Act); `KAVACH_RAG_ANSWER=0` keeps generation off and only embeds
+- [ ] Tune `KAVACH_RAG_MIN_SIMILARITY` (default 0.72) on real Gemini embeddings with the sample vault: name-only queries for another employee must list nothing, real topic queries must still match
 - [ ] Load-test the high-load thresholds (`KAVACH_RAG_OCR_BUSY`, `KAVACH_RAG_SEARCH_BUSY`) on the real server size
 
 ## 6. Apps

@@ -526,6 +526,7 @@ All settings are environment variables, read from `.env` by Docker Compose.
 | `KAVACH_FEATURES` | *(empty)* | Comma list or `all`: `watermark`, `retention`, `two_person_delete`, `roles_ui`, `types_ui`, `proofs_page`, `access_view`, `id_masking`, `guide`, `site`, `email_otp`, `rag_search` (`all` skips `email_otp`) |
 | `KAVACH_AI_PROVIDER` | `ollama` | `gemini`, `ollama` or `none` for the type-detection fallback |
 | `GEMINI_API_KEY`, `GEMINI_MODEL` | | Google AI Studio key and model |
+| `KAVACH_RAG_MIN_SIMILARITY` | `0.72` | RAG: cosine a file needs to be listed without a word match (word matches always count) |
 | `GEMINI_EMBED_MODEL`, `KAVACH_RAG_MODE`, `KAVACH_RAG_OCR_BUSY`, `KAVACH_RAG_SEARCH_BUSY`, `KAVACH_RAG_CACHE_TTL` | `gemini-embedding-001`, `auto`, `2`, `8`, `300` | Load-aware RAG search (`rag_search`): high load = uploads in OCR or concurrent searches at or above the threshold |
 | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | | Upstash Redis TTL cache for `rag_search`; without them an in-process cache is used |
 | `KAVACH_LLM_MAX_CHUNKS`, `KAVACH_LLM_MAX_CHARS` | `5`, `6000` | LLM guard: most excerpts and characters sent to Gemini per answer |

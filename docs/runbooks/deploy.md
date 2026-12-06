@@ -23,19 +23,25 @@ Leave every other record as it is. Caddy gets the Let's Encrypt certificate once
 
 ## 3. Finish
 1. Open https://vaqard.vaquah.in (website) and https://vaqard.vaquah.in/app (dashboard setup).
-2. Enter the setup code, create the company and the first admin. Setup is refused after that.
+2. Enter the setup code, create the company and the first admin. Setup is refused after that, and refused entirely
+   while `KAVACH_SETUP_CODE` is unset or shorter than 12 characters (no public sign-up).
+   The admin is then asked to download the **recovery key** and type back its last 8 characters; Vaqard never shows
+   it again after that. Give the company that step, do not do it for them.
 3. Delete the GitHub token on GitHub. Back up `/opt/kavach/secrets/master_key` somewhere offline: without it the
    vault cannot be decrypted. Copy it with `scp` from a machine you trust; never paste it into chat or email.
 
-## Email sign-in codes (optional, `email_otp`)
-1. Resend already verifies the whole `vaquah.in` domain (owner's account), so no DNS change is needed for
-   `no-reply-vaqard@vaquah.in`.
-2. Resend → API Keys → create a **sending-only** key for that domain.
-3. On the server, add to `/opt/kavach/.env` (type the key yourself):
+## Email sign-in codes
+Sender (owner, 6 Dec, renamed with the product): **`no-reply-vaqard@vaquah.in`**. `vaquah.in` was added to Resend (Tokyo region, TLS enforced)
+on 6 Dec with only Resend's records at Hostinger: DKIM TXT `resend._domainkey`, SPF TXT + MX on `send`, CNAME `rsend`.
+The root's Hostinger mail (MX, SPF on `@`) and Invaq's `*.invaq` records are untouched.
+1. (Done) Resend domain `vaquah.in` verified with the records above.
+2. (Done) Hostinger DNS records added.
+3. Resend → API Keys → create a **sending-only** key restricted to `vaquah.in`, straight into the server's `.env`.
+4. On the server, add to `/opt/kavach/.env` (type the key yourself):
    `KAVACH_SMTP_HOST=smtp.resend.com`, `KAVACH_SMTP_USER=resend`, `KAVACH_SMTP_PASSWORD=<key>`,
    `KAVACH_SMTP_FROM=Vaqard <no-reply-vaqard@vaquah.in>`.
-4. In the dashboard, give every account an email (People → Email), then add `email_otp` to `KAVACH_FEATURES` and run
-   the update command below. Sign in from a new browser to see the code arrive.
+5. In the dashboard, give every account an email (People → Email), then run the update command below (email codes
+   switch on by themselves once the SMTP settings are present). People → test email checks the setup. Sign in from a new browser to see the code arrive.
 
 ## Update
 The server pulls with a read-only **deploy key** (`/root/.ssh/kavach_deploy`, listed in the repo's Settings → Deploy

@@ -5,7 +5,8 @@ High load: search switches to a RAG path built on Haystack:
     Gemini query embedding ─┐
                             ├─ reciprocal-rank fusion ─ top documents (+ optional one-line Gemini answer)
     BM25 over chunks ───────┘
-with results cached in Upstash Redis (REST API) for a short TTL, so repeated queries under load cost one HTTP GET.
+with results cached in the install's own Redis (a private container, no public port) for a short TTL, so repeated
+queries under load cost one local GET. Cached values are encrypted (AES-256-GCM, key derived from the master key).
 
 "High load" (configurable, see RagConfig): uploads being OCR'd right now >= KAVACH_RAG_OCR_BUSY (default 2), OR
 searches running right now >= KAVACH_RAG_SEARCH_BUSY (default 8). One uvicorn process, so in-process counters are exact.
@@ -13,16 +14,24 @@ searches running right now >= KAVACH_RAG_SEARCH_BUSY (default 8). One uvicorn pr
 Safety rules (same as the rest of Kavach):
 - Role filter first: the set of document ids the user may open comes from `visible_clause()` (the same SQL gate used
   for listing, opening and FTS search) and is passed to the retrievers as a filter, so nothing outside scope is ranked.
-- Cache keys include role + scope + index version, and are SHA-256 hashed; values hold only ids, scores, masked snippets
-  and the guarded answer.
+- Cache keys are an HMAC (per-install secret) over install + user + role + scope + the exact visible-file set + index
+  version, so nothing is ever shared between users, roles or installs; values hold only ids, scores, masked snippets
+  and the guarded answer, are sealed in Redis (AES-256-GCM, bound to the key: a tampered or foreign entry is a miss),
+  and every hit is re-authorised against the user's current scope on read.
+- Relevance gate: a file is listed only if it matches a query word (BM25) or is semantically close
+  (KAVACH_RAG_MIN_SIMILARITY). Dense retrieval alone always returns *something*, which used to list a user's own
+  salary slip for a query that only named another employee.
+- Names or IDs of employees outside the user's scope in the query: semantic-only hits are dropped (only exact word
+  matches in the user's own files remain), no AI answer is generated, and the search audit row says so.
 - Every Gemini call goes through llm_guard.LlmGuard: scope re-check, PII masking (Aadhaar, PAN, phone, email, bank
   account), prompt-injection stripping, a context cap, an answer check, and an `llm_call` audit row with no raw text.
   Chunks are stored in rag_chunks already masked, whether or not the id_masking flag is on.
-- No key, no Upstash, a Gemini error or an empty index: fall back to FTS5. Search never fails because of this path.
+- No key, no Redis, a Gemini error or an empty index: fall back to FTS5. Search never fails because of this path.
 """
 from __future__ import annotations
 
 import hashlib
+import hmac
 import json
 import logging
 import os
@@ -35,7 +44,7 @@ from dataclasses import dataclass
 
 os.environ.setdefault("HAYSTACK_TELEMETRY_ENABLED", "False")  # never send usage data from a vault
 
-import httpx  # noqa: E402  (Upstash REST)
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM  # noqa: E402
 from haystack import Document, Pipeline, component  # noqa: E402
 from haystack.components.joiners import DocumentJoiner  # noqa: E402
 from haystack.components.retrievers.in_memory import InMemoryBM25Retriever, InMemoryEmbeddingRetriever  # noqa: E402
@@ -59,18 +68,26 @@ def _int(name: str, default: int) -> int:
         return default
 
 
+def _float(name: str, default: float) -> float:
+    try:
+        return float(os.environ.get(name, default))
+    except ValueError:
+        return default
+
+
 @dataclass
 class RagConfig:
     mode: str = "auto"            # auto: switch on load | always: RAG for every search (demo) | off: FTS only
     ocr_busy: int = 2             # uploads in OCR at once that count as high load
     search_busy: int = 8          # concurrent searches that count as high load
-    cache_ttl: int = 300          # seconds a cached result lives in Upstash
+    cache_ttl: int = 300          # seconds a cached result lives in Redis
     top_k: int = 25
     answer: bool = True           # one-line Gemini answer from the masked top chunks
     embed_model: str = "gemini-embedding-001"
     embed_dim: int = 768
     gen_model: str = "gemini-3.8-flash"
     timeout: float = 8.0
+    min_similarity: float = 0.72  # cosine a semantic-only hit needs; lexical (BM25) hits always pass
 
     @classmethod
     def from_env(cls) -> "RagConfig":
@@ -81,7 +98,8 @@ class RagConfig:
                    answer=os.environ.get("KAVACH_RAG_ANSWER", "1") != "0",
                    embed_model=os.environ.get("GEMINI_EMBED_MODEL", "gemini-embedding-001"),
                    embed_dim=_int("GEMINI_EMBED_DIM", 768),
-                   gen_model=os.environ.get("GEMINI_MODEL", "gemini-3.8-flash"))
+                   gen_model=os.environ.get("GEMINI_MODEL", "gemini-3.8-flash"),
+                   min_similarity=_float("KAVACH_RAG_MIN_SIMILARITY", 0.72))
 
 
 # ---- load ----------------------------------------------------------------------------------------------------------
@@ -117,24 +135,39 @@ class LoadMeter:
 
 # ---- cache -----------------------------------------------------------------------------------------------------------
 class TTLCache:
-    """Upstash Redis over its REST API when UPSTASH_REDIS_REST_URL/TOKEN are set; else a small in-process TTL map."""
+    """Local Redis when KAVACH_REDIS_URL is set (the `redis` service in docker-compose); else an in-process TTL map.
 
-    def __init__(self):
-        self.url = os.environ.get("UPSTASH_REDIS_REST_URL", "").rstrip("/")
-        self.token = os.environ.get("UPSTASH_REDIS_REST_TOKEN", "")
-        self.backend = "upstash" if self.url and self.token else "memory"
+    Redis runs next to Kavach on a private network with a password and no published port. Values are sealed with
+    AES-256-GCM (key derived from the master key, bound to the cache key) so even a Redis dump reveals nothing.
+    """
+
+    def __init__(self, seal_key: bytes | None = None, client=None):
+        self.url = os.environ.get("KAVACH_REDIS_URL", "").strip()
+        self._redis = client
+        if self._redis is None and self.url:
+            import redis  # only when configured
+
+            pw_file = os.environ.get("KAVACH_REDIS_PASSWORD_FILE", "")
+            password = open(pw_file).read().strip() if pw_file and os.path.exists(pw_file) else None
+            self._redis = redis.Redis.from_url(self.url, password=password, socket_timeout=1.0,
+                                               socket_connect_timeout=1.0, decode_responses=False)
+        self.backend = "redis" if self._redis is not None else "memory"
+        self._aead = AESGCM(seal_key or os.urandom(32))
         self._mem: dict[str, tuple[float, str]] = {}
         self._lock = threading.Lock()
 
-    def _cmd(self, *args) -> object:
-        r = httpx.post(self.url, json=list(args), headers={"Authorization": f"Bearer {self.token}"}, timeout=2.0)
-        r.raise_for_status()
-        return r.json().get("result")
+    def _seal(self, key: str, raw: str) -> bytes:
+        nonce = os.urandom(12)
+        return nonce + self._aead.encrypt(nonce, raw.encode(), key.encode())
+
+    def _open(self, key: str, blob: bytes) -> str:
+        return self._aead.decrypt(blob[:12], blob[12:], key.encode()).decode()
 
     def get(self, key: str) -> dict | None:
         try:
-            if self.backend == "upstash":
-                raw = self._cmd("GET", key)
+            if self.backend == "redis":
+                blob = self._redis.get(key)
+                raw = self._open(key, blob) if blob else None
             else:
                 with self._lock:
                     exp, raw = self._mem.get(key, (0.0, None))
@@ -142,22 +175,22 @@ class TTLCache:
                         self._mem.pop(key, None)
                         raw = None
             return json.loads(raw) if isinstance(raw, str) else None
-        except Exception as exc:  # cache down = cache miss
-            log.warning("cache get failed: %s", exc)
+        except Exception as exc:  # cache down or value not ours = cache miss
+            log.warning("cache get failed: %s", type(exc).__name__)
             return None
 
     def set(self, key: str, value: dict, ttl: int) -> None:
         raw = json.dumps(value, separators=(",", ":"))
         try:
-            if self.backend == "upstash":
-                self._cmd("SET", key, raw, "EX", ttl)
+            if self.backend == "redis":
+                self._redis.set(key, self._seal(key, raw), ex=ttl)
             else:
                 with self._lock:
                     if len(self._mem) > 2000:
                         self._mem.clear()
                     self._mem[key] = (time.monotonic() + ttl, raw)
         except Exception as exc:
-            log.warning("cache set failed: %s", exc)
+            log.warning("cache set failed: %s", type(exc).__name__)
 
 
 # ---- Gemini, only through the guard harness (llm_guard.py) -----------------------------------------------------------
@@ -209,12 +242,14 @@ def _snippet(content: str, query: str) -> str:
 
 
 class RagSearch:
-    def __init__(self, db: Database, record=None, cfg: RagConfig | None = None):
+    def __init__(self, db: Database, record=None, cfg: RagConfig | None = None, cache_key: bytes | None = None):
         """record(actor, role, detail) writes an `llm_call` audit row for every Gemini call (via LlmGuard)."""
         self.db, self.cfg = db, cfg or RagConfig.from_env()
+        cache_key = cache_key or os.urandom(32)  # per install (derived from the master key in main.py)
+        self._key_secret = hmac.new(cache_key, b"kavach rag cache key name", hashlib.sha256).digest()
         self.guard = LlmGuard(record or (lambda *a: None), embed_model=self.cfg.embed_model,
                               embed_dim=self.cfg.embed_dim, gen_model=self.cfg.gen_model, timeout=self.cfg.timeout)
-        self.meter, self.cache = LoadMeter(), TTLCache()
+        self.meter, self.cache = LoadMeter(), TTLCache(cache_key)
         self.store = InMemoryDocumentStore(embedding_similarity_function="cosine")
         self._lock = threading.RLock()
         with db.tx() as c:
@@ -294,8 +329,26 @@ class RagSearch:
         c = self.db.one("SELECT COUNT(*) AS n FROM rag_chunks")["n"]
         scope = {"all": "all", "dept": f"dept:{user.department}:{user.employee_id}"}.get(
             user.search_scope, f"own:{user.employee_id}")
-        raw = f"v2|{user.role}|{scope}|{allowed_hash}.{c}|{mask(q).lower()}"
-        return "kavach:rag:" + hashlib.sha256(raw.encode()).hexdigest()
+        # v3: per-user (never shared between people, even with the same role), keyed with the install's secret so
+        # two installs on one Redis can never read each other's entries. v2 entries are never read again.
+        raw = f"v3|{user.username}|{user.role}|{scope}|{allowed_hash}.{c}|{mask(q).lower()}"
+        return "kavach:rag:" + hmac.new(self._key_secret, raw.encode(), hashlib.sha256).hexdigest()
+
+    def _outside_terms(self, user: User, q: str) -> list[str]:
+        """Query words that name (or give the ID of) an employee outside the user's scope, and nobody inside it."""
+        if user.search_scope == "all":
+            return []
+        words = {w.lower() for w in _TOKEN.findall(q) if len(w) >= 3}
+        if not words:
+            return []
+        inside: set[str] = set()
+        outside: set[str] = set()
+        for r in self.db.all("SELECT employee_id, name, department FROM employees"):
+            mine = r["employee_id"] == user.employee_id or (
+                user.search_scope == "dept" and r["department"] == user.department)
+            toks = {t.lower() for t in _TOKEN.findall(r["name"]) if len(t) >= 3} | {r["employee_id"].lower()}
+            (inside if mine else outside).update(toks)
+        return sorted(words & (outside - inside))
 
     def _allowed_ids(self, user: User) -> list[str]:
         cond, params = visible_clause(user, "d")
@@ -315,21 +368,34 @@ class RagSearch:
     def search(self, user: User, q: str) -> dict | None:
         """Return {"hits": [...], "answer": str|None, "cached": bool} or None to fall back to FTS5."""
         allowed = self._allowed_ids(user)
+        allowed_set = set(allowed)
+        outside = self._outside_terms(user, q)
+        guard = {"outside_scope_terms": len(outside)}
         key = self._scope_key(user, q, allowed)
         hit = self.cache.get(key)
         if hit is not None:
-            return {**hit, "cached": True}
+            # Re-authorise on read: never trust what came back from the cache.
+            hits = [h for h in hit.get("hits", []) if isinstance(h, dict) and h.get("id") in allowed_set]
+            answer = hit.get("answer") if len(hits) == len(hit.get("hits", [])) and not outside else None
+            return {"hits": hits, "answer": answer, "cached": True, **guard}
         if not allowed:
-            return {"hits": [], "answer": None, "cached": False}
+            return {"hits": [], "answer": None, "cached": False, **guard}
         filters = {"field": "meta.doc_id", "operator": "in", "value": allowed}  # role gate BEFORE ranking
         mq = mask(q)
         try:
             out = self._pipeline(user).run({"embed": {"text": mq}, "dense": {"filters": filters},
-                                        "bm25": {"query": mq, "filters": filters}})
+                                            "bm25": {"query": mq, "filters": filters}},
+                                           include_outputs_from={"dense", "bm25"})
         except Exception as exc:  # Gemini down, quota, index being written: never fail a search
             log.warning("RAG search failed, using FTS5: %s", exc)
             return None
-        chunks_ = [d for d in out["join"]["documents"] if d.meta.get("doc_id") in set(allowed)]
+        # Relevance gate. Lexical: the chunk contains a query word (BM25L scores are > 0 only then). Semantic: cosine
+        # at or above min_similarity. A query naming someone outside scope gets lexical matches only.
+        lexical = {d.id for d in out["bm25"]["documents"]}
+        semantic = set() if outside else {d.id for d in out["dense"]["documents"]
+                                          if (d.score or 0) >= self.cfg.min_similarity}
+        chunks_ = [d for d in out["join"]["documents"]
+                   if d.meta.get("doc_id") in allowed_set and (d.id in lexical or d.id in semantic)]
         best: dict[str, Document] = {}
         for d in chunks_:  # one result per document: its best chunk
             if d.meta["doc_id"] not in best:
@@ -337,13 +403,12 @@ class RagSearch:
         hits = [{"id": i, "score": round(float(d.score or 0), 4), "snippet_html": _snippet(d.content or "", q)}
                 for i, d in best.items()]
         answer = None
-        if self.cfg.answer and hits:
-            allowed_set = set(allowed)
+        if self.cfg.answer and hits and not outside:
             answer = self.guard.answer(q, [(d.meta["doc_id"], d.content or "") for d in best.values()], allowed_set,
                                        lambda: self._outside(allowed_set), user.username, user.role)
         value = {"hits": hits, "answer": answer}
         self.cache.set(key, value, self.cfg.cache_ttl)
-        return {**value, "cached": False}
+        return {**value, "cached": False, **guard}
 
     def _outside(self, allowed: set[str]) -> list[str]:
         """Chunks the user may NOT see: the guard blocks an answer that repeats any of them."""
@@ -355,5 +420,6 @@ class RagSearch:
                 "load": self.meter.snapshot(), "thresholds": {"ocr_in_progress": self.cfg.ocr_busy,
                                                               "concurrent_searches": self.cfg.search_busy},
                 "gemini": self.ready, "cache": self.cache.backend, "cache_ttl_seconds": self.cfg.cache_ttl,
+                "min_similarity": self.cfg.min_similarity,
                 "indexed_documents": self.indexed(), "embed_model": self.cfg.embed_model, "framework": "Haystack",
                 "llm_guard": {"max_chunks": self.guard.max_chunks, "max_chars": self.guard.max_chars}}

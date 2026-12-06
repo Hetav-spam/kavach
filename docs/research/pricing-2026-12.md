@@ -27,7 +27,7 @@ higher per-seat price) is unavoidable for small companies under one-server-per-c
 ₹2,699/month acceptable for a 50-person company, and confirm customer data stays in India (Hostinger Mumbai).
 
 
-Product: Kavach, encrypted HR document vault with OCR search, at **kavach.vaquah.in** (web, Android, iOS, desktop).
+Product: Vaqard (formerly Kavach), encrypted HR document vault with OCR search, at **vaqard.vaquah.in** (web, Android, iOS, desktop).
 Buyer: HR teams at Indian companies first (BPOs with 50 to 1,000 employees), US later.
 Method: the same one the owner approved for Invaq (sai-ac-services-micro-app `docs/research/pricing-round-2-2026-11.md`):
 costs at **full quota use**, **at least 40% profit margin per tier** after all current and future costs, store and payment
@@ -137,7 +137,7 @@ Files stay on R2 in both cases.
 | Google Play developer account | Already paid (Invaq's account; Kavach is a separate app) | owner |
 
 **Rule for the apps:** no prices, no "upgrade" buttons, no links to checkout inside Android or iOS (outside the US storefront).
-Accounts are created by the company admin (invite only). Billing lives on kavach.vaquah.in. Then store fees are 0%.
+Accounts are created by the company admin (invite only). Billing lives on vaqard.vaquah.in. Then store fees are 0%.
 Apple may still question the iOS app at review; App Review notes must explain the B2B contract and give a demo account.
 
 ### 3.4 Other fixed costs (per month, ex-GST)
