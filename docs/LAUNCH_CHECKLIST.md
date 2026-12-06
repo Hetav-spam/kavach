@@ -9,13 +9,16 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 - [x] No default accounts in production: a fresh install shows first-time setup (company + first admin)
 - [ ] kavach.vaquah.in carries finale demo accounts (emp.riya, emp.arjun, hr.ops, hr.fin, admin2; shared password) and 10 fictional samples: deactivate the accounts after the finale, and reset the vault before a real company uses it
 - [x] Admin People page: employees, accounts, roles, deactivate, reset password (temporary, must change)
+- [x] Company-defined role ladder and permission matrix (Roles and permissions page; `test_roles_permissions.py`); employees upload only on an HR upload request
+- [ ] kavach.vaquah.in: after deploying the roles PR, check the live roles upgraded (Roles and permissions page shows Employee, HR, Admin with view/download ticked) and the old employee-upload switch is gone
 - [x] Password policy (≥ 10 chars, not the username), Argon2id, lockout after 5 failures for 15 min
 - [x] Sessions end on password change, reset, deactivation, role change and "sign out everywhere"
 - [ ] Email for password reset and invites (Resend, as Invaq) instead of admin-typed temporary passwords
 - [x] Email sign-in code on sign-up and new browsers (`email_otp` flag, SMTP per install; `test_email_otp.py`)
 - [x] Email sender `no-reply-kavach@vaquah.in`: `vaquah.in` added to Resend and its DKIM/SPF/MX/return-path records added at Hostinger (6 Dec)
 - [ ] kavach.vaquah.in email codes: create a sending-only Resend key for `vaquah.in`, put it in `/opt/kavach/.env` as `KAVACH_SMTP_PASSWORD` (owner types it) with `KAVACH_SMTP_HOST=smtp.resend.com`, `KAVACH_SMTP_USER=resend`, `KAVACH_SMTP_FROM=Kavach <no-reply-kavach@vaquah.in>`, add the admin's email in People, restart, send a test email
-- [ ] Two-factor sign-in for admins (TOTP)
+- [x] Two-factor sign-in (authenticator app, TOTP) required for admins (`admin.manage` or `roles.manage`), optional for everyone else; 10 one-time backup codes; a manager above resets a lost phone (`test_two_factor.py`). `KAVACH_ADMIN_2FA=0` turns the requirement off (demo installs default to off)
+- [ ] kavach.vaquah.in: after deploying, the admin scans the QR code with an authenticator app at next sign-in and saves the backup codes offline
 - [x] Per-IP rate limits on login, codes, setup and all API calls; per-user limits on upload, search, view/download (`ratelimit.py`, `test_commercial.py`)
 - [x] No public sign-up: setup needs `KAVACH_SETUP_CODE` (12+ characters); a different master key cannot start an existing vault
 - [x] Recovery key step after setup (download once, confirm last 8 characters, never shown again)
@@ -42,7 +45,12 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 - [ ] `KAVACH_SEED_DEMO=0`, `KAVACH_FEATURES` chosen per plan, `KAVACH_CORS_ORIGINS` unset (watermark is now always on; email codes switch on by themselves once `KAVACH_SMTP_HOST` and `KAVACH_SMTP_FROM` are set)
 - [ ] Website (`site` flag): owner approves pricing, then set `PRICING.published = true` in `apps/web/src/site/content.ts` (hidden until then), a lawyer reviews Privacy and Terms, and a real security contact address replaces "your Kavach contact or vaquah.in" on the disclosure page
 - [ ] Decide whether `guide` is on for customers (tour, Guide drawer, checklist, vault health); it adds two once-a-day audit entries per user (`verify`, `access_view`)
-- [ ] Uptime check + alert per install; error reporting (Sentry, PII scrubbed)
+- [x] Uptime check: hourly GitHub Actions job (`uptime.yml`) opens an `uptime` issue when `/api/health` fails and closes it on recovery (GitHub emails the repo watchers)
+- [ ] Set the repo variable `UPTIME_URLS` (Settings → Secrets and variables → Actions → Variables) to every install's `https://<host>/api/health`, space-separated (defaults to kavach.vaquah.in); watch the repo so issue emails arrive
+- [ ] Optional: a free external monitor with 5-minute checks (e.g. UptimeRobot) per install, since scheduled Actions can run late
+- [ ] Error reporting (Sentry, PII scrubbed)
+- [x] Signed images: `release.yml` builds on every push to main, pushes `ghcr.io/hetav-spam/kavach` (`:main`, `:sha-…`) with SBOM and provenance, signs with cosign (keyless, GitHub OIDC); `deploy/update.sh` verifies the signature and runs only that digest
+- [ ] Each server: install cosign, `docker login ghcr.io` with a token that can only read packages (owner creates it), then switch updates from `git pull` + `--build` to `sudo sh deploy/update.sh`
 - [ ] Update procedure (pull image, migrate, roll back) tested on a staging install
 
 ## 4. Billing
@@ -57,6 +65,7 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 - [x] Actions pinned to commit SHAs
 - [ ] Turn on Dependabot alerts + security updates: GitHub → Settings → Code security (owner, Hetav-spam account)
 - [ ] OWASP Top 10 review written (`docs/security/`), as Invaq's
+- [x] Content-Security-Policy on every HTML page (`script-src 'self'`, `object-src 'none'`, `frame-ancestors 'self'`); API responses keep `default-src 'none'`
 - [ ] ZAP baseline scan against a staging install
 
 - [x] RAG cache moved from Upstash to the install's own Redis container (private network, password in `secrets/redis_password`, encrypted values)

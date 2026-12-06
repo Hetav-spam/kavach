@@ -89,8 +89,10 @@ def test_another_admin_resets_a_lost_phone(tmp_path):
     _, done = _enrol(c, _h(c.post("/api/setup", json=SETUP).json()["token"]))
     h = _h(done["token"])
     assert c.post("/api/users/asha/reset-2fa", headers=h).status_code == 409  # not by yourself
-    c.post("/api/users", json={"username": "ravi", "name": "Ravi Shah", "role": "admin", "department": "HR",
-                               "temporary_password": "Temp-pass-991"}, headers=h)
+    c.post("/api/employees", json={"employee_id": "RAVI", "name": "Ravi Shah", "department": "HR"}, headers=h)
+    r = c.post("/api/users", json={"username": "ravi", "name": "Ravi Shah", "role": "hr", "department": "HR",
+                                   "employee_id": "RAVI", "temporary_password": "Temp-pass-991"}, headers=h)
+    assert r.status_code == 201, r.text
     r = c.post("/api/users/ravi/reset-2fa", headers=h)
     assert r.status_code == 200 and r.json()["totp_enabled"] is False
     assert any(e["action"] == "2fa_reset" for e in c.get("/api/audit", headers=h).json()["entries"])

@@ -70,7 +70,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           if (tokenStore.get()) toast.error("Session expired. Please sign in again.");
           logout();
         } else if (err.status === 403) {
-          toast.error("Not allowed for your role (403)");
+          // Approval rules explain themselves ("…needs approval… Ask on the Approvals page"); keep those messages.
+          toast.error(/approval/i.test(err.message) ? err.message : "Not allowed for your role (403)");
         } else {
           toast.error(err.message);
         }
@@ -81,6 +82,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const setSession = useCallback((token: string, u: User) => {
     tokenStore.set(token);
     setUser(u);
+    api.me().then(setUser, () => {}); // adds what only /me carries (open upload requests)
   }, []);
 
   const finish = useCallback(

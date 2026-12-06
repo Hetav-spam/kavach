@@ -28,7 +28,7 @@ function ArticleBody({ a }: { a: Article }) {
       <p><Line text={a.intro} /></p>
       {a.points && <ul>{a.points.map((p) => <li key={p}><Line text={p} /></li>)}</ul>}
       {a.outro && <p><Line text={a.outro} /></p>}
-      {a.id === "who" && user && <p>You are signed in as <b>{user.role === "hr" ? "HR" : user.role}</b>, so search covers {scope}.</p>}
+      {a.id === "who" && user && <p>You are signed in as <b>{user.role_label ?? user.role}</b>, so search covers {scope}.</p>}
     </article>
   );
 }

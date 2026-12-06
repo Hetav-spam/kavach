@@ -10,6 +10,7 @@ from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError
 from fastapi import HTTPException
 
+from . import access
 from .db import Database
 
 _ph = PasswordHasher()
@@ -50,6 +51,9 @@ class User:
     search_scope: str
     must_change_password: bool = False
     token_version: int = 0
+    rank: int = 0           # the role's level on the company's ladder (access.py), higher is more senior
+    role_label: str = ""
+    approvals: frozenset[str] = frozenset()  # actions this role does only with an approved ticket (access.py)
     totp_enabled: bool = False
 
     def can(self, permission: str) -> bool:
@@ -60,13 +64,14 @@ class User:
             "username": self.username, "name": self.name, "role": self.role, "department": self.department,
             "employee_id": self.employee_id, "permissions": sorted(self.permissions),
             "search_scope": self.search_scope, "must_change_password": self.must_change_password,
+            "role_label": self.role_label or self.role, "rank": self.rank, "approvals": sorted(self.approvals),
             "totp_enabled": self.totp_enabled,
         }
 
 
 def load_user(db: Database, username: str) -> User | None:
     row = db.one(
-        "SELECT u.*, r.permissions, r.search_scope FROM users u JOIN roles r ON r.name = u.role"
+        "SELECT u.*, r.permissions, r.search_scope, r.rank, r.label, r.approvals FROM users u JOIN roles r ON r.name = u.role"
         " WHERE u.username = ? AND u.active = 1",
         (username,),
     )
@@ -74,7 +79,10 @@ def load_user(db: Database, username: str) -> User | None:
         return None
     return User(row["username"], row["name"], row["role"], row["department"], row["employee_id"],
                 frozenset(json.loads(row["permissions"])), row["search_scope"], bool(row["must_change_password"]),
-                row["token_version"], bool(row["totp_secret"]))
+                row["token_version"], row["rank"] or 0, row["label"] or row["role"],
+                access.effective_approvals(row["approvals"], row["approvals_override"],
+                                           frozenset(json.loads(row["permissions"]))),
+                bool(row["totp_secret"]))
 
 
 class LoginRefused(Exception):
