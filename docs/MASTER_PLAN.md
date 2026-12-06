@@ -3,7 +3,7 @@
 Living plan. **Update after every change**: task added, started, finished, decision made.
 Brief: [MASTER_PROMPT.md](MASTER_PROMPT.md) · Log: [chat-log.md](chat-log.md) · Checklist: [FINALE_CHECKLIST.md](FINALE_CHECKLIST.md)
 
-_Last updated: 6 Dec 2026, control plane (payment, provisioning, lifecycle)_
+_Last updated: 6 Dec 2026, control plane AutoPay + nightly backups_
 
 ## Timeline
 | When | What |
@@ -65,7 +65,7 @@ _Last updated: 6 Dec 2026, control plane (payment, provisioning, lifecycle)_
 | 8.7 | Feature 11: native apps (Capacitor/Tauri) with screenshot protection per platform | Separate thread | 🔄 |
 | 6.5 | Provisioning runbook, email resets/invites, rate limits, legal pages, export/delete (LAUNCH_CHECKLIST.md) | Lead | ⏳ |
 | 5.2 | Product track like Invaq: store builds (Play, App Store) of the installable app, BillDesk | Lead | ⏳ owner decides on developer accounts |
-| 8.2 | Control plane (`control-plane/`, ADR 0001–0006): pay-first sign-up (Razorpay, UPI), GST invoices, Oracle provisioning per company, cell agent (licence, read-only, activity), scale-to-zero with office hours + 15-min warm-up, wake gate, after-hours credits (per started minute, monthly cap, 20/10/0% alerts, daily summary), Always on, renewal lifecycle (−30…+90, signed deletion certificate), PostgreSQL records DB with append-only ledgers, staff console (TOTP, roles, audit, Excel), self-hosted GlitchTip; 41 tests on SQLite + PostgreSQL | Control-plane thread | ✅ PR; waiting on owner: gateway choice, Razorpay + Oracle accounts (OWNER_SETUP_GUIDE.md) |
+| 8.2 | Control plane (`control-plane/`, ADR 0001–0007): pay-first sign-up (Razorpay, UPI), GST invoices, Oracle provisioning per company, cell agent (licence, read-only, activity), scale-to-zero with office hours + 15-min warm-up, wake gate, after-hours credits (per started minute, monthly cap, 20/10/0% alerts, daily summary), Always on, renewal lifecycle (−30…+90, signed deletion certificate), PostgreSQL records DB with append-only ledgers, staff console (TOTP, roles, audit, Excel), self-hosted GlitchTip; UPI AutoPay renewals and nightly encrypted backups (ADR 0007); 56 tests on SQLite + PostgreSQL | Control-plane thread | ✅ PR; waiting on owner: gateway choice, Razorpay + Oracle accounts (OWNER_SETUP_GUIDE.md) |
 
 ## Decisions
 - **6 Dec: control plane is its own package** (`control-plane/`, outside the pnpm workspace, own CI) so the seven open app PRs and the Vaqard rename are untouched. Read-only and activity tracking live in a cell agent in front of the app. Gateway: Razorpay proposed (owner to confirm vs BillDesk/Cashfree), behind one module. After-hours access = owner-managed email list until the app's permission matrix can sync it. Records DB: PostgreSQL with append-only credit ledger, lifecycle log and staff audit. Crash reports: self-hosted GlitchTip 6. Details: docs/adr/.

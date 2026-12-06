@@ -65,7 +65,9 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 - [ ] Seller details for GST invoices (legal name, GSTIN, state code, address); SAC 998315 checked by the accountant
 - [ ] Alembic migrations for the records database before the first schema change after launch
 - [ ] App follow-ups after the rename: banner from `/_cell/status`, after-hours permission synced from the permission matrix, cloud-AI admin switch + Gemini → Ollama fallback in the app
-- [ ] Nightly encrypted backups of each company server (and their deletion on day 90)
+- [x] Nightly encrypted backups of each company server built (ADR 0007; deleted on day 90)
+- [ ] Backup bucket `vaqard-backups` in Hyderabad + policy + `CP_OCI_BACKUP_*` set (runbook control-plane.md §5), then one restore drill on a test company
+- [ ] Recovery Kit (app PR 25) merged before launch: a backup can only be restored with the owner's master key
 - [x] UPI AutoPay renewals built (Razorpay Subscriptions; mandate re-approval when the amount changes; hand renewal cancels the mandate)
 - [ ] Enable Subscriptions on the Razorpay account and add the `subscription.*` webhook events (authenticated, activated, charged, pending, halted, cancelled, completed)
 - [ ] Owner approves the 6 Dec prices (Starter ₹49/₹44 + ₹1,999, Business ₹79/₹69 + ₹2,499, Enterprise ₹119/₹105, Enterprise Plus ₹105/₹95; `costing/oracle_per_install.py`)

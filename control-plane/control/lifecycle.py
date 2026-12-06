@@ -20,7 +20,7 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy import select
 from sqlalchemy.engine import Engine
 
-from . import autopay, credits
+from . import autopay, backups, credits
 from .billing import IST
 from .cloud import Cloud
 from .config import Settings
@@ -168,6 +168,8 @@ def _delete(engine: Engine, s: Settings, cloud: Cloud, signer: Signer, mailer: M
             now: datetime) -> None:
     """Destroy the server step by step; when done, mark deleted and email the signed certificate."""
     with engine.begin() as conn:
+        backups.purge(conn, cloud, cid)  # backups first: a cloud error raises and the next run retries
+    with engine.begin() as conn:
         srv = conn.execute(select(servers).where(servers.c.company_id == cid)).first()
         if srv and srv.state != "deleted":
             refs, done = cloud.destroy(srv.refs)
@@ -178,7 +180,8 @@ def _delete(engine: Engine, s: Settings, cloud: Cloud, signer: Signer, mailer: M
         c, sub = company(conn, cid), subscription(conn, cid)
         cert = signer.sign({"type": "certificate_of_deletion", "company_id": cid, "company": c.name,
                             "server": srv.hostname if srv else "", "deleted_at": now.isoformat(),
-                            "what": "server, boot volume (all documents, database and keys on it), reserved IP, DNS",
+                            "what": "server, boot volume (all documents, database and keys on it), every backup, reserved IP, "
+                                    "DNS",
                             "kept": "billing records and invoices (tax law, 8 years), this certificate",
                             "issuer": s.seller_name})
         conn.execute(subscriptions.update().where(subscriptions.c.company_id == cid).values(stage="deleted",
@@ -189,7 +192,7 @@ def _delete(engine: Engine, s: Settings, cloud: Cloud, signer: Signer, mailer: M
                f"{s.product}: certificate of deletion",
                f"{c.name}'s {s.product} server was permanently deleted on "
                f"{now.astimezone(IST).strftime('%-d %b %Y')}: the server, its disk (all documents, the database and "
-               f"the keys on it), its address and DNS name. Billing records are kept as tax law requires.\n\n"
+               f"the keys on it), every backup of it, its address and DNS name. Billing records are kept as tax law requires.\n\n"
                f"Signed certificate (verify with {s.public_url}/.well-known/vaqard-signing-key.pem):\n\n{cert}\n\n"
                f"{s.seller_name}")
 

@@ -14,7 +14,7 @@ from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import RedirectResponse, Response, StreamingResponse
 from sqlalchemy import func, or_, select
 
-from . import auth, credits, hours
+from . import auth, backups, credits, hours
 from .core import company, log_event, subscription
 from .db import (aware, companies, contacts, credit_ledger, invoices, lifecycle_events, notifications, orders,
                  server_sessions, servers, staff, staff_audit, subscriptions, utcnow)
@@ -157,6 +157,7 @@ def customer(request: Request, c: C, cid: str) -> Response:
         data = dict(
             comp=comp, sub=subscription(conn, cid),
             srv=conn.execute(select(servers).where(servers.c.company_id == cid)).first(),
+            backup=backups.last_done(conn, cid),
             people=conn.execute(select(contacts).where(contacts.c.company_id == cid).order_by(contacts.c.kind)).all(),
             orders=conn.execute(select(orders).where(orders.c.company_id == cid).order_by(orders.c.created_at.desc())
                                 .limit(50)).all(),

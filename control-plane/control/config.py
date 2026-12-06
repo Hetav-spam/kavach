@@ -37,6 +37,10 @@ class Settings:
     oci_subnet_id: str = ""
     oci_image_id: str = ""          # Ubuntu 24.04 aarch64 image in the region
     oci_dns_zone: str = ""          # OCI DNS zone that holds cell_domain (delegated from Hostinger with NS records)
+    # Nightly backups of company servers: an Object Storage bucket in another region (Hyderabad), private, versioning off
+    oci_backup_region: str = "ap-hyderabad-1"
+    oci_backup_bucket: str = ""
+    oci_backup_namespace: str = ""  # tenancy's Object Storage namespace (Tenancy details page)
     # What each company server runs
     install_image: str = ""         # e.g. ghcr.io/hetav-spam/vaqard:1.0.0
     agent_image: str = ""           # e.g. ghcr.io/hetav-spam/vaqard-cell-agent:1.0.0
@@ -111,6 +115,9 @@ def load(env: dict[str, str] | None = None) -> Settings:
         oci_subnet_id=g("CP_OCI_SUBNET_ID"),
         oci_image_id=g("CP_OCI_IMAGE_ID"),
         oci_dns_zone=g("CP_OCI_DNS_ZONE"),
+        oci_backup_region=g("CP_OCI_BACKUP_REGION", "ap-hyderabad-1"),
+        oci_backup_bucket=g("CP_OCI_BACKUP_BUCKET"),
+        oci_backup_namespace=g("CP_OCI_BACKUP_NAMESPACE"),
         install_image=g("CP_INSTALL_IMAGE"),
         agent_image=g("CP_AGENT_IMAGE"),
         registry_user=g("CP_REGISTRY_USER"),

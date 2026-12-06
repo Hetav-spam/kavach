@@ -7,7 +7,7 @@
   <div class="card stat"><span>Plan</span><b>{{ PLANS[sub.plan].name }}</b><span>{{ sub.seats }} employees · {{ sub.cycle }}{% if sub.always_on %} · Always on{% endif %}</span></div>
   <div class="card stat"><span>Stage</span><b><span class="pill {{ sub.stage }}">{{ sub.stage }}</span></b><span>{{ sub.period_start|ist('%d %b %Y') }} → {{ sub.period_end|ist('%d %b %Y') }}{% if sub.cancel_at_period_end %} · cancelled{% endif %}</span></div>
   <div class="card stat"><span>Credits</span><b>{{ balance // 100 }}</b><span>office hours {{ hours_text }}</span></div>
-  <div class="card stat"><span>Server</span><b>{% if srv %}<span class="pill {{ srv.state }}">{{ srv.state }}</span>{% else %}—{% endif %}</b><span>{% if srv %}{{ srv.hostname }} · {{ srv.ocpus }} OCPU {{ srv.memory_gb }} GB · v{{ srv.version or '?' }} · heartbeat {{ srv.last_heartbeat|ist }}{% endif %}</span></div>
+  <div class="card stat"><span>Server</span><b>{% if srv %}<span class="pill {{ srv.state }}">{{ srv.state }}</span>{% else %}—{% endif %}</b><span>{% if srv %}{{ srv.hostname }} · {{ srv.ocpus }} OCPU {{ srv.memory_gb }} GB · v{{ srv.version or '?' }} · heartbeat {{ srv.last_heartbeat|ist }} · last backup {% if backup %}{{ backup.finished_at|ist }} ({{ (backup.size // 1048576) }} MB){% else %}none yet{% endif %}{% endif %}</span></div>
 </div>
 {% if srv and srv.error %}<div class="err mono">{{ srv.error }}</div>{% endif %}
 

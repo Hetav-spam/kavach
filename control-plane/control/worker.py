@@ -7,7 +7,7 @@ import logging
 import signal
 import time
 
-from . import autopay, lifecycle
+from . import autopay, backups, lifecycle
 from .bootstrap import build
 from .fleet import Fleet
 
@@ -28,6 +28,7 @@ def main() -> None:
             if t0 - last_lifecycle >= LIFECYCLE_EVERY:
                 lifecycle.run(c.engine, c.s, c.cloud, c.signer, c.mailer)
                 autopay.sync(c.engine, c.s, c.gw, c.mailer)
+                backups.housekeeping(c.engine, c.s, c.cloud, c.mailer)
                 last_lifecycle = t0
         except Exception:  # noqa: BLE001 - never let one bad tick stop the worker
             log.exception("worker tick failed")

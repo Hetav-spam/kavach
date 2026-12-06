@@ -249,7 +249,8 @@ backups = Table(
     Column("id", ID, primary_key=True, autoincrement=True),
     Column("company_id", String(36), ForeignKey("companies.id"), nullable=False, index=True),
     Column("object", String(200), nullable=False, unique=True),  # <company_id>/<UTC time>.vbk in the backup bucket
-    Column("status", String(10), nullable=False),          # uploading | done | deleted
+    Column("status", String(10), nullable=False),          # uploading | done | failed | deleted
+    Column("par", String(200), nullable=False, default=""),  # id of the write-only upload link, removed when done
     Column("size", BigInteger, nullable=False, default=0),
     Column("sha256", String(64), nullable=False, default=""),
     Column("created_at", TS, nullable=False),

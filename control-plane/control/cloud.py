@@ -12,6 +12,7 @@ from __future__ import annotations
 import base64
 import logging
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Protocol
 
 from .config import Settings
@@ -48,6 +49,14 @@ class Cloud(Protocol):
 
     def destroy(self, refs: dict) -> tuple[dict, bool]:
         """Do the next teardown step. Returns (refs, done)."""
+
+    def backup_upload_url(self, obj: str, expires: datetime) -> tuple[str, str]:
+        """A write-only link for one object in the backup bucket. Returns (url, link id)."""
+
+    def backup_link_delete(self, link_id: str) -> None: ...
+
+    def backup_delete(self, obj: str) -> None:
+        """Delete one backup object; deleting one that is already gone is fine."""
 
 
 _STATE = {"RUNNING": "running", "STARTING": "starting", "PROVISIONING": "starting", "STOPPING": "stopping",
@@ -166,3 +175,37 @@ class OracleCloud:
                     raise
             refs.pop("compartment")
         return refs, True
+
+    # -- backups (Object Storage in the backup region) ------------------------------------------------------------
+    def _store(self):  # noqa: ANN202
+        if not (self.s.oci_backup_bucket and self.s.oci_backup_namespace):
+            raise RuntimeError("Backups are not configured: CP_OCI_BACKUP_BUCKET, CP_OCI_BACKUP_NAMESPACE")
+        if not hasattr(self, "_os"):
+            cfg = {**self.oci.config.from_file(self.s.oci_config_file, self.s.oci_profile),
+                   "region": self.s.oci_backup_region}
+            self._os = self.oci.object_storage.ObjectStorageClient(cfg)
+        return self._os
+
+    def backup_upload_url(self, obj: str, expires: datetime) -> tuple[str, str]:
+        par = self._store().create_preauthenticated_request(
+            self.s.oci_backup_namespace, self.s.oci_backup_bucket,
+            self.oci.object_storage.models.CreatePreauthenticatedRequestDetails(
+                name=f"backup {obj}", object_name=obj, access_type="ObjectWrite", time_expires=expires)).data
+        url = getattr(par, "full_path", None) or (
+            f"https://objectstorage.{self.s.oci_backup_region}.oraclecloud.com{par.access_uri}")
+        return url, par.id
+
+    def backup_link_delete(self, link_id: str) -> None:
+        try:
+            self._store().delete_preauthenticated_request(self.s.oci_backup_namespace, self.s.oci_backup_bucket,
+                                                          link_id)
+        except self.oci.exceptions.ServiceError as exc:
+            if exc.status != 404:
+                raise
+
+    def backup_delete(self, obj: str) -> None:
+        try:
+            self._store().delete_object(self.s.oci_backup_namespace, self.s.oci_backup_bucket, obj)
+        except self.oci.exceptions.ServiceError as exc:
+            if exc.status != 404:
+                raise

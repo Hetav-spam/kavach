@@ -57,6 +57,25 @@ services:
     read_only: true
     security_opt: ["no-new-privileges:true"]
     restart: unless-stopped
+  backup:
+    # Nightly encrypted backup (vaqard-backup.timer). Reads /data and the master key; uploads only ciphertext.
+    image: ${AGENT_IMAGE}
+    profiles: [tools]
+    command: ["python", "-m", "cellagent.backup", "run"]
+    env_file: [agent.env]
+    environment:
+      CELL_DATA_DIR: /data
+      CELL_WORK_DIR: /work
+      CELL_MASTER_KEY_FILE: /run/master_key
+    volumes:
+      - ./data:/data
+      - ./secrets/master_key:/run/master_key:ro
+      - ./agent:/agent:ro
+      - ./backup-tmp:/work
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: ["no-new-privileges:true"]
+    restart: "no"
   caddy:
     image: mirror.gcr.io/library/caddy:2
     depends_on: [agent]
@@ -89,6 +108,33 @@ CADDYFILE = """\
 }}
 """
 
+BACKUP_SERVICE = """\
+[Unit]
+Description=Vaqard nightly encrypted backup
+Requires=docker.service
+After=docker.service network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/vaqard
+ExecStart=/usr/bin/docker compose --env-file images.env --profile tools run --rm backup
+TimeoutStartSec=4h
+"""
+
+# 20:00 UTC = 01:30 IST. Persistent: a server that was asleep at that time backs up when it next starts.
+BACKUP_TIMER = """\
+[Unit]
+Description=Vaqard nightly encrypted backup
+
+[Timer]
+OnCalendar=*-*-* 20:00:00 UTC
+Persistent=true
+RandomizedDelaySec=10min
+
+[Install]
+WantedBy=timers.target
+"""
+
 BOOTSTRAP = """\
 #!/bin/bash
 set -euo pipefail
@@ -99,15 +145,17 @@ iptables -I INPUT 6 -m state --state NEW -p tcp --dport 443 -j ACCEPT
 iptables -I INPUT 6 -p udp --dport 443 -j ACCEPT
 netfilter-persistent save
 command -v docker >/dev/null || curl -fsSL https://get.docker.com | sh
-mkdir -p secrets data agent
+mkdir -p secrets data agent backup-tmp
 [ -s secrets/redis_password ] || (openssl rand -hex 24 > secrets/redis_password && chown 10001 secrets/redis_password && chmod 400 secrets/redis_password)
-chown 10001 data agent
+chown 10001 data agent backup-tmp
 if [ -s registry.token ]; then
   docker login "$(cat registry.host)" -u "$(cat registry.user)" --password-stdin < registry.token
   rm -f registry.token
 fi
 docker compose --env-file images.env pull
 docker compose --env-file images.env up -d
+systemctl daemon-reload
+systemctl enable --now vaqard-backup.timer
 """
 
 
@@ -161,6 +209,8 @@ def render(s: Settings, *, company_id: str, hostname: str, setup_code: str, prov
                                         "CELL_CONTROL_KEY_FILE": "/etc/vaqard/control.pem"}), "0600"),
         "/opt/vaqard/control_public_key.pem": (cp_public_key, "0644"),
         "/opt/vaqard/bootstrap.sh": (BOOTSTRAP, "0700"),
+        "/etc/systemd/system/vaqard-backup.service": (BACKUP_SERVICE, "0644"),
+        "/etc/systemd/system/vaqard-backup.timer": (BACKUP_TIMER, "0644"),
     }
     if s.registry_token:
         host = s.install_image.split("/")[0]

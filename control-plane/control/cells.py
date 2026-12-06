@@ -1,6 +1,8 @@
 """API for the cell agent that runs on each company server.
 
 - register: once, with the one-time provisioning token from cloud-init; the agent sends its own Ed25519 public key.
+- backup/start, backup/done: the nightly encrypted backup gets a write-only upload link for one object, then reports
+  its size and SHA-256 (see backups.py and cellagent/backup.py).
 - heartbeat: every minute, a short-lived JWT signed by the agent's key (EdDSA) carrying a hash of the body. Reports
   the last user activity and uploads in progress (for scale-to-zero) and gets back the signed licence.
 
@@ -18,9 +20,9 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 
-from . import licence
+from . import backups, licence
 from .core import log_event, sha
-from .db import aware, servers, utcnow
+from .db import aware, servers, subscriptions, utcnow
 from .web import Ctx, ctx, limit
 
 router = APIRouter(prefix="/api/cells")
@@ -109,3 +111,39 @@ def get_licence(request: Request, c: C, company_id: str) -> dict:
     _verify(request, srv, b"")
     with c.engine.connect() as conn:
         return {"licence": licence.issue(conn, c.signer, company_id)}
+
+
+class BackupDone(BaseModel):
+    object: str = Field(max_length=200)
+    size: int = Field(ge=1)
+    sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+
+
+@router.post("/{company_id}/backup/start")
+async def backup_start(request: Request, c: C, company_id: str) -> dict:
+    raw = await request.body()
+    srv = _server(c, company_id)
+    _verify(request, srv, raw)
+    now = utcnow()
+    with c.engine.begin() as conn:
+        stage = conn.execute(select(subscriptions.c.stage).where(subscriptions.c.company_id == company_id)).scalar()
+        if stage not in backups.LIVE_STAGES:
+            raise HTTPException(409, "no backups in this stage")
+        if backups.uploads_today(conn, company_id, now) >= 4:
+            raise HTTPException(429, "too many backups today")
+        try:
+            return backups.start(conn, c.cloud, company_id, now)
+        except RuntimeError as exc:  # backup bucket not configured yet
+            raise HTTPException(503, "backups are not configured") from exc
+
+
+@router.post("/{company_id}/backup/done")
+async def backup_done(request: Request, c: C, company_id: str) -> dict:
+    raw = await request.body()
+    srv = _server(c, company_id)
+    _verify(request, srv, raw)
+    body = BackupDone.model_validate_json(raw)
+    with c.engine.begin() as conn:
+        if not backups.done(conn, c.cloud, company_id, body.object, body.size, body.sha256):
+            raise HTTPException(404, "unknown upload")
+    return {"ok": True}

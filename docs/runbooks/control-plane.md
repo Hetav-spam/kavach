@@ -64,6 +64,28 @@ for `CP_REGISTRY_TOKEN`.
 | Verify a deletion certificate | Public key at `https://cp.vaqard.vaquah.in/.well-known/vaqard-signing-key.pem`; `control.signing.verify(token, pem)` |
 
 ## 5. Backups and recovery
+
+### Company servers (nightly, ADR 0007)
+- Setup once: in Hyderabad (`ap-hyderabad-1`) create a private bucket `vaqard-backups` (Standard tier, no public
+  access, versioning off) in the `vaqard-companies` compartment. Give the provisioner group:
+  `Allow group vaqard-provisioner to manage objects in compartment vaqard-companies where target.bucket.name='vaqard-backups'`
+  and `Allow group vaqard-provisioner to manage preauthenticated-requests in compartment vaqard-companies where target.bucket.name='vaqard-backups'`.
+  Set `CP_OCI_BACKUP_BUCKET` and `CP_OCI_BACKUP_NAMESPACE` (Tenancy details → Object storage namespace).
+  As a backstop, add a bucket lifecycle rule deleting objects older than 40 days.
+- Each server runs `vaqard-backup.timer` (20:00 UTC; at next boot if it was asleep). Check on a server:
+  `systemctl list-timers vaqard-backup.timer`, `journalctl -u vaqard-backup`, run now:
+  `systemctl start vaqard-backup`. The staff console shows the last backup per company.
+- "Company server backup overdue" email: the server was up 2 hours after a run was due with no backup. Look at the
+  journal; common causes are a full disk (`/opt/vaqard/backup-tmp` needs free space about the size of `/data`) or the
+  bucket settings above.
+- Restore (disk lost): provision a new server for the company as usual and stop the `app` and `agent` services; get
+  the newest object for the company from the bucket (`oci os object get`); put the owner's master key (from their
+  Recovery Kit) at `/opt/vaqard/secrets/master_key` (chown 10001, chmod 400); then
+  `docker compose --env-file images.env --profile tools run --rm -v /root/backup.vbk:/in.vbk:ro backup python -m cellagent.backup restore /in.vbk --key /run/master_key --company <company id> --to /data`
+  (`/data` must be empty) and start the services. A damaged, cut or foreign file is refused before anything is
+  written. Do a restore drill on a test company before launch.
+
+### Control plane
 - Nightly: `docker compose exec postgres pg_dump -U control control | age -r <harkeswanen-age-key> > control-$(date +%F).sql.age`,
   upload to Object Storage (Hyderabad), keep 35 days. Restore drill once a quarter.
 - Keep offline copies of `secrets/signing_key.pem`, `secrets/oci/` and `control.env`.

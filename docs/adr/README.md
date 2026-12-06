@@ -10,3 +10,4 @@ One file per decision: context, decision, consequences. Numbered in order; a sup
 | [0004](0004-scale-to-zero-wake-gate.md) | Scale-to-zero with office hours, a wake gate and a cell agent | 6 Dec 2026 |
 | [0005](0005-renewal-lifecycle.md) | Renewal lifecycle: grace 7, read-only to 30, stop 30, delete 90 | 6 Dec 2026 |
 | [0006](0006-glitchtip-crash-reports.md) | Self-hosted GlitchTip for crash reports | 6 Dec 2026 |
+| [0007](0007-autopay-and-backups.md) | UPI AutoPay renewals and nightly encrypted backups | 6 Dec 2026 |

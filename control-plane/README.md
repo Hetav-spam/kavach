@@ -19,13 +19,16 @@ control-plane/
     credits.py        append-only credit ledger, monthly cap, 12-month expiry (oldest first)
     hours.py          office hours rules (12 h x 6 days, 15-min warm-up, 30-day lock)
     gate.py           wake gate pages and API
-    cells.py          API for the cell agent (register, heartbeat -> signed licence)
+    cells.py          API for the cell agent (register, heartbeat -> signed licence, backup upload links)
+    autopay.py        UPI AutoPay renewals (Razorpay Subscriptions)
+    backups.py        backup tracking, 30-day retention, overdue alerts, deletion on day 90
     portal.py         public sign-up/checkout/webhook + owner billing page
     console.py        staff console (password + TOTP, roles, audit, Excel export)
     db.py             PostgreSQL schema (records database), append-only triggers
-  cellagent/          runs on every company server: Caddy -> agent -> app; licence + read-only + activity
+  cellagent/          runs on every company server: Caddy -> agent -> app; licence + read-only + activity;
+                      backup.py = nightly encrypted backup and restore
   deploy/             docker compose for the control plane server: web, worker, PostgreSQL, GlitchTip, Caddy
-  tests/              41 tests (SQLite by default; CP_TEST_DATABASE_URL for PostgreSQL)
+  tests/              56 tests (SQLite by default; CP_TEST_DATABASE_URL for PostgreSQL)
 ```
 
 ## Run the tests
@@ -86,6 +89,7 @@ sequenceDiagram
   permission matrix (PR 24) is a follow-up.
 - Cloud AI is written to a server at provisioning when the company has it on (default off). The app does not yet
   have an AI fallback chain (`KAVACH_AI_FALLBACK` is set but unused until it does).
-- Renewals are paid by the owner on the billing page (UPI, card, net banking). UPI AutoPay mandates are a
-  follow-up (they need Razorpay Subscriptions and the RBI pre-debit notice).
-- Nightly encrypted backups to Object Storage are not built yet; deletion removes the server, disk, IP and DNS.
+- AutoPay needs Subscriptions enabled on the Razorpay account and the `subscription.*` webhook events. A mandate is
+  for one amount; any change asks the owner to approve again (ADR 0007).
+- Backups can only be restored with the company's master key, which Harkeswanen never holds: the owner's Recovery
+  Kit (app PR 25) is what makes a restore possible. Single-PUT upload limits one backup to 50 GiB.

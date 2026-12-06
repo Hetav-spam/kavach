@@ -36,6 +36,20 @@ class FakeCloud:
         self.vms: dict[str, str] = {}
         self.calls: list[tuple[str, str]] = []
         self.ids = itertools.count(1)
+        self.objects: dict[str, bytes] = {}
+        self.links: dict[str, str] = {}
+
+    def backup_upload_url(self, obj, expires):  # noqa: ANN001, ANN201
+        link = f"par{next(self.ids)}"
+        self.links[link] = obj
+        return f"https://objectstorage.example.test/p/{link}/o/{obj}", link
+
+    def backup_link_delete(self, link_id):  # noqa: ANN001, ANN201
+        self.links.pop(link_id, None)
+
+    def backup_delete(self, obj):  # noqa: ANN001, ANN201
+        self.calls.append(("backup_delete", obj))
+        self.objects.pop(obj, None)
 
     def ensure_server(self, spec, refs):  # noqa: ANN001, ANN201
         refs = dict(refs)
