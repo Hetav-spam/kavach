@@ -102,7 +102,7 @@ jobs:
       - name: pip-audit (API runtime dependencies)
         run: pip install pip-audit && pip-audit -r apps/api/requirements.txt --strict
       - name: Bandit (free Python code scan; stands in for CodeQL when the repo is private)
-        run: pip install bandit==1.9.4 && bandit -q -r apps/api/kavach control-plane/control control-plane/cellagent --severity-level high --confidence-level high
+        run: pip install bandit==1.9.4 && bandit -q -r apps/api/vaqard control-plane/control control-plane/cellagent --severity-level high --confidence-level high
       - name: gitleaks (no secrets in history)
         uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
         env:
