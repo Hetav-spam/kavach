@@ -19,6 +19,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from . import alerts as alerts_mod
+from . import breach as breach_mod
 from . import otp as otp_mod
 from . import progress as progress_mod
 from . import proofs as proofs_mod
@@ -429,6 +430,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         alerts = alerts_mod.Alerts(db, audit.record, mailer, _company)
         audit.watcher = alerts
         alerts_mod.routes(app, alerts, audit, require, feature)
+
+    if settings.on("breach_kit"):
+        breach_mod.routes(app, breach_mod.BreachKit(db, audit, _company), audit, require, feature)
 
     @app.post("/api/setup", dependencies=[Depends(ip_limit("setup"))])
     def setup(body: SetupBody):
