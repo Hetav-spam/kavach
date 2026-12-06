@@ -13,6 +13,7 @@ import { DocTypes } from "./pages/DocTypes";
 import { Proofs } from "./pages/Proofs";
 import { AccessHistory } from "./pages/AccessHistory";
 import { People } from "./pages/People";
+import { Approvals } from "./pages/Approvals";
 import { Account, ForcedPasswordChange } from "./pages/Account";
 import { Setup } from "./pages/Setup";
 import { RecoveryKey } from "./pages/RecoveryKey";
@@ -33,6 +34,7 @@ const PAGES: Record<Route, () => React.JSX.Element> = {
   roles: Roles,
   types: DocTypes,
   people: People,
+  approvals: Approvals,
   account: Account,
   alerts: Alerts,
   incidents: Incidents,

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Compass, Lightbulb } from "lucide-react";
 import { useAuth } from "../auth";
+import { tierOf } from "../api";
 import { TIPS, tourSteps, updateGuide, useGuide } from "../guide";
 import type { Route } from "../router";
 
@@ -42,7 +43,7 @@ function place(rect: DOMRect | null, h: number): Place {
 export function Tour({ routes }: { routes: Route[] }) {
   const { user, config } = useAuth();
   const guide = useGuide(user?.username);
-  const steps = user ? tourSteps({ role: user.role, routes, watermark: !!config?.features.watermark }) : [];
+  const steps = user ? tourSteps({ role: tierOf(user), routes, watermark: !!config?.features.watermark }) : [];
   const [i, setI] = useState(0);
   const [rect, setRect] = useState<DOMRect | null>(null);
   const [h, setH] = useState(220);
