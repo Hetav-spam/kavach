@@ -18,6 +18,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from . import alerts as alerts_mod
 from . import otp as otp_mod
 from . import progress as progress_mod
 from . import proofs as proofs_mod
@@ -187,7 +188,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         raise RuntimeError("KAVACH_FEATURES=email_otp needs KAVACH_SMTP_HOST and KAVACH_SMTP_FROM")
     keys = KeyRing(read_master_secret(settings.master_key_file))
     db = Database(settings.db_path)
-    audit = AuditLog(db, keys)
+    audit = (alerts_mod.WatchedAuditLog if settings.on("insider_alerts") else AuditLog)(db, keys)
     _bind_master_key(db, keys.jwt_secret)
     seed_config(db)
     if settings.seed_demo and seed_people(db):
@@ -420,6 +421,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def _company() -> str:
         row = db.one("SELECT value FROM app_settings WHERE key = 'company'")
         return row["value"] if row else ""
+
+    alerts = None
+    if settings.on("insider_alerts"):
+        mailer = ((lambda to, subject, text: [otp_mod.send(settings, t, subject, text) for t in to])
+                  if settings.smtp_host and settings.smtp_from else None)
+        alerts = alerts_mod.Alerts(db, audit.record, mailer, _company)
+        audit.watcher = alerts
+        alerts_mod.routes(app, alerts, audit, require, feature)
 
     @app.post("/api/setup", dependencies=[Depends(ip_limit("setup"))])
     def setup(body: SetupBody):
@@ -670,6 +679,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     for r in db.all(f"{DOC_COLUMNS} WHERE d.id IN ({marks}) AND {cond}", (*ids, *params))}
         results = [{"document": docs[h["id"]], "score": h["score"], "snippet_html": h["snippet_html"]}
                    for h in hits if h["id"] in docs]
+        if alerts and results:
+            alerts.on_search(user.username, [r["document"]["id"] for r in results])
         if extra.get("answer") and len(results) < len(hits):
             extra["answer"] = None  # the answer was built from a file this user may no longer see: never return it
         if q:
