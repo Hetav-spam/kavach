@@ -14,7 +14,7 @@ import { Proofs } from "./pages/Proofs";
 import { AccessHistory } from "./pages/AccessHistory";
 import { People } from "./pages/People";
 import { Approvals } from "./pages/Approvals";
-import { Account, ForcedPasswordChange } from "./pages/Account";
+import { Account, ForcedPasswordChange, ForcedTwoFactor } from "./pages/Account";
 import { Setup } from "./pages/Setup";
 import { RecoveryKey } from "./pages/RecoveryKey";
 import { DocLink } from "./pages/DocLink";
@@ -75,6 +75,7 @@ export function App() {
   if (f?.email_invites && /^#\/?set-password/.test(location.hash)) return <SetPassword />;
   if (!user) return config?.setup_needed ? <Setup /> : <Login />;
   if (user.must_change_password) return <ForcedPasswordChange />;
+  if (user.totp_required && !user.totp_enabled) return <ForcedTwoFactor />;
   // Right after setup: the first admin must save the company's recovery key before using Kavach.
   if (config?.recovery_key_pending && user.permissions.includes("admin.manage")) return <RecoveryKey />;
 

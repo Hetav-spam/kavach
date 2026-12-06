@@ -54,6 +54,7 @@ class User:
     rank: int = 0           # the role's level on the company's ladder (access.py), higher is more senior
     role_label: str = ""
     approvals: frozenset[str] = frozenset()  # actions this role does only with an approved ticket (access.py)
+    totp_enabled: bool = False
 
     def can(self, permission: str) -> bool:
         return permission in self.permissions
@@ -64,6 +65,7 @@ class User:
             "employee_id": self.employee_id, "permissions": sorted(self.permissions),
             "search_scope": self.search_scope, "must_change_password": self.must_change_password,
             "role_label": self.role_label or self.role, "rank": self.rank, "approvals": sorted(self.approvals),
+            "totp_enabled": self.totp_enabled,
         }
 
 
@@ -79,7 +81,8 @@ def load_user(db: Database, username: str) -> User | None:
                 frozenset(json.loads(row["permissions"])), row["search_scope"], bool(row["must_change_password"]),
                 row["token_version"], row["rank"] or 0, row["label"] or row["role"],
                 access.effective_approvals(row["approvals"], row["approvals_override"],
-                                           frozenset(json.loads(row["permissions"]))))
+                                           frozenset(json.loads(row["permissions"]))),
+                bool(row["totp_secret"]))
 
 
 class LoginRefused(Exception):
@@ -129,6 +132,8 @@ def user_from_token(db: Database, token: str, secret: bytes) -> User:
     try:
         claims = jwt.decode(token, secret, algorithms=["HS256"], options={"require": ["sub", "exp"]})
     except jwt.PyJWTError:
+        raise HTTPException(401, "Session expired or invalid. Please sign in again.")
+    if claims.get("purpose"):  # a two-factor challenge (totp.py) is signed with the same key but is never a session
         raise HTTPException(401, "Session expired or invalid. Please sign in again.")
     # Role is re-read from the database on every request, so a role change takes effect at once (no drift).
     user = load_user(db, claims["sub"])

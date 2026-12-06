@@ -24,7 +24,8 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 - [x] Email sign-in code on sign-up and new browsers (`email_otp` flag, SMTP per install; `test_email_otp.py`)
 - [x] Email sender `no-reply-vaqard@vaquah.in` (was no-reply-kavach before the rename): `vaquah.in` added to Resend and its DKIM/SPF/MX/return-path records added at Hostinger (6 Dec)
 - [ ] vaqard.vaquah.in email codes: create a sending-only Resend key for `vaquah.in`, put it in `/opt/kavach/.env` as `KAVACH_SMTP_PASSWORD` (owner types it) with `KAVACH_SMTP_HOST=smtp.resend.com`, `KAVACH_SMTP_USER=resend`, `KAVACH_SMTP_FROM=Vaqard <no-reply-vaqard@vaquah.in>`, add the admin's email in People, restart, send a test email
-- [ ] Two-factor sign-in for admins (TOTP)
+- [x] Two-factor sign-in (authenticator app, TOTP) required for admins (`admin.manage` or `roles.manage`), optional for everyone else; 10 one-time backup codes; a manager above resets a lost phone (`test_two_factor.py`). `KAVACH_ADMIN_2FA=0` turns the requirement off (demo installs default to off)
+- [ ] vaqard.vaquah.in: after deploying, the admin scans the QR code with an authenticator app at next sign-in and saves the backup codes offline
 - [x] Per-IP rate limits on login, codes, setup and all API calls; per-user limits on upload, search, view/download (`ratelimit.py`, `test_commercial.py`)
 - [x] No public sign-up: setup needs `KAVACH_SETUP_CODE` (12+ characters); a different master key cannot start an existing vault
 - [x] Recovery key step after setup (download once, confirm last 8 characters, never shown again)
@@ -56,7 +57,10 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 - [ ] `KAVACH_SEED_DEMO=0`, `KAVACH_FEATURES` chosen per plan, `KAVACH_CORS_ORIGINS` unset (watermark is now always on; email codes switch on by themselves once `KAVACH_SMTP_HOST` and `KAVACH_SMTP_FROM` are set)
 - [ ] Website (`site` flag): owner approves pricing, then set `PRICING.published = true` in `apps/web/src/site/content.ts` (hidden until then), a lawyer reviews Privacy and Terms, and a real security contact address replaces "your Kavach contact or vaquah.in" on the disclosure page
 - [ ] Decide whether `guide` is on for customers (tour, Guide drawer, checklist, vault health); it adds two once-a-day audit entries per user (`verify`, `access_view`)
-- [ ] Uptime check + alert per install; error reporting (Sentry, PII scrubbed)
+- [ ] Uptime check per install with a free outside monitor (owner creates the account): UptimeRobot free plan, HTTP(S) monitor on `https://<host>/api/health` every 5 minutes, expect status 200 and keyword `"ok":true`, email alert to the owner. No GitHub Actions minutes used (hourly Action dropped 6 Dec, minutes ran out)
+- [ ] Error reporting (Sentry, PII scrubbed)
+- [x] Signed images: `release.yml` builds on every push to main, pushes `ghcr.io/hetav-spam/kavach` (`:main`, `:sha-…`) with SBOM and provenance, signs with cosign (keyless, GitHub OIDC); `deploy/update.sh` verifies the signature and runs only that digest
+- [ ] Each server: install cosign, `docker login ghcr.io` with a token that can only read packages (owner creates it), then switch updates from `git pull` + `--build` to `sudo sh deploy/update.sh`
 - [ ] Update procedure (pull image, migrate, roll back) tested on a staging install
 
 ## 4. Billing
@@ -88,6 +92,9 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 - [x] Actions pinned to commit SHAs
 - [ ] Turn on Dependabot alerts + security updates: GitHub → Settings → Code security (owner, Hetav-spam account)
 - [ ] OWASP Top 10 review written (`docs/security/`), as Invaq's
+- [x] No secrets in terminal output, logs or audit details (demo password server-side only, masked failed-login names, masked IDs in search audit, masked emails, query-free access logs, no 422 echo, key recovery refuses a terminal; `test_no_leaks.py`)
+- [ ] Re-record the demo video with the updated recording tools (terminal now reads the password hidden)
+- [x] Content-Security-Policy on every HTML page (`script-src 'self'`, `object-src 'none'`, `frame-ancestors 'self'`); API responses keep `default-src 'none'`
 - [ ] ZAP baseline scan against a staging install
 
 - [x] RAG cache moved from Upstash to the install's own Redis container (private network, password in `secrets/redis_password`, encrypted values)

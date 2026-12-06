@@ -52,3 +52,14 @@ with `ssh-keygen -t ed25519`, add its `.pub` as a read-only deploy key, then
 
 Each update: `ssh ubuntu@<ip>`, then `cd /opt/kavach && sudo git pull --ff-only` and
 `sudo docker compose -f docker-compose.yml -f deploy/docker-compose.prod.yml up -d --build`. Data and the key stay.
+
+### Signed image updates (once `release.yml` has run on main)
+One-time on the server: install cosign (`https://github.com/sigstore/cosign/releases`, check its checksum) and run
+`docker login ghcr.io -u <github user>` with a token that can only read packages. Then each update is
+`cd /opt/kavach && sudo git pull --ff-only && sudo sh deploy/update.sh`. The script verifies that the image was signed
+by this repo's release workflow on main, pins that exact digest in `.env` (`KAVACH_IMAGE`) and restarts without
+building. To roll back, run `sudo sh deploy/update.sh sha-<full commit hash>` of an earlier commit on main.
+
+### Two-factor after the first deploy with it
+Admins are asked to scan a QR code with an authenticator app at their next sign-in and to save 10 backup codes.
+A lost phone: another person with `people.manage` above them uses People → Reset 2FA.

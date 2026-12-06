@@ -1,3 +1,5 @@
 # Throwaway CI smoke-test password from commit f025087 (replaced by a per-run random one); never a real secret.
 f025087964e78bc1b85fe85edb027c19786d66fb:.github/workflows/ci.yml:generic-api-key:68
 f025087964e78bc1b85fe85edb027c19786d66fb:.github/workflows/ci.yml:generic-api-key:70
+# Published RFC 6238 appendix B test key (ASCII "12345678901234567890" in base32); a test vector, never a real secret.
+65db772dc4ea7f9088481658c6afb662dc139452:apps/api/tests/test_two_factor.py:generic-api-key:41
