@@ -10,6 +10,7 @@ from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError
 from fastapi import HTTPException
 
+from . import access
 from .db import Database
 
 _ph = PasswordHasher()
@@ -77,7 +78,8 @@ def load_user(db: Database, username: str) -> User | None:
     return User(row["username"], row["name"], row["role"], row["department"], row["employee_id"],
                 frozenset(json.loads(row["permissions"])), row["search_scope"], bool(row["must_change_password"]),
                 row["token_version"], row["rank"] or 0, row["label"] or row["role"],
-                frozenset(json.loads(row["approvals"] or "[]")))
+                access.effective_approvals(row["approvals"], row["approvals_override"],
+                                           frozenset(json.loads(row["permissions"]))))
 
 
 class LoginRefused(Exception):

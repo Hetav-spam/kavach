@@ -1,6 +1,6 @@
 import { Fragment, useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
-import { api, ApiError, APPROVABLE, type Permission, type Role, type SearchScope } from "../api";
+import { api, ApiError, APPROVABLE, approvalNeeds, type Permission, type Role, type SearchScope } from "../api";
 import { useAuth } from "../auth";
 import { PageHeader } from "../components/Layout";
 import { useToast } from "../components/Toast";
@@ -81,7 +81,7 @@ export function Roles() {
     e.preventDefault();
     const name = nr.label.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 30);
     const body = { name: /^[a-z]/.test(name) ? name : `r-${name}`, label: nr.label.trim(), search_scope: nr.search_scope,
-      permissions: ["doc.read", ...nr.approvals], approvals: nr.approvals, description: nr.description.trim(), ...(nr.below ? { below: nr.below } : {}) };
+      permissions: [...new Set(["doc.read", ...nr.approvals.map(approvalNeeds)])], approvals: nr.approvals, description: nr.description.trim(), ...(nr.below ? { below: nr.below } : {}) };
     if (await run(() => api.createRole(body), `${body.label} added. Tick what it may do in the matrix.`)) {
       setNr({ label: "", search_scope: "dept", below: "", description: "", approvals: [] });
     }
@@ -191,7 +191,7 @@ export function Roles() {
                   <tr key={a}>
                     <td>{text}<div className="muted small mono">{a}</div></td>
                     {ladder.map((r) => {
-                      const held = r.permissions.includes(a);
+                      const held = r.permissions.includes(approvalNeeds(a));
                       return (
                         <td key={r.name} className="center">
                           {held ? (
@@ -236,7 +236,7 @@ export function Roles() {
           <fieldset className="field">
             <span>Needs approval from above for (optional)</span>
             <div className="checks">
-              {APPROVABLE.filter(([a]) => mine(a) && (nr.search_scope !== "own" || a === "doc.view" || a === "doc.download")).map(([a, text]) => (
+              {APPROVABLE.filter(([a]) => mine(approvalNeeds(a)) && (nr.search_scope !== "own" || a !== "doc.upload" && a !== "doc.retype")).map(([a, text]) => (
                 <label key={a} className="check">
                   <input type="checkbox" checked={nr.approvals.includes(a)}
                     onChange={() => setNr({ ...nr, approvals: nr.approvals.includes(a) ? nr.approvals.filter((x) => x !== a) : [...nr.approvals, a] })} />

@@ -134,6 +134,7 @@ class NewUserBody(BaseModel):
     employee_id: str | None = Field(None, pattern=_EMP_ID)
     temporary_password: str = Field(max_length=256)
     email: str | None = Field(None, pattern=_EMAIL, max_length=254)
+    approvals: list[str] | None = Field(None, max_length=8)  # this person's own approval rules; None = the role's
 
 
 class UserPatch(BaseModel):
@@ -143,6 +144,7 @@ class UserPatch(BaseModel):
     employee_id: str | None = Field(None, pattern=_EMP_ID)
     active: bool | None = None
     email: str | None = Field(None, pattern=_EMAIL, max_length=254)
+    approvals: list[str] | None = Field(None, max_length=8)  # explicit null = back to the role's rules
 
 
 class ResetBody(BaseModel):
@@ -555,6 +557,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.get("/api/search")
     def search(user: Annotated[User, Depends(require("doc.read"))], q: str = Query("", max_length=200)):
         q = q.strip()
+        ticket = org.take_approval(db, user, "doc.search") if q else 0
+        if ticket is None:
+            audit.record(user.username, user.role, "denied", detail=f'search q="{q[:120]}": needs an approved request')
+            raise HTTPException(403, "Your account needs approval before each search. Ask on the Approvals page.")
         extra: dict = {}
         with rag.meter.track("search") if rag else contextlib.nullcontext():
             hits = search_mod.search(db, user, q) if q else []
@@ -584,7 +590,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if q:
             via = f' path={extra["path"]}{" cached" if extra["cached"] else ""}' if extra else ""
             audit.record(user.username, user.role, "search",
-                         detail=f'q="{q[:120]}" scope={user.search_scope} results={len(results)}{via}')
+                         detail=f'q="{q[:120]}" scope={user.search_scope} results={len(results)}{via}'
+                                + (f"; approved ticket #{ticket}" if ticket else ""))
         return {"query": q, "scope": user.search_scope, "total": len(results), "results": results, **extra}
 
     @app.get("/api/search/status", dependencies=[Depends(feature("rag_search"))])
@@ -774,13 +781,30 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 _refuse(user, f"{what}: {role} is not below your level")
 
     _USER_FIELDS = ("SELECT u.username, u.name, u.role, r.label AS role_label, r.rank, u.department, u.employee_id,"
-                    " u.active, u.must_change_password, u.locked_until, u.created_at, u.email FROM users u"
+                    " u.active, u.must_change_password, u.locked_until, u.created_at, u.email, u.approvals_override,"
+                    " r.approvals AS role_approvals, r.permissions AS role_permissions FROM users u"
                     " JOIN roles r ON r.name = u.role")
 
     def _user_json(row) -> dict:
         d = dict(row)
         d["active"], d["must_change_password"] = bool(d["active"]), bool(d["must_change_password"])
+        override, perms = d.pop("approvals_override"), frozenset(json.loads(d.pop("role_permissions")))
+        d["approvals"] = sorted(access.effective_approvals(d.pop("role_approvals"), override, perms))
+        d["approvals_own"] = override is not None  # set for this person, not inherited from the role
         return d
+
+    def _check_approvals(user: User, role: str, rules: list[str] | None, who: str) -> str | None:
+        """A person's own approval rules are set only by someone ranked above their role. Returns the stored value."""
+        if rules is None:
+            return None
+        with db.lock:
+            row = access.role_row(db.conn, role)
+        if row["rank"] >= user.rank:
+            _refuse(user, f"set approval rules for {who}: only someone above their level can")
+        bad = access.approval_problems(set(rules), set(json.loads(row["permissions"])))
+        if bad:
+            raise HTTPException(422, "; ".join(bad))
+        return json.dumps(sorted(set(rules)))
 
     def _target(user: User, username: str, what: str) -> sqlite3.Row:
         """The account another manager wants to change, if it is in their reach."""
@@ -818,15 +842,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             raise HTTPException(422, problem)
         if settings.on("email_otp") and not body.email:
             raise HTTPException(422, "Add the person's email: sign-in codes are sent there")
+        override = _check_approvals(user, body.role, body.approvals, body.username)
         with db.tx() as c:
             if c.execute("SELECT 1 FROM users WHERE username = ?", (body.username,)).fetchone():
                 raise HTTPException(409, "Username already taken")
             c.execute("INSERT INTO users (username, name, password_hash, role, department, employee_id,"
-                      " must_change_password, created_at, email) VALUES (?,?,?,?,?,?,1,?,?)",
+                      " must_change_password, created_at, email, approvals_override) VALUES (?,?,?,?,?,?,1,?,?,?)",
                       (body.username, body.name.strip(), hash_password(body.temporary_password), body.role,
                        body.department.strip(), body.employee_id, now_iso(),
-                       body.email.strip().lower() if body.email else None))
-        audit.record(user.username, user.role, "user_create", detail=f"{body.username} role={body.role}")
+                       body.email.strip().lower() if body.email else None, override))
+        audit.record(user.username, user.role, "user_create", detail=f"{body.username} role={body.role}"
+                     + (f" approvals={','.join(body.approvals) or 'none'}" if override is not None else ""))
         return _user_json(db.one(f"{_USER_FIELDS} WHERE u.username = ?", (body.username,)))
 
     @app.patch("/api/users/{username}")
@@ -834,7 +860,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         changes = body.model_dump(exclude_unset=True)
         if not changes:
             raise HTTPException(422, "Nothing to change")
-        _target(user, username, "change")
+        target = _target(user, username, "change")
+        if "approvals" in changes:
+            if username == user.username:
+                _refuse(user, "change your own approval rules: ask someone above you")
+            rules = changes.pop("approvals")  # None = back to the role's rules; the same authority check applies
+            stored = _check_approvals(user, changes.get("role") or target["role"], rules or [], username)
+            changes["approvals_override"] = stored if rules is not None else None
         if username == user.username and ("role" in changes or "department" in changes):
             _refuse(user, "change your own role or department: ask someone above you")
         if "role" in changes:

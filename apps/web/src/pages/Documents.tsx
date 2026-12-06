@@ -216,9 +216,9 @@ export function Documents() {
                       <div className="row-actions">
                         {canView && <button className="btn btn-sm" onClick={() => setViewing(d)} title="View"><Eye size={15} /><span className="btn-label">View</span></button>}
                         {canDownload && <button className="btn btn-sm btn-ghost" onClick={() => download(d)} title="Download" data-tour="btn-download"><Download size={15} /></button>}
-                        {!!user?.approvals?.some((a) => a !== "doc.upload") && (
+                        {!!user?.approvals?.some((a) => a !== "doc.upload" && a !== "doc.search") && (
                           <a className="btn btn-sm btn-ghost" title="Ask for approval (your level needs it for some actions)"
-                            href={`#/approvals?action=${user.approvals.find((a) => a !== "doc.upload")}&doc=${encodeURIComponent(d.id)}`}><Stamp size={15} /></a>
+                            href={`#/approvals?action=${user.approvals.find((a) => a !== "doc.upload" && a !== "doc.search")}&doc=${encodeURIComponent(d.id)}`}><Stamp size={15} /></a>
                         )}
                         <CopyLinkButton id={d.id} />
                         {canRetype && (

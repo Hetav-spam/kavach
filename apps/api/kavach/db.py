@@ -193,7 +193,8 @@ class Database:
         "failed_logins": "INTEGER NOT NULL DEFAULT 0",
         "locked_until": "TEXT",
         "created_at": "TEXT",
-        "email": "TEXT",                                      # where sign-in codes go (KAVACH_FEATURES=email_otp)
+        "email": "TEXT",
+        "approvals_override": "TEXT",  # JSON list replacing the role's approval rules for this person; NULL = role's                                      # where sign-in codes go (KAVACH_FEATURES=email_otp)
     }
 
     # The role ladder (access.py): rank orders roles from lowest to highest; label is the name people see.

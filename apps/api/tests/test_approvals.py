@@ -102,3 +102,38 @@ def test_rules_are_set_from_above_and_need_the_permission(client):
     doc = up(client, {}, "SOLO1").json()
     r = client.post("/api/approvals", headers=solo, json={"action": "doc.view", "doc_id": doc["id"], "reason": "need it"})
     assert r.status_code == 201  # the director (higher, holds doc.view, sees all) can approve
+
+
+def test_search_can_need_approval_off_by_default(client):
+    hr = person(client, "vikram", "hr")
+    assert client.get("/api/search", params={"q": "payslip"}, headers=hr).status_code == 200  # off by default
+    assert client.patch("/api/roles/hr", json={"approvals": ["doc.search"]}).status_code == 200
+    assert client.get("/api/documents", headers=hr).status_code == 200  # the list never needs approval
+    assert client.get("/api/search", params={"q": "payslip"}, headers=hr).status_code == 403
+    assert "needs an approved request" in last(client, "denied")["detail"]
+    rid = client.post("/api/approvals", headers=hr, json={"action": "doc.search", "reason": "payroll audit"}).json()["id"]
+    client.post(f"/api/approvals/{rid}/approve")
+    assert client.get("/api/search", params={"q": "payslip"}, headers=hr).status_code == 200
+    assert last(client, "search")["detail"].endswith(f"approved ticket #{rid}")
+    assert client.get("/api/search", params={"q": "payslip"}, headers=hr).status_code == 403  # one search each
+
+
+def test_per_person_rules_set_at_registration_and_only_from_above(client):
+    hr = person(client, "vikram", "hr")
+    client.post("/api/employees", json={"employee_id": "NEW1", "name": "New Clerk", "department": "Operations"})
+    body = {"username": "c.free", "name": "New Clerk", "role": "clerk", "department": "Operations",
+            "employee_id": "NEW1", "temporary_password": "temp-pass-2026-x", "approvals": []}
+    # HR (above clerk) registers a clerk whose uploads need no approval; the role default stays on for others.
+    r = client.post("/api/users", headers=hr, json=body)
+    assert r.status_code == 201, r.text
+    assert r.json()["approvals"] == [] and r.json()["approvals_own"] is True
+    users = {u["username"]: u for u in client.get("/api/users").json()}
+    assert users["c.free"]["approvals"] == []
+    # HR cannot set rules for its own level; the director can, and can reset a person to the role default.
+    peer = {**body, "username": "hr2", "role": "hr", "employee_id": None, "approvals": ["doc.view"]}
+    assert client.post("/api/users", headers=hr, json=peer).status_code == 403
+    assert client.patch("/api/users/vikram", headers=hr, json={"approvals": None}).status_code == 403  # own rules
+    r = client.patch("/api/users/c.free", headers=hr, json={"approvals": None})
+    assert r.json()["approvals"] == ["doc.upload"] and r.json()["approvals_own"] is False
+    assert "approvals_override=None" in last(client, "user_update")["detail"]
+    assert client.patch("/api/users/vikram", json={"approvals": ["doc.download"]}).json()["approvals"] == ["doc.download"]

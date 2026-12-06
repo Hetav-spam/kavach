@@ -59,7 +59,7 @@ class Denied(Exception):
 
 
 class ApprovalBody(BaseModel):
-    action: str = Field(pattern=r"^doc\.(upload|view|download|retype)$")
+    action: str = Field(pattern=r"^doc\.(upload|view|download|retype|search)$")
     doc_id: str | None = Field(None, max_length=64)
     employee_id: str | None = Field(None, pattern=_EMP_ID)
     reason: str = Field(min_length=3, max_length=300)
@@ -71,11 +71,12 @@ def take_approval(db: Database, user: User, action: str, *, doc_id: str | None =
     Returns the ticket id, or None when there is none (the caller refuses and audits). Roles without the rule: 0."""
     if action not in user.approvals:
         return 0
-    target, value = ("doc_id", doc_id) if doc_id else ("employee_id", employee_id)
+    target = ("doc_id = ?", doc_id) if doc_id else ("employee_id = ?", employee_id) if employee_id else \
+        ("COALESCE(doc_id, employee_id, '') = ?", "")  # search: no target
     with db.tx() as c:
-        row = c.execute(f"SELECT id FROM approval_requests WHERE requester = ? AND action = ? AND {target} = ?"
+        row = c.execute(f"SELECT id FROM approval_requests WHERE requester = ? AND action = ? AND {target[0]}"
                         " AND status = 'approved' AND expires_at > ? ORDER BY id LIMIT 1",
-                        (user.username, action, value, now_iso())).fetchone()
+                        (user.username, action, target[1], now_iso())).fetchone()
         if row is None:
             return None
         c.execute("UPDATE approval_requests SET status = 'used', used_at = ? WHERE id = ?", (now_iso(), row["id"]))
@@ -194,7 +195,7 @@ def mount(app: FastAPI, db: Database, audit: AuditLog, require: Callable, curren
             perms = set(changes["permissions"]) if changes.get("permissions") is not None else old
             check_grant(user, scope, perms, old)
             old_appr = set(json.loads(row["approvals"] or "[]"))
-            appr = set(changes["approvals"]) if changes.get("approvals") is not None else old_appr & perms
+            appr = set(changes["approvals"]) if changes.get("approvals") is not None else {a for a in old_appr if access.NEEDS_PERMISSION.get(a) in perms}
             if changes.get("approvals") is not None and appr != old_appr and row["rank"] >= user.rank:
                 # Approval rules bind a level from above: nobody loosens or sets the rules of their own level.
                 deny(user, f"cannot change the approval rules of {name}: only someone above it can")
@@ -316,7 +317,8 @@ def mount(app: FastAPI, db: Database, audit: AuditLog, require: Callable, curren
 
     def may_decide(user: User, row) -> bool:
         """Someone higher on the ladder who holds the permission themself and covers the department."""
-        return (row["requester"] != user.username and user.can(row["action"]) and user.rank > row["requester_rank"]
+        return (row["requester"] != user.username and user.can(access.NEEDS_PERMISSION[row["action"]])
+                and user.rank > row["requester_rank"]
                 and (user.search_scope == "all" or user.department == row["department"]))
 
     def apr_json(row) -> dict:
@@ -337,13 +339,15 @@ def mount(app: FastAPI, db: Database, audit: AuditLog, require: Callable, curren
     def ask_approval(body: ApprovalBody, user: Annotated[User, Depends(current_user)]):
         if user.must_change_password:
             raise HTTPException(403, "Change your temporary password first")
-        if body.action not in user.approvals or not user.can(body.action):
+        if body.action not in user.approvals:
             raise HTTPException(422, f"Your role does not need approval for {body.action}")
         if body.action == "doc.upload":
             if not body.employee_id:
                 raise HTTPException(422, "Choose whose record the upload is for")
             dept = in_scope(user, body.employee_id)["department"]
             doc_id, employee_id = None, body.employee_id
+        elif body.action == "doc.search":  # one search; the reason says what for
+            dept, doc_id, employee_id = user.department, None, None
         else:
             doc = db.one("SELECT department FROM documents WHERE id = ?", (body.doc_id or "",))
             if doc is None or not can_open(db, user, body.doc_id):
@@ -352,12 +356,12 @@ def mount(app: FastAPI, db: Database, audit: AuditLog, require: Callable, curren
         me = db.one("SELECT r.rank FROM users u JOIN roles r ON r.name = u.role WHERE u.username = ?", (user.username,))
         approvers = [u for u in (load_user(db, r["username"]) for r in db.all(
             "SELECT u.username FROM users u JOIN roles r ON r.name = u.role WHERE u.active = 1 AND r.rank > ?",
-            (me["rank"],))) if u and u.can(body.action) and (u.search_scope == "all" or u.department == dept)]
+            (me["rank"],))) if u and u.can(access.NEEDS_PERMISSION[body.action]) and (u.search_scope == "all" or u.department == dept)]
         if not approvers:
             raise HTTPException(422, "Nobody above your level can approve this yet. Ask for someone to be added.")
         if db.one("SELECT 1 FROM approval_requests WHERE requester = ? AND action = ? AND status = 'pending'"
-                  " AND expires_at > ? AND COALESCE(doc_id, employee_id) = ?",
-                  (user.username, body.action, now_iso(), doc_id or employee_id)):
+                  " AND expires_at > ? AND COALESCE(doc_id, employee_id, '') = ?",
+                  (user.username, body.action, now_iso(), doc_id or employee_id or "")):
             raise HTTPException(409, "You already have a pending request for this")
         expires = (datetime.now(timezone.utc) + timedelta(days=access.APPROVAL_DAYS)).isoformat(timespec="seconds")
         with db.tx() as c:

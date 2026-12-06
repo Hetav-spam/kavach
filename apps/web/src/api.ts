@@ -255,6 +255,10 @@ export interface Account {
   rank?: number;
   /** The signed-in manager may change this account (lower level, same department unless they see all). */
   manageable?: boolean;
+  /** Actions this person does only after approval from above. */
+  approvals?: string[];
+  /** True when set for this person rather than taken from their role. */
+  approvals_own?: boolean;
 }
 
 export interface SetupBody {
@@ -328,7 +332,11 @@ export const APPROVABLE: [string, string][] = [
   ["doc.view", "Open a document"],
   ["doc.download", "Download a document"],
   ["doc.retype", "Change a document's type"],
+  ["doc.search", "Search inside documents"],
 ];
+
+/** The permission an approvable action needs (searching is part of doc.read). */
+export const approvalNeeds = (a: string) => (a === "doc.search" ? "doc.read" : a);
 
 export interface UploadRequest {
   id: number;
@@ -505,9 +513,9 @@ export const api = {
   signOutEverywhere: () => json<void>("/me/sign-out-everywhere", post()),
 
   users: () => json<Account[]>("/users"),
-  createUser: (u: Pick<Account, "username" | "name" | "role" | "department" | "employee_id" | "email"> & { temporary_password: string }) =>
+  createUser: (u: Pick<Account, "username" | "name" | "role" | "department" | "employee_id" | "email"> & { temporary_password: string; approvals?: string[] | null }) =>
     json<Account>("/users", post(u), { silent: true }),
-  updateUser: (username: string, patch: Partial<Pick<Account, "name" | "role" | "department" | "employee_id" | "email" | "active">>) =>
+  updateUser: (username: string, patch: Partial<Pick<Account, "name" | "role" | "department" | "employee_id" | "email" | "active">> & { approvals?: string[] | null }) =>
     json<Account>(`/users/${encodeURIComponent(username)}`, { method: "PATCH", body: JSON.stringify(patch) }, { silent: true }),
   resetPassword: (username: string, temporary_password: string) =>
     json<Account>(`/users/${encodeURIComponent(username)}/reset-password`, post({ temporary_password }), { silent: true }),

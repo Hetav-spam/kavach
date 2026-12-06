@@ -39,7 +39,7 @@ export function Approvals() {
   }, []);
   useEffect(() => {
     void load();
-    if (rules.some((r) => r !== "doc.upload")) api.documents().then(setDocs, () => setDocs([]));
+    if (rules.some((r) => r !== "doc.upload" && r !== "doc.search")) api.documents().then(setDocs, () => setDocs([]));
     if (rules.includes("doc.upload")) api.employees().then(setEmployees, () => setEmployees([]));
   }, [load]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -48,8 +48,8 @@ export function Approvals() {
     setBusy(true);
     setError(null);
     try {
-      const upload = f.action === "doc.upload";
-      await api.askApproval({ action: f.action, reason: f.reason, ...(upload ? { employee_id: f.employee_id } : { doc_id: f.doc_id }) });
+      const t = f.action === "doc.search" ? {} : f.action === "doc.upload" ? { employee_id: f.employee_id } : { doc_id: f.doc_id };
+      await api.askApproval({ action: f.action, reason: f.reason, ...t });
       toast.success("Request sent. You can go ahead once someone above you approves it.");
       setF({ ...f, reason: "" });
       await load();
@@ -112,7 +112,9 @@ export function Approvals() {
                 {rules.map((r) => <option key={r} value={r}>{actionLabel(r)}</option>)}
               </select>
             </label>
-            {f.action === "doc.upload" ? (
+            {f.action === "doc.search" ? (
+              <p className="muted small">One approval covers one search. Say what you are looking for in the reason.</p>
+            ) : f.action === "doc.upload" ? (
               <label className="field"><span>Whose record</span>
                 <select className="input" value={f.employee_id} onChange={(e) => setF({ ...f, employee_id: e.target.value })} required>
                   <option value="">Select employee…</option>

@@ -58,6 +58,9 @@ export function Search() {
         ? "Searches inside OCR’d content: full-text normally, RAG (Haystack + Gemini) under high load. Your role filter runs before ranking."
         : "Full-text search across OCR’d content. Role filtering happens in the database before ranking."} />
 
+      {user?.approvals?.includes("doc.search") && (
+        <div className="callout">Your account needs approval before each search. <a href="#/approvals?action=doc.search">Ask on the Approvals page</a>.</div>
+      )}
       {rag && can("admin.manage") && <SearchEngine refreshKey={searches} />}
 
       <form className="searchbar" onSubmit={submit}>

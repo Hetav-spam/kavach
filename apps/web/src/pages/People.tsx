@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { KeyRound, Mail, Plus, UserCheck, UserX } from "lucide-react";
-import { api, ApiError, type Account, type Employee } from "../api";
+import { api, ApiError, APPROVABLE, type Account, type Employee } from "../api";
 import { useAuth } from "../auth";
 import { PageHeader } from "../components/Layout";
 import { Modal } from "../components/Modal";
@@ -22,6 +22,12 @@ export function People() {
   const [emp, setEmp] = useState<Employee>({ employee_id: "", name: "", department: user?.search_scope === "all" ? "" : user?.department ?? "" });
   const [nu, setNu] = useState(EMPTY_USER);
   const [reset, setReset] = useState<Account | null>(null);
+  const [rulesFor, setRulesFor] = useState<Account | null>(null);
+  const [rules, setRules] = useState<string[]>([]);
+  // New account: null = same approval rules as the role; a list = this person's own (only levels below yours).
+  const [nuRules, setNuRules] = useState<string[] | null>(null);
+  const toggleIn = (list: string[], a: string) => (list.includes(a) ? list.filter((x) => x !== a) : [...list, a]);
+  const actionText = (a: string) => APPROVABLE.find(([k]) => k === a)?.[1] ?? a;
   const [tempPw, setTempPw] = useState("");
   const [error, setError] = useState<string | null>(null);
 
@@ -59,9 +65,11 @@ export function People() {
 
   const addUser = async (e: FormEvent) => {
     e.preventDefault();
-    const body = { ...nu, username: nu.username.trim().toLowerCase(), employee_id: nu.employee_id || null, email: nu.email.trim() || null };
+    const body = { ...nu, username: nu.username.trim().toLowerCase(), employee_id: nu.employee_id || null, email: nu.email.trim() || null,
+      ...(nuRules ? { approvals: nuRules } : {}) };
     if (await run(() => api.createUser(body), `Account ${body.username} created. Share the temporary password privately.`)) {
       setNu({ ...EMPTY_USER, role: roles[0]?.name ?? "", department: ownDept ?? "" });
+      setNuRules(null);
     }
   };
 
@@ -116,9 +124,14 @@ export function People() {
                     <td className="small">
                       {!u.active ? "Deactivated" : u.locked_until && new Date(u.locked_until) > new Date() ? `Locked until ${formatDate(u.locked_until)}`
                         : u.must_change_password ? "Temporary password" : "Active"}
+                      {!!u.approvals?.length && <div className="muted small">Needs approval: {u.approvals.map(actionText).join(", ")}{u.approvals_own ? " (own)" : ""}</div>}
                     </td>
                     <td className="right">
                       {u.manageable !== false && <>
+                      {u.username !== user?.username && (
+                        <button className="btn btn-sm btn-ghost" title="Actions this person may do only after approval from above"
+                          onClick={() => { setRulesFor(u); setRules(u.approvals ?? []); }}>Approvals</button>
+                      )}
                       <button className="btn btn-sm btn-ghost" onClick={() => setEmail(u)}><Mail size={14} /> Email</button>
                       <button className="btn btn-sm btn-ghost" onClick={() => { setReset(u); setTempPw(""); }}><KeyRound size={14} /> Reset</button>
                       {u.username !== user?.username && (u.active ? (
@@ -167,6 +180,24 @@ export function People() {
           <label className="field"><span>Temporary password (at least 10 characters)</span>
             <input className="input" value={nu.temporary_password} onChange={(e) => setNu({ ...nu, temporary_password: e.target.value })} required minLength={10} autoComplete="off" />
           </label>
+          <fieldset className="field">
+            <span>Needs approval from above</span>
+            <label className="check">
+              <input type="checkbox" checked={nuRules === null} onChange={() => setNuRules(nuRules === null ? [] : null)} />
+              <span>Same as the role</span>
+            </label>
+            {nuRules !== null && (
+              <div className="checks">
+                {APPROVABLE.map(([a, text]) => (
+                  <label key={a} className="check">
+                    <input type="checkbox" checked={nuRules.includes(a)} onChange={() => setNuRules(toggleIn(nuRules, a))} />
+                    <span>{text}</span>
+                  </label>
+                ))}
+              </div>
+            )}
+            <small className="muted">Only for levels below yours. Only actions the role allows count.</small>
+          </fieldset>
           <button className="btn btn-primary"><Plus size={16} /> Create account</button>
         </form>
 
@@ -198,6 +229,26 @@ export function People() {
           </ul>
         </div>
       </div>
+
+      {rulesFor && (
+        <Modal title={`Approval rules for ${rulesFor.name}`} onClose={() => setRulesFor(null)}
+          footer={<>
+            <button className="btn btn-ghost" onClick={async () => { if (await run(() => api.updateUser(rulesFor.username, { approvals: null }), `${rulesFor.username} follows the role's rules`)) setRulesFor(null); }}>
+              Use the role's rules</button>
+            <button className="btn btn-primary" onClick={async () => { if (await run(() => api.updateUser(rulesFor.username, { approvals: rules }), `Approval rules saved for ${rulesFor.username}`)) setRulesFor(null); }}>
+              Save for this person</button>
+          </>}>
+          <p className="muted">Ticked actions need approval from someone above {rulesFor.name} each time. Only someone ranked above their level can change this, and saving signs them out so it applies at once.</p>
+          <div className="checks">
+            {APPROVABLE.map(([a, text]) => (
+              <label key={a} className="check">
+                <input type="checkbox" checked={rules.includes(a)} onChange={() => setRules(toggleIn(rules, a))} />
+                <span>{text}</span>
+              </label>
+            ))}
+          </div>
+        </Modal>
+      )}
 
       {reset && (
         <Modal title={`Reset password for ${reset.username}`} onClose={() => setReset(null)}

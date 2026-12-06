@@ -44,8 +44,17 @@ APPROVABLE: tuple[tuple[str, str], ...] = (
     ("doc.view", "Open a document"),
     ("doc.download", "Download a document"),
     ("doc.retype", "Change a document's type"),
+    ("doc.search", "Search inside documents (one search per approval)"),
 )
 APPROVABLE_NAMES = frozenset(a for a, _ in APPROVABLE)
+# The permission an approvable action needs. Searching is part of doc.read; the list itself never needs approval.
+NEEDS_PERMISSION = {a: ("doc.read" if a == "doc.search" else a) for a in APPROVABLE_NAMES}
+
+
+def effective_approvals(role_rules: str | None, person_rules: str | None, permissions: frozenset[str]) -> frozenset[str]:
+    """A person's own approval rules (set from above) replace their role's; only actions they hold count."""
+    rules = json.loads(person_rules) if person_rules is not None else json.loads(role_rules or "[]")
+    return frozenset(a for a in rules if a in APPROVABLE_NAMES and NEEDS_PERMISSION[a] in permissions)
 APPROVAL_DAYS = 7  # a ticket, pending or approved, lapses after this
 
 PERM_VERSION = "2"
@@ -74,7 +83,7 @@ def approval_problems(approvals: set[str], permissions: set[str]) -> list[str]:
     bad = approvals - APPROVABLE_NAMES
     if bad:
         return [f"These actions cannot need approval: {', '.join(sorted(bad))}"]
-    missing = approvals - permissions
+    missing = {a for a in approvals if NEEDS_PERMISSION[a] not in permissions}
     if missing:
         return [f"Tick the permission first: {', '.join(sorted(missing))}"]
     return []
