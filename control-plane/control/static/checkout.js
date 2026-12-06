@@ -1,21 +1,21 @@
-// Opens Razorpay Checkout; on success posts the three ids to /checkout/return, where the server verifies the
-// signature and re-fetches the payment before anything counts as paid.
+// Opens Razorpay Checkout for a one-time order (data-order) or an AutoPay mandate (data-subscription); on success
+// posts the ids and signature back, where the server verifies them before anything counts.
 (function () {
   var b = document.getElementById("pay");
   if (!b) return;
   b.addEventListener("click", function () {
     var d = b.dataset;
-    var rzp = new Razorpay({
-      key: d.key, order_id: d.order, amount: d.amount, currency: "INR", name: d.name, description: d.description,
+    var opts = {
+      key: d.key, currency: "INR", name: d.name, description: d.description,
       prefill: { email: d.email }, notes: { company: d.company }, theme: { color: "#203864" },
       handler: function (r) {
         var f = document.getElementById("done");
-        f.razorpay_order_id.value = r.razorpay_order_id;
-        f.razorpay_payment_id.value = r.razorpay_payment_id;
-        f.razorpay_signature.value = r.razorpay_signature;
+        Object.keys(r).forEach(function (k) { if (f[k]) f[k].value = r[k]; });
         f.submit();
       }
-    });
-    rzp.open();
+    };
+    if (d.subscription) { opts.subscription_id = d.subscription; }
+    else { opts.order_id = d.order; opts.amount = d.amount; }
+    new Razorpay(opts).open();
   });
 })();

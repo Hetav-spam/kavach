@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import JSONResponse, RedirectResponse, Response
 from sqlalchemy import select
 
-from . import auth, billing, credits, hours, lifecycle
+from . import auth, autopay, billing, credits, hours, lifecycle
 from .billing import BillingError, Checkout
 from .core import EMAIL, company, emails, log_event, subscription
 from .db import (aware, companies, contacts, credit_ledger, invoices, servers, subscriptions, utcnow,
@@ -117,13 +117,19 @@ async def webhook(request: Request, c: C) -> Response:
                 return JSONResponse({"ok": True, "duplicate": True})
             conn.execute(webhook_events.insert().values(id=event_id, ts=utcnow(), event=event[:60]))
     pay = (data.get("payload", {}).get("payment", {}) or {}).get("entity", {})
-    if event in ("payment.captured", "order.paid") and pay.get("id") and pay.get("order_id"):
-        try:
+    try:
+        if event.startswith("subscription."):
+            sub = (data.get("payload", {}).get("subscription", {}) or {}).get("entity", {})
+            autopay.on_event(c.engine, c.s, c.gw, c.mailer, event, sub, pay)
+        elif event in ("payment.captured", "order.paid") and pay.get("id") and pay.get("order_id"):
             billing.confirm_payment(c.engine, c.s, c.gw, c.mailer, pay["order_id"], pay["id"])
-        except GatewayError:
-            raise HTTPException(503, "retry later") from None  # gateway retries the webhook
-    elif event == "payment.failed" and pay.get("order_id"):
-        log.info("payment failed for order %s", pay["order_id"])
+        elif event == "payment.failed" and pay.get("order_id"):
+            log.info("payment failed for order %s", pay["order_id"])
+    except GatewayError:
+        if event_id:  # forget the id so the gateway's retry is processed, not dropped as a duplicate
+            with c.engine.begin() as conn:
+                conn.execute(webhook_events.delete().where(webhook_events.c.id == event_id))
+        raise HTTPException(503, "retry later") from None
     return JSONResponse({"ok": True})
 
 
@@ -198,6 +204,8 @@ def billing_page(request: Request, c: C, msg: str = "", err: str = "") -> Respon
                             .order_by(invoices.c.id.desc())).all()
         bal = credits.balance(conn, cid)
         used = credits.used_this_month(conn, cid, now)
+        ap = autopay.current(conn, cid)
+        _, next_amount = autopay.renewal_terms(conn, c.s, cid) if sub.period_end else (None, 0)
     plan = PLANS[sub.plan]
     ok, lock_reason, _ = hours.can_change(aware(comp.office_hours_set_at), aware(comp.office_hours_changed_at),
                                           comp.office_hours_corrected, now)
@@ -207,7 +215,9 @@ def billing_page(request: Request, c: C, msg: str = "", err: str = "") -> Respon
                 invoices=invs, balance=bal, used=used, day=day, hours_ok=ok, hours_lock=lock_reason,
                 hours_text=hours.describe(comp.office_hours), end=billing.period_end_text(sub.period_end),
                 monthly=monthly_subtotal(plan, sub.seats, sub.cycle, sub.always_on), msg=msg, err=err,
-                csrf=csrf_token(c.s.secret_key, request.cookies.get(auth.COOKIE["owner"], "")), me=sess.subject)
+                csrf=csrf_token(c.s.secret_key, request.cookies.get(auth.COOKIE["owner"], "")), me=sess.subject,
+                autopay=ap, autopay_text=autopay.describe(ap) if ap else "", next_amount=next_amount,
+                upi_limit=autopay.UPI_LIMIT)
 
 
 def _back(msg: str = "", err: str = "") -> RedirectResponse:
@@ -233,6 +243,39 @@ def renew(request: Request, c: C, csrf: Annotated[str, Form()] = "") -> Response
     require_csrf(request, c, "owner", csrf)
     return _order_or_back(request, c, lambda conn: billing.renewal_order(conn, c.s, c.gw, sess.company_id),
                           "Renew your plan")
+
+
+@router.post("/billing/autopay")
+def autopay_switch(request: Request, c: C, action: Annotated[str, Form()], csrf: Annotated[str, Form()] = "") -> Response:
+    sess = owner(request, c)
+    require_csrf(request, c, "owner", csrf)
+    if action == "off":
+        with c.engine.begin() as conn:
+            autopay.cancel(conn, c.gw, sess.company_id, f"turned off by {sess.subject}")
+        return _back(msg="AutoPay is off. Renew by hand before the end date.")
+    try:
+        with c.engine.begin() as conn:
+            ap = autopay.start(conn, c.s, c.gw, sess.company_id)
+            comp = company(conn, sess.company_id)
+            email = (emails(conn, sess.company_id, "billing") or [""])[0]
+    except BillingError as exc:
+        return _back(err=str(exc))
+    return page(request, "autopay.html", ap=ap, comp=comp, email=email, key_id=c.gw.key_id)
+
+
+@router.post("/checkout/autopay-return")
+def autopay_return(request: Request, c: C, razorpay_subscription_id: Annotated[str, Form()] = "",
+                   razorpay_payment_id: Annotated[str, Form()] = "",
+                   razorpay_signature: Annotated[str, Form()] = "") -> Response:
+    limit(request, c, "checkout", 30, 3600)
+    if not autopay.authenticated(c.engine, c.gw, razorpay_subscription_id, razorpay_payment_id, razorpay_signature):
+        return page(request, "message.html", 400, title="AutoPay not confirmed",
+                    text="We could not confirm the mandate. If you approved it, it is confirmed automatically within "
+                         "a few minutes.")
+    return page(request, "message.html", title="AutoPay is set up",
+                text="Each renewal will be charged on the day your plan ends. You get a notice 24 hours before every "
+                     "charge, and you can turn AutoPay off on the billing page or in your UPI app at any time.",
+                link="/billing")
 
 
 @router.post("/billing/plan")
@@ -326,6 +369,8 @@ def cancel(request: Request, c: C, action: Annotated[str, Form()], csrf: Annotat
         conn.execute(subscriptions.update().where(subscriptions.c.company_id == sess.company_id).values(
             cancel_at_period_end=action == "cancel", updated_at=utcnow()))
         log_event(conn, sess.company_id, "cancel" if action == "cancel" else "cancel_undone", by=sess.subject)
+        if action == "cancel":
+            autopay.cancel(conn, c.gw, sess.company_id, "plan cancelled by owner")
     return _back(msg="Cancelled: the plan runs to the end of the paid period." if action == "cancel"
                  else "Cancellation undone.")
 

@@ -60,6 +60,24 @@ class Razorpay:
         d = self._call("GET", f"/payments/{payment_id}")
         return Payment(d["id"], d.get("order_id") or "", int(d["amount"]), d["status"], d.get("method", ""))
 
+    # -- AutoPay (Razorpay Subscriptions: UPI AutoPay, card and bank e-mandates) ----------------------------------
+    def create_plan(self, period: str, amount: int, name: str, notes: dict[str, str]) -> str:
+        data = self._call("POST", "/plans", json={"period": period, "interval": 1, "notes": notes,
+                                                  "item": {"name": name[:80], "amount": amount, "currency": "INR"}})
+        return data["id"]
+
+    def create_subscription(self, plan_id: str, start_at: int, total_count: int, notes: dict[str, str]) -> dict:
+        return self._call("POST", "/subscriptions", json={"plan_id": plan_id, "total_count": total_count,
+                                                          "quantity": 1, "start_at": start_at, "customer_notify": 1,
+                                                          "notes": notes})
+
+    def cancel_subscription(self, subscription_id: str) -> None:
+        self._call("POST", f"/subscriptions/{subscription_id}/cancel", json={"cancel_at_cycle_end": 0})
+
+    def subscription_signature_ok(self, subscription_id: str, payment_id: str, signature: str) -> bool:
+        mac = hmac.new(self._secret.encode(), f"{payment_id}|{subscription_id}".encode(), hashlib.sha256).hexdigest()
+        return bool(self._secret) and hmac.compare_digest(mac, signature or "")
+
     def checkout_signature_ok(self, order_id: str, payment_id: str, signature: str) -> bool:
         mac = hmac.new(self._secret.encode(), f"{order_id}|{payment_id}".encode(), hashlib.sha256).hexdigest()
         return bool(self._secret) and hmac.compare_digest(mac, signature or "")

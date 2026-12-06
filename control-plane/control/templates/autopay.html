@@ -1,0 +1,22 @@
+{% extends "base.html" %}{% block mainclass %}narrow{% endblock %}
+{% block title %}Set up AutoPay{% endblock %}
+{% block body %}
+<h1>Set up AutoPay</h1>
+<div class="card">
+  <p>{{ comp.name }}: each renewal of <b>Rs {{ ap.amount|rupees }}</b> (incl. GST) is charged on the day the plan ends.
+  You approve the mandate once now; a small authorisation amount may be charged and refunded.</p>
+  {% if ap.over_upi_limit %}<div class="warn">This is above Rs 15,000: with UPI you approve each renewal in your UPI app
+  when it comes due (NPCI rule). A bank mandate (net banking or debit card) charges without that step.</div>{% endif %}
+  <p><button id="pay" type="button" data-key="{{ key_id }}" data-subscription="{{ ap.subscription_id }}"
+     data-name="{{ s.seller_name }}" data-description="{{ s.product }} AutoPay" data-email="{{ email }}"
+     data-company="{{ comp.name }}">Approve AutoPay</button></p>
+  <form id="done" method="post" action="/checkout/autopay-return">
+    <input type="hidden" name="razorpay_subscription_id"><input type="hidden" name="razorpay_payment_id">
+    <input type="hidden" name="razorpay_signature">
+  </form>
+  <p class="note">You get a notice 24 hours before every charge and can stop AutoPay any time on the billing page or
+  in your UPI app.</p>
+</div>
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script src="/static/checkout.js"></script>
+{% endblock %}

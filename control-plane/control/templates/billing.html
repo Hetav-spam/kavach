@@ -20,7 +20,18 @@
 <div class="card">
   <h2 style="margin-top:0">Renew</h2>
   {% if sub.pending_change %}<p class="note">At renewal: {{ sub.pending_change }}</p>{% endif %}
-  <form method="post" action="/billing/renew"><input type="hidden" name="csrf" value="{{ csrf }}"><button>Renew now (UPI, card, net banking)</button></form>
+  {% if autopay and autopay.status in ('authenticated', 'active') and sub.stage == 'active' %}
+    <p>AutoPay is {{ autopay_text }}: Rs {{ autopay.amount|rupees }} will be charged on {{ end }}. You get a notice 24 hours before.</p>
+    <form method="post" action="/billing/autopay"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="off"><button class="ghost">Turn AutoPay off</button></form>
+  {% else %}
+    {% if autopay %}<p class="note">AutoPay: {{ autopay_text }}.</p>{% endif %}
+    <form method="post" action="/billing/renew"><input type="hidden" name="csrf" value="{{ csrf }}"><button>Renew now (UPI, card, net banking)</button></form>
+    {% if sub.stage in ('active', 'grace') and not sub.cancel_at_period_end and not autopay %}
+    <h2>AutoPay</h2>
+    <p>Renew automatically on the end date (Rs {{ next_amount|rupees }} incl. GST) by UPI AutoPay, card or bank mandate. {% if next_amount > upi_limit %}<span class="note">Above Rs 15,000, UPI asks you to approve each charge in your UPI app; a bank mandate doesn't.</span>{% endif %}</p>
+    <form method="post" action="/billing/autopay"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="on"><button class="ghost">Set up AutoPay</button></form>
+    {% endif %}
+  {% endif %}
 </div>
 
 <div class="card">

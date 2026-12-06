@@ -214,15 +214,24 @@ def confirm_payment(engine: Engine, s: Settings, gw: Razorpay, mailer: Mailer, g
                          .values(status="paid", paid_at=utcnow(), gateway_payment_id=pay.id))
         if n.rowcount != 1:
             return o.company_id
-        _apply(conn, s, o)
-        inv = _invoice(conn, s, o)
-        log_event(conn, o.company_id, "payment", order=o.id, kind=o.kind, total=o.total, method=pay.method,
-                  invoice=inv)
-        notify(conn, mailer, o.company_id, f"receipt:{o.id}", emails(conn, o.company_id),
-               f"{s.product}: payment received, invoice {inv}",
-               f"Thank you. We received Rs {rupees(o.total)} for: {o.payload.get('description', o.kind)}.\n\n"
-               f"Invoice {inv} is on your billing page: {s.public_url}/billing\n\n{s.seller_name}")
+        apply_paid(conn, s, o, mailer, pay.method, manual=True, gw=gw)
         return o.company_id
+
+
+def apply_paid(conn: Connection, s: Settings, o, mailer: Mailer, method: str, manual: bool,  # noqa: ANN001
+               gw: Razorpay | None = None) -> str:
+    """Apply a paid order once: subscription/credits/add-on, GST invoice, log, receipt email."""
+    _apply(conn, s, o)
+    inv = _invoice(conn, s, o)
+    log_event(conn, o.company_id, "payment", order=o.id, kind=o.kind, total=o.total, method=method, invoice=inv)
+    if manual and o.kind == "renewal" and gw is not None:
+        from . import autopay  # a hand-paid renewal ends the mandate, so it can't charge the same period again
+        autopay.cancel(conn, gw, o.company_id, "renewed by hand")
+    notify(conn, mailer, o.company_id, f"receipt:{o.id}", emails(conn, o.company_id),
+           f"{s.product}: payment received, invoice {inv}",
+           f"Thank you. We received Rs {rupees(o.total)} for: {o.payload.get('description', o.kind)}.\n\n"
+           f"Invoice {inv} is on your billing page: {s.public_url}/billing\n\n{s.seller_name}")
+    return inv
 
 
 def _apply(conn: Connection, s: Settings, o) -> None:  # noqa: ANN001

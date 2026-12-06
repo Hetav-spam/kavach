@@ -232,6 +232,30 @@ email_codes = Table(
     Column("expires_at", TS, nullable=False),
 )
 
+autopay = Table(
+    "autopay", md,
+    Column("company_id", String(36), ForeignKey("companies.id"), primary_key=True),
+    Column("subscription_id", String(64), nullable=False, unique=True),  # gateway subscription (mandate)
+    Column("plan_id", String(64), nullable=False),
+    Column("amount", BigInteger, nullable=False),          # paise per charge incl. GST, as authorised
+    Column("payload", JSON, nullable=False),               # plan, seats, cycle, always_on the charge renews
+    Column("status", String(16), nullable=False),          # created | authenticated | active | pending | halted | cancelled
+    Column("created_at", TS, nullable=False),
+    Column("updated_at", TS, nullable=False),
+)
+
+backups = Table(
+    "backups", md,
+    Column("id", ID, primary_key=True, autoincrement=True),
+    Column("company_id", String(36), ForeignKey("companies.id"), nullable=False, index=True),
+    Column("object", String(200), nullable=False, unique=True),  # <company_id>/<UTC time>.vbk in the backup bucket
+    Column("status", String(10), nullable=False),          # uploading | done | deleted
+    Column("size", BigInteger, nullable=False, default=0),
+    Column("sha256", String(64), nullable=False, default=""),
+    Column("created_at", TS, nullable=False),
+    Column("finished_at", TS, nullable=True),
+)
+
 webhook_events = Table(
     "webhook_events", md,
     Column("id", String(80), primary_key=True),            # gateway event id: replays are ignored

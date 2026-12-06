@@ -91,6 +91,8 @@ class FakeRazorpayAPI:
     def __init__(self) -> None:
         self.orders: dict[str, dict] = {}
         self.payments: dict[str, dict] = {}
+        self.plans: dict[str, dict] = {}
+        self.subscriptions: dict[str, dict] = {}
         self.n = itertools.count(1)
 
     def handler(self, request: httpx.Request) -> httpx.Response:
@@ -100,6 +102,18 @@ class FakeRazorpayAPI:
             oid = f"order_{next(self.n)}"
             self.orders[oid] = body
             return httpx.Response(200, json={"id": oid, **body})
+        if request.method == "POST" and request.url.path == "/v1/plans":
+            pid = f"plan_{next(self.n)}"
+            self.plans[pid] = json.loads(request.content)
+            return httpx.Response(200, json={"id": pid, **self.plans[pid]})
+        if request.method == "POST" and request.url.path == "/v1/subscriptions":
+            sid = f"sub_{next(self.n)}"
+            self.subscriptions[sid] = {**json.loads(request.content), "status": "created"}
+            return httpx.Response(200, json={"id": sid, **self.subscriptions[sid]})
+        if request.method == "POST" and request.url.path.endswith("/cancel"):
+            sid = request.url.path.split("/")[-2]
+            self.subscriptions[sid]["status"] = "cancelled"
+            return httpx.Response(200, json={"id": sid, "status": "cancelled"})
         if request.method == "GET" and request.url.path.startswith("/v1/payments/"):
             p = self.payments.get(request.url.path.rsplit("/", 1)[1])
             return httpx.Response(200, json=p) if p else httpx.Response(404, json={})
@@ -111,6 +125,14 @@ class FakeRazorpayAPI:
                               "amount": self.orders[order_id]["amount"] if amount is None else amount}
         sig = hmac.new(KEY_SECRET.encode(), f"{order_id}|{pid}".encode(), hashlib.sha256).hexdigest()
         return pid, sig
+
+    def charge(self, subscription_id: str, amount: int | None = None, status: str = "captured") -> str:
+        """A renewal debit on a mandate, as Razorpay records it."""
+        pid = f"pay_{next(self.n)}"
+        plan = self.plans[self.subscriptions[subscription_id]["plan_id"]]
+        self.payments[pid] = {"id": pid, "order_id": f"order_{next(self.n)}", "status": status, "method": "upi",
+                              "amount": plan["item"]["amount"] if amount is None else amount}
+        return pid
 
 
 @pytest.fixture

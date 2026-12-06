@@ -20,7 +20,7 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy import select
 from sqlalchemy.engine import Engine
 
-from . import credits
+from . import autopay, credits
 from .billing import IST
 from .cloud import Cloud
 from .config import Settings
@@ -28,7 +28,7 @@ from .core import company, emails, log_event, subscription
 from .db import aware, companies, server_sessions, servers, subscriptions, utcnow
 from .fleet import open_session, stop
 from .mailer import Mailer, notify
-from .pricing import PLANS
+from .pricing import PLANS, rupees
 from .signing import Signer
 
 log = logging.getLogger("control.lifecycle")
@@ -54,9 +54,13 @@ def stage_for(day: int) -> str:
     return "deleted"
 
 
-def _message(s: Settings, name: str, slug: str, day: int, end: str) -> tuple[str, str]:
-    p, bill, gate = s.product, f"{s.public_url}/billing", f"{s.public_url}/w/{slug}"
+def _message(s: Settings, name: str, slug: str, day: int, end: str, auto: int = 0) -> tuple[str, str]:
+    p, bill = s.product, f"{s.public_url}/billing"
     stop_on = "day 30"
+    if day < 0 and auto:
+        return (f"{p}: AutoPay renews your plan on {end}",
+                f"{name}'s {p} plan renews automatically on {end}: Rs {rupees(auto)} will be charged through your "
+                f"AutoPay mandate. To change or stop it, go to {bill} or your UPI app before then.")
     if day < 0:
         return (f"{p}: your plan renews on {end} ({-day} day{'s' if day != -1 else ''} left)",
                 f"{name}'s {p} plan ends on {end}. Renew by UPI, card or net banking at {bill} so nothing changes.\n"
@@ -136,7 +140,9 @@ def _one(engine: Engine, s: Settings, cloud: Cloud, signer: Signer, mailer: Mail
         if due and day - due[-1] < 15:  # the latest reminder only; don't send stale ones after a long outage
             d = due[-1]
             key = f"lifecycle:{d}:{aware(sub.period_end).date().isoformat()}"
-            subj, body = _message(s, c.name, c.slug, d, end_text)
+            ap = autopay.current(conn, cid)
+            auto = ap.amount if ap and ap.status in ("authenticated", "active") else 0
+            subj, body = _message(s, c.name, c.slug, d, end_text, auto)
             if d != DELETE_DAY:
                 notify(conn, mailer, cid, key, emails(conn, cid), subj, body)
         if new != sub.stage and _rank(new) > _rank(sub.stage) and new != "deleted":  # _delete sets that when done
