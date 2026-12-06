@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 
-export type Route = "documents" | "upload" | "search" | "audit" | "proofs" | "access" | "deletions" | "roles" | "types" | "people" | "account" | "doc";
+export type Route = "documents" | "upload" | "search" | "audit" | "proofs" | "access" | "deletions" | "roles" | "types" | "people" | "account" | "doc" | "insights";
 
-const ROUTES: Route[] = ["documents", "upload", "search", "audit", "proofs", "access", "deletions", "roles", "types", "people", "account", "doc"];
+const ROUTES: Route[] = ["documents", "upload", "search", "audit", "proofs", "access", "deletions", "roles", "types", "people", "account", "doc", "insights"];
 
 export function parseHash(hash: string): Route {
   const name = hash.replace(/^#\/?/, "").split(/[/?]/)[0];

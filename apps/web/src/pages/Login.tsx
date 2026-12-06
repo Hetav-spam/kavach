@@ -7,6 +7,7 @@ import { StackedLogo, Wordmark } from "../components/Logo";
 import { useProtectionFacts } from "../components/BrandCard";
 import { InstallApp } from "../components/InstallApp";
 import { OtpStep } from "../components/OtpStep";
+import { ForgotPassword } from "../components/ForgotPassword";
 
 export function Login() {
   const { login, config } = useAuth();
@@ -89,6 +90,7 @@ export function Login() {
             {busy ? <><span className="spinner" /> Signing in…</> : "Sign in"}
           </button>
         </form>
+        {config?.features.email_invites && <p style={{ marginTop: 12, textAlign: "center" }}><ForgotPassword /></p>}
         <p className="login-foot"><Lock size={14} /> Every sign-in is recorded in the audit log.</p>
 
         {demo && (

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { KeyRound, Mail, Plus, UserCheck, UserX } from "lucide-react";
+import { KeyRound, Mail, Plus, Send, UserCheck, UserX } from "lucide-react";
 import { api, ApiError, type Account, type Employee } from "../api";
 import { useAuth } from "../auth";
 import { PageHeader } from "../components/Layout";
@@ -7,6 +7,7 @@ import { Modal } from "../components/Modal";
 import { useToast } from "../components/Toast";
 import { formatDate } from "../format";
 import { SkeletonRows } from "../components/Skeleton";
+import { ops } from "../ops";
 
 const EMPTY_USER = { username: "", name: "", role: "employee", department: "", employee_id: "", email: "", temporary_password: "" };
 
@@ -136,6 +137,10 @@ export function People() {
                     <td className="right">
                       <button className="btn btn-sm btn-ghost" onClick={() => setEmail(u)}><Mail size={14} /> Email</button>
                       <button className="btn btn-sm btn-ghost" onClick={() => { setReset(u); setTempPw(""); }}><KeyRound size={14} /> Reset</button>
+                      {config?.features.email_invites && u.active && u.email && (
+                        <button className="btn btn-sm btn-ghost" title="Email a link to choose a password (72 hours, works once)"
+                          onClick={() => void run(() => ops.invite(u.username), `Invite emailed to ${u.email}`)}><Send size={14} /> Invite</button>
+                      )}
                       {u.username !== user?.username && (u.active ? (
                         <button className="btn btn-sm btn-ghost" onClick={() => void run(() => api.updateUser(u.username, { active: false }), `${u.username} deactivated`)}><UserX size={14} /> Deactivate</button>
                       ) : (

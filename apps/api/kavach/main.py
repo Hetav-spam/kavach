@@ -17,6 +17,7 @@ from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from . import ops
 from . import otp as otp_mod
 from . import progress as progress_mod
 from . import proofs as proofs_mod
@@ -29,6 +30,7 @@ from .config import ALL_FEATURES, VERSION, Settings, load_settings
 from .crypto import FILE_CIPHER_NAME, KEY_WRAP_NAME, KeyRing, read_master_secret, shannon_entropy
 from .db import Database
 from .ocr import tesseract_available
+from .quota import Quota
 from .seed import DEMO_LOGINS, DEMO_PASSWORD, seed_config, seed_people
 from .vault import VaultError, crypto_shred, doc_types, open_plaintext, store
 
@@ -161,6 +163,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or load_settings()
     if settings.on("email_otp") and not (settings.smtp_host and settings.smtp_from):
         raise RuntimeError("KAVACH_FEATURES=email_otp needs KAVACH_SMTP_HOST and KAVACH_SMTP_FROM")
+    ops.check_setup(settings)
     keys = KeyRing(read_master_secret(settings.master_key_file))
     db = Database(settings.db_path)
     audit = AuditLog(db, keys)
@@ -855,6 +858,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         audit.record(user.username, user.role, "employee_update",
                      detail=f"{employee_id}: " + ", ".join(f"{k}={v}" for k, v in changes.items()))
         return dict(db.one("SELECT * FROM employees WHERE employee_id = ?", (employee_id,)))
+
+    # ---- commercial features (ops.py): each behind its own flag --------------------------------------------------
+    ops.register_all(app, ops.Ctx(settings, db, keys, audit, current_user, require, feature, _company, rag,
+                                  Quota(db, keys.jwt_secret)))
 
     # ---- web app -----------------------------------------------------------------------------------------------
     if settings.web_dist and (settings.web_dist / "index.html").exists():

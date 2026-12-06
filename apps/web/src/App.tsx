@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { useAuth } from "./auth";
-import { useRoute, type Route } from "./router";
+import { parseHash, useRoute, type Route } from "./router";
 import { Layout, useNav } from "./components/Layout";
 import { Login } from "./pages/Login";
 import { Documents } from "./pages/Documents";
@@ -17,6 +17,10 @@ import { Account, ForcedPasswordChange } from "./pages/Account";
 import { Setup } from "./pages/Setup";
 import { DocLink } from "./pages/DocLink";
 import { ShieldIcon } from "./components/Logo";
+import { HelpDialog } from "./components/HelpDialog";
+import { Insights } from "./pages/Insights";
+import { SetPassword } from "./pages/SetPassword";
+import { startErrorReports, startTracking } from "./ops";
 
 const PAGES: Record<Route, () => React.JSX.Element> = {
   documents: Documents,
@@ -31,6 +35,7 @@ const PAGES: Record<Route, () => React.JSX.Element> = {
   people: People,
   account: Account,
   doc: DocLink,
+  insights: Insights,
 };
 
 export function App() {
@@ -39,6 +44,10 @@ export function App() {
   const nav = useNav();
   // A file link (#/doc/<id>) is open to every signed-in role; the server decides per file (403 + audit row).
   const allowed = route === "doc" || nav.some((n) => n.route === route);
+
+  const f = config?.features;
+  useEffect(() => (f?.error_reports ? startErrorReports() : undefined), [f?.error_reports]);
+  useEffect(() => (user && f?.analytics ? startTracking(() => parseHash(location.hash)) : undefined), [user, f?.analytics]);
 
   // Deep link to a page this role can't use → fall back to Documents.
   useEffect(() => {
@@ -53,6 +62,8 @@ export function App() {
       </div>
     );
   }
+  // Emailed invite or reset link: works signed out (the link is the proof).
+  if (f?.email_invites && /^#\/?set-password/.test(location.hash)) return <SetPassword />;
   if (!user) return config?.setup_needed ? <Setup /> : <Login />;
   if (user.must_change_password) return <ForcedPasswordChange />;
 
@@ -60,6 +71,7 @@ export function App() {
   return (
     <Layout route={route === "doc" ? "documents" : allowed ? route : "documents"}>
       <Page key={route} />
+      {f?.support && <HelpDialog />}
     </Layout>
   );
 }

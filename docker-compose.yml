@@ -44,6 +44,12 @@ services:
       KAVACH_SMTP_PASSWORD: ${KAVACH_SMTP_PASSWORD:-}
       KAVACH_SMTP_FROM: ${KAVACH_SMTP_FROM:-}
       KAVACH_SMTP_TLS: ${KAVACH_SMTP_TLS:-starttls}
+      # Commercial features (apps/api/kavach/ops.py)
+      KAVACH_PUBLIC_URL: ${KAVACH_PUBLIC_URL:-}
+      KAVACH_SUPPORT_EMAIL: ${KAVACH_SUPPORT_EMAIL:-}
+      KAVACH_SALES_EMAIL: ${KAVACH_SALES_EMAIL:-}
+      KAVACH_SENTRY_DSN: ${KAVACH_SENTRY_DSN:-}
+      KAVACH_ENV: ${KAVACH_ENV:-production}
     volumes:
       - kavach-data:/data                 # ciphertext + SQLite only
       - ./secrets:/run/secrets:ro          # master key, mounted read-only like a Docker secret

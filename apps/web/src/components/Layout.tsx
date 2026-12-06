@@ -7,6 +7,7 @@ import { RoleBadge } from "./Badges";
 import { ScreenTip, Tour } from "./Guide";
 import { GuideDrawer } from "./GuideDrawer";
 import { ProgressProvider, useProgress } from "./Progress";
+import { openHelp } from "./HelpDialog";
 
 /** Tour anchors (design: Tour) for the nav entries that have one. */
 const ANCHOR: Partial<Record<Route, string>> = {
@@ -37,6 +38,8 @@ export function useNav(): NavItem[] {
     !!f?.two_person_delete && isAdmin && { route: "deletions", label: "Deletion requests", place: "menu" },
     !!f?.roles_ui && isAdmin && { route: "roles", label: "Roles", place: "menu" },
     !!f?.types_ui && isAdmin && { route: "types", label: "Document types", place: "menu" },
+    can("admin.manage") && !!(f?.analytics || f?.data_requests || f?.support || f?.experiments || f?.contact_sales)
+      && { route: "insights", label: "Insights", place: "menu" },
     { route: "account", label: "Account and sessions", place: "menu" },
   ];
   return items.filter((x): x is NavItem => !!x);
@@ -143,6 +146,11 @@ function AccountMenu({ route, items, phoneExtra, onGuide }: { route: Route; item
           {onGuide && (
             <button role="menuitem" className="phone-only" onClick={() => { onGuide(); setOpen(false); }}>
               <Compass size={16} /> Guide
+            </button>
+          )}
+          {config?.features.support && (
+            <button role="menuitem" onClick={() => { openHelp(); setOpen(false); }} data-track="help_open">
+              <LifeBuoy size={16} /> Help and feedback
             </button>
           )}
           <button role="menuitem" onClick={logout}>

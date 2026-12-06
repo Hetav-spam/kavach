@@ -67,7 +67,7 @@ export function siteFooter(): string {
   return `<footer class="kv-sitefooter">
   <div class="kv-wrap">
     <div><img src="/site/brand/kavach-horizontal-on-dark.svg" alt="Kavach" width="116" height="33"><p>${esc(SITE.tagline)}</p></div>
-    ${col("Product", [["/features", "Features"], ["/security", "Security"], ["/pricing", "Pricing"], ["/download", "Download"], [SITE.dashboard, "Dashboard"]])}
+    ${col("Product", [["/features", "Features"], ["/security", "Security"], ["/pricing", "Pricing"], ["/contact", "Contact sales"], ["/download", "Download"], [SITE.dashboard, "Dashboard"]])}
     ${col("Help", [["/help", "Guide"], ["/help#protected", "How files are protected"], ["/help#who", "Who can see what"], ["/#faq", "FAQ"]])}
     ${col("Legal", [["/privacy", "Privacy policy"], ["/terms", "Terms of service"], ["/security-disclosure", "Security disclosure"]])}
     <div class="kv-sitefooter-base"><span>© 2026 ${esc(SITE.company)} · Kavach</span><span>Sample data belongs to ${esc(SITE.sampleCompany)}.</span></div>

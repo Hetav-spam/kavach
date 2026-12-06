@@ -11,7 +11,14 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 - [x] Admin People page: employees, accounts, roles, deactivate, reset password (temporary, must change)
 - [x] Password policy (≥ 10 chars, not the username), Argon2id, lockout after 5 failures for 15 min
 - [x] Sessions end on password change, reset, deactivation, role change and "sign out everywhere"
-- [ ] Email for password reset and invites (Resend, as Invaq) instead of admin-typed temporary passwords
+- [x] Email for password reset and invites (`email_invites` flag, `test_ops.py`)
+- [ ] Turn on `email_invites` per install: set `KAVACH_PUBLIC_URL` (the install's https address) and SMTP
+- [ ] Wire the upload-request email (`mailer.upload_request`) into HR upload requests once PR 24 is merged
+- [ ] Support inbox: create the Harkeswanen support and sales mailboxes, set `KAVACH_SUPPORT_EMAIL` / `KAVACH_SALES_EMAIL`, turn on `support` (every install) and `contact_sales` (the website install only)
+- [ ] GlitchTip: stand it up (production plan thread), create one project per install, set `KAVACH_SENTRY_DSN`, turn on `error_reports`; add an uptime monitor on `https://<install>/api/health/ready`
+- [ ] Decide `analytics` (usage tracking) per customer and mention it in their DPA; `experiments` only on the website install
+- [ ] Data requests: legal review of the erasure wording and of which HR records must be kept despite a request (payroll, tax)
+- [ ] Merge the per-form caps in `quota.py` with PR 25's rate limiter once both are on main
 - [x] Email sign-in code on sign-up and new browsers (`email_otp` flag, SMTP per install; `test_email_otp.py`)
 - [ ] kavach.vaquah.in email codes: verify `kavach.vaquah.in` in Resend (owner's account), add only Resend's DNS records for `kavach` at Hostinger, put the API key in `/opt/kavach/.env` as `KAVACH_SMTP_PASSWORD` (owner types it), set host/user/from, add the admin's email in People, then add `email_otp` to `KAVACH_FEATURES` and restart
 - [ ] Two-factor sign-in for admins (TOTP)

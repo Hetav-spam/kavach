@@ -213,7 +213,8 @@ function pricing(): SitePage {
     ["Watermarks, two-person deletion, retention", "Yes", "Yes", "Yes"],
   ];
   const body = `
-${innerHero("Pricing", "One private server per company.", "Each company gets its own server, its own master key and its own backups. Priced per employee per month, excluding GST.")}
+${innerHero("Pricing", "One private server per company.", "Each company gets its own server, its own master key and its own backups. Priced per employee per month, excluding GST.", undefined,
+  `<a class="kv-btn kv-btn--lg kv-btn--on-brand" href="/contact" data-exp="pricing_cta" data-exp-b="Get a quote for your team">Talk to sales</a>`)}
 ${section(`${PRICING.published ? `<div class="kv-billing" role="group" aria-label="Billing period"><button type="button" class="kv-billing-opt" aria-pressed="true" data-billing="monthly">Monthly</button><button type="button" class="kv-billing-opt" aria-pressed="false" data-billing="yearly">Yearly</button></div>` : ""}
 ${planCards(false)}
 <p class="kv-section-foot">${PRICING.published ? "Prices exclude GST. Yearly prices are per employee per month, billed yearly. Plans are a proposal and may change before launch." : "Per-employee prices are published once the plans are final."}</p>`, "tint")}
@@ -228,6 +229,31 @@ ${ctaBand()}`;
     ? `Kavach plans from ${rupees(PRICING.plans[0].monthly)} per employee per month, one private server per company.`
     : "Kavach plans: one private server per company, priced per employee.";
   return { path: "/pricing", title: "Pricing", description, body };
+}
+
+/** Contact sales. The form shows only when the install has KAVACH_FEATURES=contact_sales (site.js checks). */
+function contact(): SitePage {
+  const field = (name: string, label: string, attrs: string) =>
+    `<label class="kv-field"><span>${label}</span><input name="${name}" ${attrs}></label>`;
+  const plans: [string, string][] = [["not_sure", "Not sure yet"], ...PRICING.plans.map((p) => [p.id, `${p.name} (${p.size} employees)`] as [string, string]), ["scale", "Larger than Enterprise"]];
+  const body = `
+${innerHero("Contact sales", "Talk to Harkeswanen.", "Tell us about your company. We reply by email within one working day with a quote for your own Kavach server.")}
+${section(`<div class="kv-contact">
+<form class="kv-form" data-contact hidden>
+  ${field("name", "Your name", 'required minlength="2" maxlength="80" autocomplete="name"')}
+  ${field("email", "Work email", 'type="email" required maxlength="254" autocomplete="email"')}
+  ${field("company", "Company", 'required minlength="2" maxlength="120" autocomplete="organization"')}
+  ${field("employees", "Number of employees", 'type="number" required min="1" max="5000000" inputmode="numeric"')}
+  ${field("phone", "Phone (optional)", 'type="tel" maxlength="20" autocomplete="tel"')}
+  <label class="kv-field"><span>Plan</span><select name="plan">${plans.map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join("")}</select></label>
+  <label class="kv-field kv-field--wide"><span>Anything we should know? (optional)</span><textarea name="message" rows="4" maxlength="2000"></textarea></label>
+  <label class="kv-hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
+  <div class="kv-field--wide"><button class="kv-btn kv-btn--lg kv-btn--primary" type="submit">Send</button> <span class="kv-form-status" role="status" data-contact-status></span></div>
+  <p class="kv-field--wide kv-form-note">We use these details only to reply to you. See the <a href="/privacy">privacy policy</a>.</p>
+</form>
+<p data-contact-off>To talk about a Kavach server for your company, contact Harkeswanen through your Kavach account manager.</p>
+</div>`, "tint")}`;
+  return { path: "/contact", title: "Contact sales", description: "Ask Harkeswanen for a Kavach quote: one private, encrypted HR document server for your company.", body };
 }
 
 function download(): SitePage {
@@ -285,7 +311,7 @@ const disclosure = () =>
   ]);
 
 export function sitePages(): SitePage[] {
-  return [home(), security(), featuresIndex(), ...FEATURES.map(featurePage), pricing(), download(), help(), privacy(), terms(), disclosure()];
+  return [home(), security(), featuresIndex(), ...FEATURES.map(featurePage), pricing(), contact(), download(), help(), privacy(), terms(), disclosure()];
 }
 
 export function notFoundPage(): SitePage {

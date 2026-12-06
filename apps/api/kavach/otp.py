@@ -9,11 +9,10 @@ from __future__ import annotations
 import hashlib
 import hmac
 import secrets
-import smtplib
-import ssl
 from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
 
+from . import mailer
 from .auth import User
 from .config import Settings
 from .db import Database
@@ -58,17 +57,7 @@ def send(settings: Settings, to: str, subject: str, text: str) -> None:
     msg = EmailMessage()
     msg["From"], msg["To"], msg["Subject"] = settings.smtp_from, to, subject
     msg.set_content(text)
-    ctx = ssl.create_default_context()
-    if settings.smtp_tls == "ssl":
-        server: smtplib.SMTP = smtplib.SMTP_SSL(settings.smtp_host, settings.smtp_port, timeout=15, context=ctx)
-    else:
-        server = smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=15)
-    with server:
-        if settings.smtp_tls == "starttls":
-            server.starttls(context=ctx)
-        if settings.smtp_user:
-            server.login(settings.smtp_user, settings.smtp_password)
-        server.send_message(msg)
+    mailer.deliver(settings, msg)
 
 
 def _mail_code(settings: Settings, company: str, email: str, code: str) -> None:
