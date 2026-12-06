@@ -12,6 +12,7 @@ from kavach.config import ALL_FEATURES, NEEDS_SETUP, Settings
 from kavach.crypto import write_master_secret
 from kavach.main import create_app
 from kavach.seed import SAMPLE_OWNERS, SAMPLES_DIR
+from kavach.vault import open_plaintext
 
 
 def _settings(tmp_path, features=frozenset()) -> Settings:
@@ -61,8 +62,11 @@ def test_stored_file_unreadable(env):
     assert proof["entropy_bits_per_byte"] > 7.9
     # opening through the API gives back the exact original bytes
     d = docs(client, h)["offer_EMP0142.scan.pdf"]
+    plain, _ = open_plaintext(client.app.state.db, client.app.state.keys, settings, d["id"])
+    assert hashlib.sha256(plain).digest() == hashlib.sha256((SAMPLES_DIR / "offer_EMP0142.scan.pdf").read_bytes()).digest()
+    # ...but every copy served to a person carries the compulsory watermark
     r = client.get(f"/api/documents/{d['id']}/view", headers=h)
-    assert hashlib.sha256(r.content).digest() == hashlib.sha256((SAMPLES_DIR / "offer_EMP0142.scan.pdf").read_bytes()).digest()
+    assert r.content != plain and r.content[:4] == b"%PDF"
 
 
 def test_tamper_detection(env, tmp_path):
@@ -220,7 +224,7 @@ def test_new_role_and_type_without_code(env):
     h = login(client, "admin")
     r = client.post("/api/roles", json={"name": "manager", "search_scope": "dept",
                                         "permissions": ["doc.read", "doc.retype"]}, headers=h)
-    assert r.status_code == 200
+    assert r.status_code == 201
     r = client.post("/api/doc-types", json={"name": "Medical certificate", "keywords": ["medical certificate", "fit to resume"]}, headers=h)
     assert r.status_code == 200
     up = client.post("/api/documents", data={"owner_employee_id": "EMP0142"},
@@ -232,9 +236,10 @@ def test_flags_off_hide_finale_routes(tmp_path):
     client = TestClient(create_app(_settings(tmp_path)))
     h = login(client, "admin")
     assert client.get("/api/deletions", headers=h).status_code == 404
-    assert client.get("/api/roles", headers=h).status_code == 404
     assert client.post("/api/retention/purge", headers=h).status_code == 404
-    assert not any(client.get("/api/config").json()["features"].values())
+    features = client.get("/api/config").json()["features"]
+    assert features.pop("watermark") is True  # compulsory since the commercial release
+    assert not any(features.values())
 
 
 # ---- finale extras -----------------------------------------------------------------------------------------------

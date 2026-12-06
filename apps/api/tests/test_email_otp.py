@@ -13,7 +13,8 @@ from kavach.main import create_app
 
 PW = "correct horse battery"
 SETUP = {"company": "Orion BPO Services (fictional)", "name": "Asha Rao", "username": "asha", "password": PW,
-         "employee_id": "E001", "department": "HR", "email": "asha@orion.example", "device_id": "browser-a"}
+         "employee_id": "E001", "department": "HR", "email": "asha@orion.example", "device_id": "browser-a",
+         "setup_code": "test-setup-code-1234"}
 
 
 def _settings(tmp_path, features=frozenset({"email_otp"})):
@@ -22,7 +23,8 @@ def _settings(tmp_path, features=frozenset({"email_otp"})):
         write_master_secret(key)
     return Settings(data_dir=tmp_path / "data", master_key_file=key, features=features, ollama_url="",
                     ollama_model="none", ollama_timeout=1, jwt_ttl_minutes=60, web_dist=None, seed_demo=False,
-                    smtp_host="smtp.example", smtp_from="Kavach <no-reply@kavach.example>")
+                    smtp_host="smtp.example", smtp_from="Kavach <no-reply@kavach.example>",
+                    setup_code="test-setup-code-1234")
 
 
 @pytest.fixture()

@@ -2,7 +2,7 @@ import { ScanLine, FileText } from "lucide-react";
 import { sourceLabel } from "../format";
 
 export function RoleBadge({ role }: { role: string }) {
-  return <span className={`badge role-${role.toLowerCase()}`}>{role}</span>;
+  return <span className={`badge role-${role.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}>{role}</span>;
 }
 
 export function TypeBadge({ type, source }: { type: string; source?: string }) {

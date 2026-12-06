@@ -60,3 +60,22 @@ describe("api calls for the change", () => {
     expect((err as ApiError).status).toBe(403);
   });
 });
+
+describe("security pages (insider_alerts, breach_kit, leak_tracer)", () => {
+  it("routes to the new admin pages and nowhere else", () => {
+    expect(parseHash("#/alerts")).toBe("alerts");
+    expect(parseHash("#/incidents")).toBe("incidents");
+    expect(parseHash("#/trace")).toBe("trace");
+    expect(parseHash("#/decoys")).toBe("documents");
+  });
+});
+
+describe("role tiers (company-named roles)", () => {
+  it("goes by what a role can do, not its name", async () => {
+    const { tierOf } = await import("./api");
+    expect(tierOf({ permissions: ["doc.read", "roles.manage"] })).toBe("admin");
+    expect(tierOf({ permissions: ["doc.read", "upload.request"] })).toBe("hr");
+    expect(tierOf({ permissions: ["doc.read", "doc.view"] })).toBe("employee");
+    expect(tierOf(null)).toBe("employee");
+  });
+});

@@ -13,9 +13,14 @@ import { DocTypes } from "./pages/DocTypes";
 import { Proofs } from "./pages/Proofs";
 import { AccessHistory } from "./pages/AccessHistory";
 import { People } from "./pages/People";
+import { Approvals } from "./pages/Approvals";
 import { Account, ForcedPasswordChange } from "./pages/Account";
 import { Setup } from "./pages/Setup";
+import { RecoveryKey } from "./pages/RecoveryKey";
 import { DocLink } from "./pages/DocLink";
+import { Alerts } from "./pages/Alerts";
+import { Incidents } from "./pages/Incidents";
+import { Trace } from "./pages/Trace";
 import { ShieldIcon } from "./components/Logo";
 
 const PAGES: Record<Route, () => React.JSX.Element> = {
@@ -29,7 +34,11 @@ const PAGES: Record<Route, () => React.JSX.Element> = {
   roles: Roles,
   types: DocTypes,
   people: People,
+  approvals: Approvals,
   account: Account,
+  alerts: Alerts,
+  incidents: Incidents,
+  trace: Trace,
   doc: DocLink,
 };
 
@@ -55,6 +64,8 @@ export function App() {
   }
   if (!user) return config?.setup_needed ? <Setup /> : <Login />;
   if (user.must_change_password) return <ForcedPasswordChange />;
+  // Right after setup: the first admin must save the company's recovery key before using Kavach.
+  if (config?.recovery_key_pending && user.permissions.includes("admin.manage")) return <RecoveryKey />;
 
   const Page = PAGES[allowed ? route : "documents"];
   return (

@@ -98,7 +98,8 @@ def test_allowed_access_writes_one_row_each(client):
     rows = audit(client, outcome="allowed")
     assert len(rows) == before + 2
     assert [(e["action"], e["username"], e["doc_id"], e["detail"]) for e in rows[:2]] == [
-        ("download", "emp.riya", own["id"], "allowed"), ("view", "emp.riya", own["id"], "allowed")]
+        ("download", "emp.riya", own["id"], "allowed; watermarked"),
+        ("view", "emp.riya", own["id"], "allowed; watermarked")]
 
 
 def test_outcome_filter_and_chain_still_verifies(client):

@@ -9,13 +9,21 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 - [x] No default accounts in production: a fresh install shows first-time setup (company + first admin)
 - [ ] kavach.vaquah.in carries finale demo accounts (emp.riya, emp.arjun, hr.ops, hr.fin, admin2; shared password) and 10 fictional samples: deactivate the accounts after the finale, and reset the vault before a real company uses it
 - [x] Admin People page: employees, accounts, roles, deactivate, reset password (temporary, must change)
+- [x] Company-defined role ladder and permission matrix (Roles and permissions page; `test_roles_permissions.py`); employees upload only on an HR upload request
+- [ ] kavach.vaquah.in: after deploying the roles PR, check the live roles upgraded (Roles and permissions page shows Employee, HR, Admin with view/download ticked) and the old employee-upload switch is gone
 - [x] Password policy (≥ 10 chars, not the username), Argon2id, lockout after 5 failures for 15 min
 - [x] Sessions end on password change, reset, deactivation, role change and "sign out everywhere"
 - [ ] Email for password reset and invites (Resend, as Invaq) instead of admin-typed temporary passwords
 - [x] Email sign-in code on sign-up and new browsers (`email_otp` flag, SMTP per install; `test_email_otp.py`)
-- [ ] kavach.vaquah.in email codes: verify `kavach.vaquah.in` in Resend (owner's account), add only Resend's DNS records for `kavach` at Hostinger, put the API key in `/opt/kavach/.env` as `KAVACH_SMTP_PASSWORD` (owner types it), set host/user/from, add the admin's email in People, then add `email_otp` to `KAVACH_FEATURES` and restart
+- [x] Email sender `no-reply-kavach@vaquah.in`: `vaquah.in` added to Resend and its DKIM/SPF/MX/return-path records added at Hostinger (6 Dec)
+- [ ] kavach.vaquah.in email codes: create a sending-only Resend key for `vaquah.in`, put it in `/opt/kavach/.env` as `KAVACH_SMTP_PASSWORD` (owner types it) with `KAVACH_SMTP_HOST=smtp.resend.com`, `KAVACH_SMTP_USER=resend`, `KAVACH_SMTP_FROM=Kavach <no-reply-kavach@vaquah.in>`, add the admin's email in People, restart, send a test email
 - [ ] Two-factor sign-in for admins (TOTP)
-- [ ] Per-IP rate limits on login, upload and search (Invaq ADR-0007 pattern)
+- [x] Per-IP rate limits on login, codes, setup and all API calls; per-user limits on upload, search, view/download (`ratelimit.py`, `test_commercial.py`)
+- [x] No public sign-up: setup needs `KAVACH_SETUP_CODE` (12+ characters); a different master key cannot start an existing vault
+- [x] Recovery key step after setup (download once, confirm last 8 characters, never shown again)
+- [ ] kavach.vaquah.in: after deploying this release the admin sees the recovery key step once; download it there, then confirm
+- [ ] Each install: `KAVACH_SETUP_CODE` of 12+ characters in `/opt/kavach/.env` before first start (provisioning)
+
 
 ## 2. Data protection and compliance (DPDP Act 2023)
 - [ ] Privacy policy, terms, refund policy, cookie notice pages (Invaq `apps/site` pattern); lawyer review
@@ -24,6 +32,10 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 - [ ] Employee data export and deletion on request (crypto-shred exists; add an export ZIP)
 - [ ] Master key escrow procedure per customer (lost key = lost data): runbook + owner sign-off
 - [ ] Encrypted off-site backups of `/data` (vault + DB) per install; restore drill done once
+
+- [ ] Breach kit (`breach_kit`): a lawyer reviews the Word templates (Board intimation, 72-hour report, per-person notice, CERT-In fields) before a customer relies on them
+- [ ] Insider alerts (`insider_alerts`): each install sets office hours/time zone if not IST Mon-Sat, gives admins an email so alerts reach them, and plants at least one decoy file after go-live
+- [ ] Split recovery key (`split_recovery`): owner decides whether it is on for customers; the runbook explains how to rebuild the key from shares (`scripts/recover_key.py`) and a restore drill is done once with shares
 
 ## 3. Per-company server
 - [x] Server per customer priced: Hostinger KVM 1/2/4 by tier, platform fee ₹2,699 (Starter, Business), ≥ 50% worst case (pricing §0)
@@ -34,7 +46,7 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 - [ ] GitHub token `REPLACE_WITH_READ_ONLY_TOKEN` deleted on GitHub (a copy is in the instance user-data and `/opt/kavach-bootstrap.sh`, delete that file too); updates now use the read-only deploy key (added 5 Dec)
 - [ ] Server master key `/opt/kavach/secrets/master_key` backed up offline (owner)
 - [ ] Reserve the public IP in Oracle (it is ephemeral now: a stop/start can change it, then the A record must change)
-- [ ] `KAVACH_SEED_DEMO=0`, `KAVACH_FEATURES` chosen per plan, `KAVACH_CORS_ORIGINS` unset
+- [ ] `KAVACH_SEED_DEMO=0`, `KAVACH_FEATURES` chosen per plan, `KAVACH_CORS_ORIGINS` unset (watermark is now always on; email codes switch on by themselves once `KAVACH_SMTP_HOST` and `KAVACH_SMTP_FROM` are set)
 - [ ] Website (`site` flag): owner approves pricing, then set `PRICING.published = true` in `apps/web/src/site/content.ts` (hidden until then), a lawyer reviews Privacy and Terms, and a real security contact address replaces "your Kavach contact or vaquah.in" on the disclosure page
 - [ ] Decide whether `guide` is on for customers (tour, Guide drawer, checklist, vault health); it adds two once-a-day audit entries per user (`verify`, `access_view`)
 - [ ] Uptime check + alert per install; error reporting (Sentry, PII scrubbed)
@@ -42,7 +54,8 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 
 ## 4. Billing
 - [x] Control plane built (`control-plane/`, ADR 0001–0006): pay first then provision, renewal reminders −30/−14/−7/−3/−1, grace 7 days, read-only to day 30, stop day 30, delete day 90 with a signed certificate; wake gate; after-hours credits; Always on; staff console
-- [ ] Owner confirms the gateway (Razorpay proposed; BillDesk/Cashfree alternatives) and opens the Harkeswanen merchant account (KYC)
+- [x] Gateway: Razorpay (owner, 6 Dec)
+- [ ] Open the Harkeswanen merchant account (KYC)
 - [ ] Razorpay test-mode run end to end: sign-up → UPI test payment → server ready email → wake → renewal → credit pack; then live keys
 - [ ] Razorpay webhook `/webhooks/razorpay` with `payment.captured`, `order.paid`, `payment.failed` and a secret
 - [ ] Oracle Pay As You Go tenancy: compartment `vaqard-companies`, VCN/subnet (80/443 only), OCI DNS zone `vault.vaqard.vaquah.in` delegated from Hostinger by NS records, provisioner user with the least-privilege policy (runbook control-plane.md §1)
@@ -53,7 +66,10 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 - [ ] Alembic migrations for the records database before the first schema change after launch
 - [ ] App follow-ups after the rename: banner from `/_cell/status`, after-hours permission synced from the permission matrix, cloud-AI admin switch + Gemini → Ollama fallback in the app
 - [ ] Nightly encrypted backups of each company server (and their deletion on day 90)
-- [ ] UPI AutoPay mandates for automatic renewal (RBI pre-debit notice)
+- [x] UPI AutoPay renewals built (Razorpay Subscriptions; mandate re-approval when the amount changes; hand renewal cancels the mandate)
+- [ ] Enable Subscriptions on the Razorpay account and add the `subscription.*` webhook events (authenticated, activated, charged, pending, halted, cancelled, completed)
+- [ ] Owner approves the 6 Dec prices (Starter ₹49/₹44 + ₹1,999, Business ₹79/₹69 + ₹2,499, Enterprise ₹119/₹105, Enterprise Plus ₹105/₹95; `costing/oracle_per_install.py`)
+- [ ] Plans and seat limits enforced by the API (Invaq `packages/billing` pattern)
 - [ ] Trial length and what happens when it ends
 
 ## 5. CI/CD and security
@@ -65,12 +81,15 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 - [ ] OWASP Top 10 review written (`docs/security/`), as Invaq's
 - [ ] ZAP baseline scan against a staging install
 
-- [ ] `rag_search` in production: Gemini key with a spend cap, Upstash database in the Mumbai region (ap-south-1) with TLS, decide whether sending masked excerpts to Gemini is acceptable under each customer's DPA (DPDP Act); `KAVACH_RAG_ANSWER=0` keeps generation off and only embeds
+- [x] RAG cache moved from Upstash to the install's own Redis container (private network, password in `secrets/redis_password`, encrypted values)
+- [ ] Each existing install: pull, `docker compose up -d` (keygen adds `secrets/redis_password`), check `docker compose ps` shows `redis`; remove the old `UPSTASH_*` lines from `.env` and delete the Upstash database
+- [ ] `rag_search` in production: Gemini key with a spend cap, decide whether sending masked excerpts to Gemini is acceptable under each customer's DPA (DPDP Act); `KAVACH_RAG_ANSWER=0` keeps generation off and only embeds
+- [ ] Tune `KAVACH_RAG_MIN_SIMILARITY` (default 0.72) on real Gemini embeddings with the sample vault: name-only queries for another employee must list nothing, real topic queries must still match
 - [ ] Load-test the high-load thresholds (`KAVACH_RAG_OCR_BUSY`, `KAVACH_RAG_SEARCH_BUSY`) on the real server size
 
 ## 6. Apps
 - [x] Installable app on desktop (Chrome/Edge), Android (Chrome) and iPhone/iPad (Safari Add to Home Screen): manifest scoped to `/app`, install button on sign-in, steps on /download
-- [ ] Store apps, only if wanted: Google Play ($25 once) and Apple App Store ($99/year) developer accounts (owner decides, costs money), then Capacitor or Tauri wrappers around the same web app
+- [ ] Native apps (owner, 6 Dec): Google Play account exists; Apple Developer Program ($99/year) after first revenue, needed for iOS/iPadOS and for notarising the macOS app; Windows code-signing certificate before wide release
 - [ ] Test the install on a real iPhone and Android phone against kavach.vaquah.in
 
 ## Finale change (5 Dec)

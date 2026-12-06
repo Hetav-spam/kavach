@@ -9,5 +9,7 @@ pillow==13.0.0
 python-docx==1.2.0
 openpyxl==3.1.5  # audit log export to Excel
 httpx==0.29.0
+redis==8.2.0  # KAVACH_REDIS_URL: the RAG cache in the install's own Redis container
 opentelemetry-api>=1.46.1  # fastapi 0.165 telemetry needs the 1.46.1 logs API
 haystack-ai==3.5.0  # KAVACH_FEATURES=rag_search only (load-aware RAG path); telemetry disabled in rag.py
+numpy==2.5.5  # leak tracer: pixel trace code (KAVACH_FEATURES=leak_tracer)

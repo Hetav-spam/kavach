@@ -40,7 +40,7 @@ function SecurityHero() {
       />
     );
   }
-  const scope = user?.role === "admin" ? "all departments" : `${user?.department ?? ""} department`;
+  const scope = user?.search_scope === "all" ? "all departments" : `${user?.department ?? ""} department`;
   return (
     <>
       <BrandCard
