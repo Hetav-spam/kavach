@@ -1,8 +1,8 @@
 """Per-install costing on Oracle Cloud paid Arm servers, with scale-to-zero (6 Dec 2026, owner: >= 50-60% profit).
 
 Worst case everywhere: Oracle list prices, servers awake 45% of the month (office hours + wake-ups; Enterprise and
-Enterprise Plus always on), full storage and AI quotas, every AI call on the fallback model (Gemini 3.1 Flash-Lite,
-$0.25 / $1.50 per 1M tokens) with 50% retry/buffer, overheads as at 10 customers, worst card mix (4.18%), 2% bad debt,
+Enterprise Plus always on), full storage and AI quotas, every AI call priced at Gemini 3.5 Flash-Lite (the primary;
+$0.30 / $2.50 per 1M tokens) with 50% retry/buffer, overheads as at 10 customers, worst card mix (4.18%), 2% bad debt,
 10% contingency, Rs 300 per install per month for backups, monitoring, the wake gate and updates.
 Embeddings and first-pass classification run locally on the customer's server (no per-call cost).
 Run: python3 oracle_per_install.py
@@ -15,7 +15,7 @@ PAY, BAD, CONT, EXTRA = 0.0418, 0.02, 0.10, 300
 TARGET_MIN, TARGET_TYPICAL = 0.55, 0.60
 
 # AI per call, Rs: tokens in/out x fallback price x 1.5 buffer
-AI_IN, AI_OUT = 0.25e-6, 1.50e-6
+AI_IN, AI_OUT = 0.30e-6, 2.50e-6   # gemini-3.5-flash-lite (no shutdown date announced as of 6 Dec 2026)
 CLASSIFY = (900 * AI_IN + 100 * AI_OUT) * 1.5 * FX
 ANSWER = (8000 * AI_IN + 600 * AI_OUT) * 1.5 * FX
 
