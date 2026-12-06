@@ -1,6 +1,6 @@
 # Future updates (roadmap)
 
-<!-- doc-log:updated -->_Last updated 2026-12-07 03:35 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
+<!-- doc-log:updated -->_Last updated 2026-12-07 03:52 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
 
 What is planned, in order, and what is deliberately not planned. Source: the commercial production plan (6 Dec 2026)
 and LAUNCH_CHECKLIST. Move an item to [CHANGELOG.md](../CHANGELOG.md) when it merges; record the decision in an ADR.
@@ -22,8 +22,8 @@ insider alerts, breach kit, leak tracer, split recovery, native apps with screen
 - **Billing (Razorpay):** plans and seat limits enforced by the API, GST invoices, dunning, credit packs, top-ups.
 - **AI:** local embeddings (EmbeddingGemma / bge-small) on every server; local typing model on Business and above;
   Gemini 3.5 Flash-Lite primary with Ollama fallback; per-company opt-in screen; model test set and deprecation watcher.
-- **Security:** malware scan on upload, image scanning in CI, ZAP baseline, external VAPT (admin TOTP, CSP and signed
-  images shipped in PR 29).
+- **Security:** external VAPT on staging (malware scan, Trivy, ZAP baseline, off-server backups and restore drill
+  shipped after PR 31; admin TOTP, CSP and signed images in PR 29).
 
 ## Phase 3: larger and regulated customers
 SSO (Google Workspace, Microsoft Entra), IP allow-lists, Enterprise Plus warm standby in Hyderabad, Private Cloud
@@ -65,6 +65,7 @@ staff console (ADR-0016 to ADR-0022). Still to do:
 <!-- doc-log:start -->
 ## Log
 
+- 2026-12-07 03:52 IST · Close security and ops gaps: malware scan, off-server backups, restore drill, CI scans, staging
 - 2026-12-07 03:35 IST · Docs: time-stamp every md, production-readiness audit, next features
 - 2026-12-07 02:10 IST · Control plane: nightly encrypted backups of company servers [skip ci]
 - 2026-12-06 23:41 IST · Docs: sync with merged PRs 22-26, cross-links, Razorpay replaces BillDesk

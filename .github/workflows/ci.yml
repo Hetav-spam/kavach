@@ -54,7 +54,7 @@ jobs:
   docker:
     name: Docker image + smoke test
     runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-latest' }}
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: docker compose build
@@ -75,6 +75,39 @@ jobs:
             -d '{"username":"ci.admin","password":"'"$PW"'"}' | grep -q token
           test "$(curl -s -o /dev/null -w '%{http_code}' -X POST localhost:8080/api/auth/login -H 'content-type: application/json' -d '{"username":"admin","password":"kavach123"}')" = 401
           curl -fs localhost:8080/ | grep -qi '<div id="root"'
+      - name: Malware scan end to end (real ClamAV; EICAR blocked, clean file passes)
+        run: |
+          docker run -d --name clamav -p 127.0.0.1:3310:3310 -e CLAMAV_NO_MILTERD=true docker.io/clamav/clamav:1.5.5-debian
+          for i in $(seq 1 60); do docker exec clamav clamdcheck.sh >/dev/null 2>&1 && break; sleep 5; done
+          docker run --rm --network host vaqard:local python -c "
+          from vaqard import malware
+          malware.scan('127.0.0.1', 3310, b'leave policy: 24 days')
+          eicar = b'X5O!P%@AP[4\\\\PZX54(P^)7CC)7}\$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!\$H+H*'
+          try:
+              malware.scan('127.0.0.1', 3310, eicar)
+          except malware.Infected as e:
+              print('blocked:', e.signature)
+          else:
+              raise SystemExit('EICAR was not detected')
+          "
+          docker rm -f clamav
+      - name: Container scan (Trivy, fixable HIGH/CRITICAL fail the build)
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
+            aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 \
+            image --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --no-progress vaqard:local
+      - name: Web scan (OWASP ZAP baseline against the running app; rules in .zap/rules.tsv)
+        run: |
+          chmod a+w .zap
+          docker run --rm --network host -v "$PWD/.zap:/zap/wrk:rw" \
+            zaproxy/zap-stable:2.17.1@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c \
+            zap-baseline.py -t http://localhost:8080/app/ -c rules.tsv -I -r zap-report.html
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: zap-report
+          path: .zap/zap-report.html
+          if-no-files-found: ignore
       - if: failure()
         run: docker compose logs
       - run: docker compose down -v

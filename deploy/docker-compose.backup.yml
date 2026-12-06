@@ -1,0 +1,31 @@
+# Nightly off-server backup for a standalone install (no control plane), e.g. vaqard.vaquah.in.
+#   docker compose -f docker-compose.yml -f deploy/docker-compose.prod.yml -f deploy/docker-compose.backup.yml \
+#     --profile tools run --rm backup
+# Run by deploy/systemd/vaqard-backup.timer. Needs BACKUP_PAR_URL (write-only Object Storage link) and BACKUP_ID in
+# .env. Uploads only ciphertext (AES-256-GCM, key derived from the master key) plus a copy of the signed audit
+# checkpoints; the master key itself never leaves the server.
+services:
+  backup:
+    build:
+      context: ./control-plane
+      dockerfile: cellagent/Dockerfile
+    image: vaqard-cell-agent:local
+    profiles: [tools]
+    command: ["python", "-m", "cellagent.backup", "push"]
+    environment:
+      BACKUP_PAR_URL: ${BACKUP_PAR_URL:?set BACKUP_PAR_URL in .env (write-only Object Storage link)}
+      BACKUP_ID: ${BACKUP_ID:-${VAQARD_DOMAIN:-vaqard.vaquah.in}}
+      CELL_DATA_DIR: /data
+      CELL_WORK_DIR: /work
+      CELL_MASTER_KEY_FILE: /run/master_key
+    user: "10001:10001"
+    volumes:
+      - kavach-data:/data
+      - ./secrets/master_key:/run/master_key:ro
+      - ./backup-tmp:/work                # the encrypted file waits here until uploaded, then is deleted
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    restart: "no"

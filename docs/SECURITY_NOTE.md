@@ -1,6 +1,6 @@
 # Security note
 
-<!-- doc-log:updated -->_Last updated 2026-12-07 03:35 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
+<!-- doc-log:updated -->_Last updated 2026-12-07 03:52 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
 
 ## What is encrypted
 - **File contents**: AES-256-GCM, a fresh random 256-bit key (DEK) per file, 96-bit random nonce. The document id is
@@ -48,6 +48,9 @@
 - Breach kit (`breach_kit`): reads the audit log only; the Word file is a draft for the company (the Data Fiduciary) to review and send.
 - No secrets on screen or in logs: the demo password never reaches the browser (one-click demo sign-in is server-side); unknown names in failed sign-ins are masked in the audit log (a password typed in the username box is not kept); search terms are logged with Aadhaar/PAN masked; email changes are logged masked; access logs drop query strings; 422 errors never echo what was sent; `recover_key.py` refuses to print the master key to a terminal; runbooks read passwords with `read -s` and send them on stdin, never on the command line.
 
+- Malware scan: with ClamAV running (`deploy/docker-compose.clamav.yml`), every upload is scanned by clamd before it is stored; an infected file is refused and logged as `malware_blocked`, and if the scanner is down the upload is refused (fail closed).
+- Off-server backups (standalone installs): nightly, encrypted with a key derived from the master key and bound to the install's id, uploaded through a write-only link to Object Storage with a retention rule, together with a copy of the signed audit checkpoints. The master key is never in a backup. `deploy/restore-drill.sh` proves a backup opens and that its audit log still matches the off-server checkpoints.
+- CI scans every change: Trivy (container vulnerabilities), OWASP ZAP baseline (web headers and cookies), CodeQL, dependency audits, gitleaks.
 ## What is not protected yet (honest gaps)
 - OCR text in the search index is stored in plain form inside SQLite. File names, types and sizes are visible to anyone
   with the database file.
@@ -58,7 +61,7 @@
 
 ## What we would add in production
 Encrypted index (SQLCipher), master key in a KMS/HSM with rotation and re-wrapping, SSO, TLS everywhere,
-off-site signed audit checkpoints, malware scanning of uploads.
+an external VAPT on staging.
 
 ## Compliance pointer
 DPDP Act 2023 s. 8(5) asks for reasonable security safeguards; DPDP Rules 2025 Rule 6 lists encryption, access
@@ -68,6 +71,7 @@ and a purge job are available as a switchable feature.
 <!-- doc-log:start -->
 ## Log
 
+- 2026-12-07 03:52 IST · Close security and ops gaps: malware scan, off-server backups, restore drill, CI scans, staging
 - 2026-12-07 03:35 IST · Docs: time-stamp every md, production-readiness audit, next features
 - 2026-12-07 03:07 IST · Rename code identifiers to Vaqard (package, settings, workspace packages, image, service)
 - 2026-12-07 02:48 IST · Recovery kit sealed with an admin passphrase; deterministic vault test

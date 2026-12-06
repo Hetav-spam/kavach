@@ -1,6 +1,6 @@
 # Master plan
 
-<!-- doc-log:updated -->_Last updated 2026-12-07 03:46 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
+<!-- doc-log:updated -->_Last updated 2026-12-07 03:52 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
 
 Living plan. **Update after every change**: task added, started, finished, decision made.
 Brief: [MASTER_PROMPT.md](MASTER_PROMPT.md) · Log: [chat-log.md](chat-log.md) · Checklist: [FINALE_CHECKLIST.md](FINALE_CHECKLIST.md)
@@ -73,6 +73,7 @@ _Last updated: 6 Dec 2026, control plane AutoPay + nightly backups_
 | 8.14 | Website pricing published (owner approved 6 Dec 21:47): five plans with seat minimums, new under-50 Starter, Basic rename; compare table widened; contact-form id `small` (API in PR 34) | Docs thread | ✅ PR 33 |
 | 8.15 | Docs as logs (owner, 6 Dec): every md time-stamped with a dated Log from git (`scripts/doc_log.py`); FUTURE_UPDATES next features; PRODUCTION_READINESS audit | Docs thread | ✅ PR 33 |
 | 8.10 | Passphrase-sealed recovery kit (Harsh, 6 Dec): Argon2id + AES-256-GCM, confirm with the kit line, offline `open_kit.py` | Lead | ✅ PR |
+| 8.11 | Security and ops gaps (Harsh, 6 Dec): ClamAV upload scan (fail closed), standalone off-server encrypted backups + audit checkpoint copies, restore drill script, Trivy + ZAP + ClamAV in CI, staging setup | Lead | ✅ PR |
 | 6.5 | Provisioning runbook, email resets/invites, rate limits, legal pages, export/delete (LAUNCH_CHECKLIST.md) | Lead | ⏳ |
 | 8.5 | Commercial rebrand: Kavach is a product of **Harkeswanen** (README, site footer, privacy, terms, disclosure); hackathon history kept as history | Lead | ✅ PR |
 | 8.6 | Invaq features (owner approved all 7, 6 Dec), each behind a flag: `analytics` (in-app action tracking + Insights › Usage), `experiments` (website A/B tests), `contact_sales` (/contact form), `support` (Help and feedback form → support inbox), `email_invites` (invite, forgot-password and upload-request emails), `error_reports` (sentry-sdk → self-hosted GlitchTip, scrubbed), `data_requests` (DPDP export ZIP + erasure); `/api/health/ready` for uptime. Built from the 4 Dec gap review; Invaq repo itself still not reachable | Lead | ✅ PR 21 (14 API tests in `test_ops.py`, 4 web tests in `ops.test.ts`) |
@@ -132,6 +133,7 @@ _Last updated: 6 Dec 2026, control plane AutoPay + nightly backups_
 <!-- doc-log:start -->
 ## Log
 
+- 2026-12-07 03:52 IST · Close security and ops gaps: malware scan, off-server backups, restore drill, CI scans, staging
 - 2026-12-07 03:46 IST · Approved prices: under-50 Starter, Basic rename, costing re-check, CI private mode (#34)
 - 2026-12-07 03:35 IST · Docs: time-stamp every md, production-readiness audit, next features
 - 2026-12-07 03:30 IST · Website: publish the approved prices with seat minimums; docs follow-up for PR 32

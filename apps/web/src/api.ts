@@ -430,7 +430,7 @@ export interface DocTypeDef {
 }
 
 export const AUDIT_ACTIONS = [
-  "login", "login_failed", "upload", "view", "download", "search", "view_denied", "download_denied", "retype", "denied",
+  "login", "login_failed", "upload", "malware_blocked", "view", "download", "search", "view_denied", "download_denied", "retype", "denied",
   "delete_request", "delete_approve", "delete_reject", "purge", "seal", "role_create", "type_create",
   "proofs_run", "tamper_detected", "setup", "user_create", "user_update", "password_reset", "password_change",
   "sign_out_all", "employee_create", "employee_update", "otp_sent", "search_mode", "llm_call", "audit_export", "setting_change", "capture_attempt",

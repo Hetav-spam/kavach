@@ -1,0 +1,10 @@
+[Unit]
+Description=Vaqard nightly encrypted off-server backup
+Requires=docker.service
+After=docker.service network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/kavach
+ExecStart=/usr/bin/docker compose -f docker-compose.yml -f deploy/docker-compose.prod.yml -f deploy/docker-compose.backup.yml --profile tools run --rm backup
+TimeoutStartSec=4h
