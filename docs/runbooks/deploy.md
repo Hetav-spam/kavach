@@ -25,8 +25,9 @@ Leave every other record as it is. Caddy gets the Let's Encrypt certificate once
 1. Open https://vaqard.vaquah.in (website) and https://vaqard.vaquah.in/app (dashboard setup).
 2. Enter the setup code, create the company and the first admin. Setup is refused after that, and refused entirely
    while `VAQARD_SETUP_CODE` is unset or shorter than 12 characters (no public sign-up).
-   The admin is then asked to download the **recovery key** and type back its last 8 characters; Vaqard never shows
-   it again after that. Give the company that step, do not do it for them.
+   The admin is then asked to choose a passphrase, download the **recovery key** file sealed with it, and type back
+   the last 8 characters of the key line; Vaqard never shows it again after that. To restore on a new server:
+   `python scripts/open_kit.py <kit file> > secrets/master_key` (asks for the passphrase without showing it). Give the company that step, do not do it for them.
 3. Delete the GitHub token on GitHub. Back up `/opt/kavach/secrets/master_key` somewhere offline: without it the
    vault cannot be decrypted. Copy it with `scp` from a machine you trust; never paste it into chat or email.
 

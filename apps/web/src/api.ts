@@ -634,8 +634,11 @@ export const api = {
   auditVerify: (record = false) => json<AuditVerify>(record ? "/audit/verify?record=true" : "/audit/verify"),
   myProgress: () => json<Progress>("/me/progress", {}, { silent: true }),
   auditSeal: () => json<unknown>("/audit/seal", post()),
-  recoveryKey: async (split?: { shares: number; threshold: number }): Promise<Blob> =>
-    (await raw(`/recovery-key${split ? qs(split) : ""}`, {}, { silent: true })).blob(),
+  /** Single-file kit sealed with the admin's passphrase (POST, so it never sits in a URL), or the split kit. */
+  recoveryKey: async (kit: { passphrase: string } | { shares: number; threshold: number }): Promise<Blob> =>
+    ("passphrase" in kit
+      ? await raw("/recovery-key", post(kit), { silent: true })
+      : await raw(`/recovery-key${qs(kit)}`, {}, { silent: true })).blob(),
 
   alerts: (all = false) => json<{ alerts: InsiderAlert[]; rules: Record<string, string> }>(`/alerts${all ? "?all=true" : ""}`),
   ackAlert: (id: number, note: string) => json<InsiderAlert>(`/alerts/${id}/ack`, post({ note }), { silent: true }),

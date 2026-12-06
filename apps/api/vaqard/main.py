@@ -26,6 +26,7 @@ from pydantic import BaseModel, Field
 from . import mailer, ops
 from . import alerts as alerts_mod
 from . import breach as breach_mod
+from . import kit as kit_mod
 from . import leaktrace
 from . import access, capture, org
 from . import otp as otp_mod
@@ -199,6 +200,10 @@ class UserPatch(BaseModel):
     active: bool | None = None
     email: str | None = Field(None, pattern=_EMAIL, max_length=254)
     approvals: list[str] | None = Field(None, max_length=8)  # explicit null = back to the role's rules
+
+
+class RecoveryKitBody(BaseModel):
+    passphrase: str = Field(min_length=kit_mod.MIN_PASSPHRASE, max_length=256)
 
 
 class RecoveryConfirmBody(BaseModel):
@@ -676,30 +681,41 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return user
 
     # ---- recovery key: shown once, then never again ----------------------------------------------------------------
-    @app.get("/api/recovery-key")
-    def recovery_key(user: Annotated[User, Depends(require("admin.manage"))],
-                     shares: int | None = Query(None, ge=2, le=10), threshold: int | None = Query(None, ge=2, le=10)):
-        """The install's master key as a recovery kit. Downloadable until an admin confirms it is stored safely;
-        after that Kavach never serves it again (it stays only in the server's secrets/ folder and with the company)."""
+    def recovery_key_or_410(user: User) -> str:
         if not recovery_key_pending():
             audit.record(user.username, user.role, "denied", detail="recovery key: already confirmed, not shown again")
             raise HTTPException(410, "The recovery key was already saved and confirmed. Vaqard cannot show it again.")
-        hex_key = settings.master_key_file.read_text().strip()
-        company, ts = _company(), now_iso()
-        if shares is not None or threshold is not None:
-            return split_recovery_kit(user, hex_key, company, ts, shares or 5, threshold or 3)
+        return settings.master_key_file.read_text().strip()
+
+    @app.get("/api/recovery-key")
+    def recovery_key_split(user: Annotated[User, Depends(require("admin.manage"))],
+                           shares: int = Query(5, ge=2, le=10), threshold: int = Query(3, ge=2, le=10)):
+        """Split kit (split_recovery): n shares, any k rebuild the key. The single-file kit is POST with a passphrase."""
+        hex_key = recovery_key_or_410(user)
+        return split_recovery_kit(user, hex_key, _company(), now_iso(), shares, threshold)
+
+    @app.post("/api/recovery-key")
+    def recovery_key(body: RecoveryKitBody, user: Annotated[User, Depends(require("admin.manage"))]):
+        """The install's master key as a recovery kit, sealed with the admin's passphrase (Argon2id + AES-256-GCM).
+        Downloadable until an admin confirms it is stored safely; after that Vaqard never serves it again."""
+        hex_key = recovery_key_or_410(user)
+        company, ts, key_id = _company(), now_iso(), master_key_id(keys.jwt_secret)
+        line = kit_mod.seal(hex_key, body.passphrase, key_id)
         kit = (f"VAQARD RECOVERY KEY\n===================\n\nCompany:  {company}\nCreated:  {ts}\n"
-               f"Key ID:   {master_key_id(keys.jwt_secret)}\n\nRecovery key (64 characters):\n\n    {hex_key}\n\n"
+               f"Key ID:   {key_id}\n\nRecovery key, locked with your passphrase:\n\n    {line}\n\n"
                "This key is the only way to decrypt your company's documents. Vaqard does not keep a copy and cannot "
-               "recover it, reset it or show it again.\n\n"
-               "Store it offline in at least two safe places (for example a password manager and a sealed printout in "
-               "a safe). Do not email it or keep it on a shared drive.\n\n"
-               "To restore: on a new server, save the 64 characters above as the only line of secrets/master_key, "
-               "restore your /data backup, then start Vaqard.\n")
+               "recover it, reset it or show it again. The passphrase you chose is needed to open it: Vaqard does not "
+               "know it either.\n\n"
+               "Store this file offline in at least two safe places (for example a password manager and a sealed "
+               "printout in a safe), and keep the passphrase separately. Do not email either.\n\n"
+               "To restore: on a new server run\n"
+               "    python scripts/open_kit.py this-file.txt > secrets/master_key\n"
+               "type the passphrase when asked (it is not shown), restore your /data backup, then start Vaqard. "
+               "The script checks the key ID before writing.\n")
         with db.tx() as c:
             c.execute("INSERT OR REPLACE INTO app_settings VALUES ('recovery_key', 'issued')")
-            c.execute("DELETE FROM app_settings WHERE key = 'recovery_check'")  # whole key: confirm its last 8
-        audit.record(user.username, user.role, "recovery_key_download", detail="recovery kit downloaded")
+            c.execute("INSERT OR REPLACE INTO app_settings VALUES ('recovery_check', ?)", (line[-8:],))
+        audit.record(user.username, user.role, "recovery_key_download", detail="recovery kit downloaded (passphrase-sealed)")
         name = f"vaqard-recovery-key-{re.sub(r'[^A-Za-z0-9]+', '-', company).strip('-').lower() or 'company'}.txt"
         return Response(content=kit, media_type="text/plain; charset=utf-8",
                         headers={"Content-Disposition": f'attachment; filename="{name}"'})
@@ -745,8 +761,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         throttle("otp", f"recovery:{user.username}", user)
         if recovery_key_state() != "issued":
             raise HTTPException(409, "Download the recovery key first")
-        split = db.one("SELECT value FROM app_settings WHERE key = 'recovery_check'")
-        expect = split["value"] if split else settings.master_key_file.read_text().strip().lower()[-8:]
+        check = db.one("SELECT value FROM app_settings WHERE key = 'recovery_check'")
+        if check is None:
+            raise HTTPException(409, "Download the recovery key first")
+        expect = check["value"]
         if not hmac.compare_digest(body.last_chars.strip().lower(), expect):
             audit.record(user.username, user.role, "recovery_key_confirm", detail="failed: characters did not match")
             raise HTTPException(422, "Those characters don't match. Open the file you downloaded (share 1 for a split kit) and type the last 8 characters of the key line.")

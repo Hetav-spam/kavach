@@ -15,6 +15,9 @@ export function RecoveryKey() {
   const [downloaded, setDownloaded] = useState(false);
   const [stored, setStored] = useState(false);
   const [chars, setChars] = useState("");
+  const [passphrase, setPassphrase] = useState("");
+  const [again, setAgain] = useState("");
+  const passOk = passphrase.length >= 12 && passphrase === again;
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -22,7 +25,7 @@ export function RecoveryKey() {
     setError(null);
     try {
       if (split) saveBlob(await api.recoveryKey({ shares, threshold }), "vaqard-recovery-shares.zip");
-      else saveBlob(await api.recoveryKey(), "vaqard-recovery-key.txt");
+      else saveBlob(await api.recoveryKey({ passphrase }), "vaqard-recovery-key.txt");
       setDownloaded(true);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Could not download the recovery key.");
@@ -92,17 +95,30 @@ export function RecoveryKey() {
             </>
           ) : (
             <>
-              <li>Download the recovery key file.</li>
-              <li>Store it offline in two safe places, such as a password manager and a sealed printout. Don't email it.</li>
-              <li>Type the last 8 characters of the key to confirm you have it.</li>
+              <li>Choose a passphrase (12+ characters). It locks the key file, so the file alone is useless to anyone who finds it. Vaqard can't recover the passphrase either.</li>
+              <li>Download the key file and store it offline in two safe places. Keep the passphrase separately. Don't email either.</li>
+              <li>Type the last 8 characters of the key line in the file to confirm you have it.</li>
             </>
           )}
         </ol>
-        <button type="button" className="btn btn-primary btn-block" onClick={() => void download()}>
+        {!split && (
+          <div className="grid-2">
+            <label className="field"><span>Passphrase for the key file</span>
+              <input className="input" type="password" value={passphrase} onChange={(e) => setPassphrase(e.target.value)}
+                     minLength={12} maxLength={256} autoComplete="new-password" />
+            </label>
+            <label className="field"><span>Passphrase again</span>
+              <input className="input" type="password" value={again} onChange={(e) => setAgain(e.target.value)}
+                     autoComplete="new-password" />
+            </label>
+          </div>
+        )}
+        {!split && again && passphrase !== again && <p className="muted small">The passphrases don't match.</p>}
+        <button type="button" className="btn btn-primary btn-block" disabled={!split && !passOk} onClick={() => void download()}>
           <Download size={16} /> {downloaded ? "Download again" : split ? `Download ${shares} shares` : "Download recovery key"}
         </button>
         {split && downloaded && <p className="muted small">Downloading again makes a new set of shares. Shares from different sets can't be mixed, so destroy the old set.</p>}
-        <label className="field"><span>{split ? "Last 8 characters of share 1" : "Last 8 characters of the key"}</span>
+        <label className="field"><span>{split ? "Last 8 characters of share 1" : "Last 8 characters of the key line"}</span>
           <input className="input mono" value={chars} onChange={(e) => setChars(e.target.value)} required
                  pattern="\s*[0-9a-fA-F]{8}\s*" maxLength={10} autoComplete="off" disabled={!downloaded} />
         </label>

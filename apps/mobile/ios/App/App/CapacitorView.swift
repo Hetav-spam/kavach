@@ -12,14 +12,14 @@ import Capacitor
 
 public struct CapacitorView: UIViewControllerRepresentable {
     public func makeUIViewController(context: Context) -> ProtectedHostViewController {
-        ProtectedHostViewController(bridgeController: KavachBridgeViewController())
+        ProtectedHostViewController(bridgeController: VaqardBridgeViewController())
     }
 
     public func updateUIViewController(_ vc: ProtectedHostViewController, context: Context) {}
 }
 
 /// Registers the ScreenGuard plugin with this app's bridge.
-final class KavachBridgeViewController: CAPBridgeViewController {
+final class VaqardBridgeViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(ScreenGuardPlugin())
     }

@@ -1,8 +1,10 @@
 """Commercial release (6 Dec 2026): one company and one master key per install, compulsory watermark, guardrails."""
 from __future__ import annotations
 
+import importlib.util
 import io
 import re
+from pathlib import Path
 
 import pytest
 from docx import Document
@@ -16,6 +18,10 @@ from vaqard.main import create_app
 from vaqard.ocr import DOCX_MIME
 
 PW = "Correct-Horse-42"
+PASSPHRASE = "orion vault kit 2026"
+_spec = importlib.util.spec_from_file_location("open_kit", Path(__file__).parents[1] / "scripts" / "open_kit.py")
+open_kit = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(open_kit)
 CODE = "orion-provisioned-7731"
 SETUP = {"company": "Orion BPO Services (fictional)", "name": "Asha Rao", "username": "asha", "password": PW,
          "employee_id": "E001", "department": "HR"}
@@ -72,16 +78,26 @@ def test_recovery_key_is_offered_once_then_never_again(tmp_path):
     h = _admin(c)
     assert c.get("/api/config").json()["recovery_key_pending"] is True
     assert c.post("/api/recovery-key/confirm", json={"last_chars": "00000000"}, headers=h).status_code == 409
-    kit = c.get("/api/recovery-key", headers=h)
+    assert c.post("/api/recovery-key", json={"passphrase": "short"}, headers=h).status_code == 422
+    kit = c.post("/api/recovery-key", json={"passphrase": PASSPHRASE}, headers=h)
     key = s.master_key_file.read_text().strip()
-    assert kit.status_code == 200 and key in kit.text and "cannot" in kit.text
+    assert kit.status_code == 200 and key not in kit.text and "cannot" in kit.text and "VQK1-" in kit.text
     assert kit.headers["content-disposition"].startswith('attachment; filename="vaqard-recovery-key-orion')
-    assert c.post("/api/recovery-key/confirm", json={"last_chars": "0" * 8 if key[-8:] != "0" * 8 else "1" * 8},
-                  headers=h).status_code == 422
-    assert c.post("/api/recovery-key/confirm", json={"last_chars": key[-8:].upper()}, headers=h).json()["confirmed"]
+    line = re.search(r"VQK1-[0-9a-f-]+", kit.text).group(0)
+    assert c.post("/api/recovery-key/confirm", json={"last_chars": key[-8:]}, headers=h).status_code == 422
+    assert c.post("/api/recovery-key/confirm", json={"last_chars": line[-8:].upper()}, headers=h).json()["confirmed"]
     assert c.get("/api/config").json()["recovery_key_pending"] is False
-    gone = c.get("/api/recovery-key", headers=h)
+    gone = c.post("/api/recovery-key", json={"passphrase": PASSPHRASE}, headers=h)
     assert gone.status_code == 410 and key not in gone.text
+    # Restore: the offline script opens the kit only with the passphrase, checks the key ID, refuses a terminal
+    f = tmp_path / "kit.txt"
+    f.write_text(kit.text)
+    out = io.StringIO()
+    assert open_kit.main([str(f)], ask=lambda _: "wrong passphrase!!", out=out) == 1 and out.getvalue() == ""
+    assert open_kit.main([str(f)], ask=lambda _: PASSPHRASE, out=out) == 0 and out.getvalue().strip() == key
+    tty = io.StringIO()
+    tty.isatty = lambda: True
+    assert open_kit.main([str(f)], ask=lambda _: PASSPHRASE, out=tty) == 3 and tty.getvalue() == ""
     actions = [e["action"] for e in c.get("/api/audit", headers=h).json()["entries"]]
     assert "recovery_key_download" in actions and "recovery_key_confirm" in actions
 
@@ -96,7 +112,8 @@ def test_recovery_key_is_admin_only(tmp_path):
     hr = {"Authorization": f"Bearer {tok}"}
     c.post("/api/me/password", json={"current_password": "Temp-pass-991", "new_password": "Fresh-pass-2026x"}, headers=hr)
     tok = c.post("/api/auth/login", json={"username": "ravi", "password": "Fresh-pass-2026x"}).json()["token"]
-    assert c.get("/api/recovery-key", headers={"Authorization": f"Bearer {tok}"}).status_code == 403
+    assert c.post("/api/recovery-key", json={"passphrase": PASSPHRASE},
+                  headers={"Authorization": f"Bearer {tok}"}).status_code == 403
 
 
 # ---- compulsory watermark ------------------------------------------------------------------------------------------

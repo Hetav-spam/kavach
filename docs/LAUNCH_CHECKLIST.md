@@ -28,7 +28,8 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 - [ ] vaqard.vaquah.in: after deploying, the admin scans the QR code with an authenticator app at next sign-in and saves the backup codes offline
 - [x] Per-IP rate limits on login, codes, setup and all API calls; per-user limits on upload, search, view/download (`ratelimit.py`, `test_commercial.py`)
 - [x] No public sign-up: setup needs `VAQARD_SETUP_CODE` (12+ characters); a different master key cannot start an existing vault
-- [x] Recovery key step after setup (download once, confirm last 8 characters, never shown again)
+- [x] Recovery key step after setup (download once, confirm last 8 characters, never shown again); the single-file kit is sealed with a passphrase the admin chooses (`vaqard/kit.py`, `scripts/open_kit.py`)
+- [ ] Restore drill once with a passphrase kit: `python scripts/open_kit.py kit.txt > secrets/master_key` on a fresh server, then start with the /data backup
 - [ ] vaqard.vaquah.in: after deploying this release the admin sees the recovery key step once; download it there, then confirm
 - [ ] Each install: `VAQARD_SETUP_CODE` of 12+ characters in `/opt/kavach/.env` before first start (provisioning)
 
