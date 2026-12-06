@@ -1,5 +1,7 @@
 # ADR-0004: Append-only, hash-chained audit log with post-quantum signed checkpoints
 
+<!-- doc-log:updated -->_Last updated 2026-12-06 17:39 UTC. Dated history in the Log at the end._<!-- /doc-log:updated -->
+
 - Status: accepted · Date: 2026-12-04
 
 ## Context
@@ -14,3 +16,9 @@ setting change and refusal writes a row; refusals carry `denied` or `*_denied`.
 - Tampering is detectable by anyone with "Verify chain"; a rewritten log can't be re-signed without the master key.
 - New behaviour (insider alerts, leak tracer) hooks in after `record()` by subclassing; `audit.py` itself stays unchanged.
 - Erasure requests strip a person's account but keep their audit rows (legal basis: security logging).
+
+<!-- doc-log:start -->
+## Log
+
+- 2026-12-06 17:39 UTC · Docs: full project doc set for Vaqard (ADRs, data map, OWASP review, owner guide, roadmap, pricing, runbooks)
+<!-- /doc-log:end -->

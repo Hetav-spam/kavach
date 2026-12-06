@@ -1,10 +1,14 @@
 # Working on this repo
 
+<!-- doc-log:updated -->_Last updated 2026-12-06 21:37 UTC. Dated history in the Log at the end._<!-- /doc-log:updated -->
+
 **Read [docs/MASTER_PROMPT.md](docs/MASTER_PROMPT.md) and [docs/MASTER_PLAN.md](docs/MASTER_PLAN.md) first.**
 Update MASTER_PLAN.md whenever a task is added, started, finished or a decision is made. Log every owner exchange
 (one line) in [docs/chat-log.md](docs/chat-log.md). Keep [docs/FINALE_CHECKLIST.md](docs/FINALE_CHECKLIST.md) current:
 tick items only when done and verified. **Keep [docs/LAUNCH_CHECKLIST.md](docs/LAUNCH_CHECKLIST.md) current** (owner rule, as Invaq):
 every PR that creates something to do before production adds it there.
+**Every md is time-stamped like a log** (owner, 6 Dec): after committing doc changes run `python scripts/doc_log.py`
+and commit the result as "Docs: refresh doc logs" (it writes the Last updated line and the dated Log from git).
 
 - **Production, not prototype** (owner, 4 Dec): no placeholders or demo-only paths outside `VAQARD_SEED_DEMO=1`.
   One install per company. Ponytail is enabled in `.claude/settings.json`.
@@ -26,3 +30,11 @@ every PR that creates something to do before production adds it there.
   Install: `uv tool install graphifyy` (or `pip install graphifyy`).
 - `graph.json` is not committed (size); run `graphify update .` after cloning and after changing code, and commit the
   refreshed `GRAPH_REPORT.md` with the change.
+
+<!-- doc-log:start -->
+## Log
+
+- 2026-12-06 21:37 UTC · Rename code identifiers to Vaqard (package, settings, workspace packages, image, service)
+- 2026-12-04 22:09 UTC · Production accounts, demo-only mode, Invaq CI safety nets
+- 2026-12-04 20:48 UTC · Kavach v1: encrypted document vault with OCR search (#1)
+<!-- /doc-log:end -->

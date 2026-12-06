@@ -1,5 +1,7 @@
 # ADR-0002: SQLite + FTS5 as the only database
 
+<!-- doc-log:updated -->_Last updated 2026-12-06 17:39 UTC. Dated history in the Log at the end._<!-- /doc-log:updated -->
+
 - Status: accepted · Date: 2026-12-04
 
 ## Context
@@ -15,3 +17,9 @@ Ciphertext lives next to it as `vault/<id>.bin`. The role scope is a plain `WHER
 - OCR text in the FTS index is plain inside the database file (listed as an honest gap in SECURITY_NOTE; SQLCipher is
   the planned fix).
 - Past roughly 3,000 employees per install, load-test and plan PostgreSQL plus an object-storage vault.
+
+<!-- doc-log:start -->
+## Log
+
+- 2026-12-06 17:39 UTC · Docs: full project doc set for Vaqard (ADRs, data map, OWASP review, owner guide, roadmap, pricing, runbooks)
+<!-- /doc-log:end -->

@@ -1,5 +1,7 @@
 # Security note
 
+<!-- doc-log:updated -->_Last updated 2026-12-06 21:37 UTC. Dated history in the Log at the end._<!-- /doc-log:updated -->
+
 ## What is encrypted
 - **File contents**: AES-256-GCM, a fresh random 256-bit key (DEK) per file, 96-bit random nonce. The document id is
   bound as associated data. The GCM tag makes any edited file fail to open (API answers 409 and logs `tamper_detected`).
@@ -62,3 +64,16 @@ off-site signed audit checkpoints, malware scanning of uploads.
 DPDP Act 2023 s. 8(5) asks for reasonable security safeguards; DPDP Rules 2025 Rule 6 lists encryption, access
 control, logging and log retention (1 year). Vaqard covers encryption, access control and logging; retention dates
 and a purge job are available as a switchable feature.
+
+<!-- doc-log:start -->
+## Log
+
+- 2026-12-06 21:37 UTC · Rename code identifiers to Vaqard (package, settings, workspace packages, image, service)
+- 2026-12-06 21:18 UTC · Recovery kit sealed with an admin passphrase; deterministic vault test
+- 2026-12-06 21:06 UTC · No secrets on screen or in logs
+- 2026-12-06 18:11 UTC · Uptime: drop the hourly Action for a free outside monitor (Actions minutes)
+- 2026-12-06 17:22 UTC · Admin pages for alerts, breach kit, leak tracer and split recovery; docs and checklists
+- 2026-12-06 17:16 UTC · Vaqard: accept VAQARD_* settings, domain vaqard.vaquah.in, docs renamed
+- 2026-12-06 15:56 UTC · Commercial hardening: one company and key per install, compulsory watermark, local Redis, guardrails
+- 2026-12-04 20:48 UTC · Kavach v1: encrypted document vault with OCR search (#1)
+<!-- /doc-log:end -->

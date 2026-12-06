@@ -1,5 +1,7 @@
 # Deploy the public install (vaqard.vaquah.in), ₹0/month
 
+<!-- doc-log:updated -->_Last updated 2026-12-06 21:37 UTC. Dated history in the Log at the end._<!-- /doc-log:updated -->
+
 One Oracle Cloud Always Free server runs the normal Compose file plus Caddy for HTTPS. DNS stays at Hostinger: one
 **A** record, so no other vaquah.in record changes. The vault starts **empty (production)**; first-run setup is locked
 with a setup code you choose.
@@ -64,3 +66,16 @@ building. To roll back, run `sudo sh deploy/update.sh sha-<full commit hash>` of
 ### Two-factor after the first deploy with it
 Admins are asked to scan a QR code with an authenticator app at their next sign-in and to save 10 backup codes.
 A lost phone: another person with `people.manage` above them uses People → Reset 2FA.
+
+<!-- doc-log:start -->
+## Log
+
+- 2026-12-06 21:37 UTC · Rename code identifiers to Vaqard (package, settings, workspace packages, image, service)
+- 2026-12-06 21:18 UTC · Recovery kit sealed with an admin passphrase; deterministic vault test
+- 2026-12-06 17:16 UTC · Vaqard: accept VAQARD_* settings, domain vaqard.vaquah.in, docs renamed
+- 2026-12-06 16:16 UTC · Email sender: no-reply-kavach@vaquah.in (Resend domain + Hostinger records added)
+- 2026-12-06 15:56 UTC · Commercial hardening: one company and key per install, compulsory watermark, local Redis, guardrails
+- 2026-12-05 07:22 UTC · Docs: server updates use a read-only deploy key (#16)
+- 2026-12-05 01:48 UTC · Email sign-in codes, website polish, installable app (#15)
+- 2026-12-05 00:22 UTC · Deploy kit for kavach.vaquah.in; setup code; prices hidden; new README (#14)
+<!-- /doc-log:end -->

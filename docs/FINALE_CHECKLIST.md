@@ -1,5 +1,7 @@
 # Finale checklist
 
+<!-- doc-log:updated -->_Last updated 2026-12-06 21:37 UTC. Dated history in the Log at the end._<!-- /doc-log:updated -->
+
 Owner rule (from Invaq): every change that creates something to do before the event adds it here; tick only when done and verified.
 
 ## Build
@@ -39,3 +41,17 @@ Owner rule (from Invaq): every change that creates something to do before the ev
 - [x] One-page change note (`kavach/Kavach_Final_Round_Change_Note.docx` + `.pdf`), as the change card requires
 - [x] Pitch guide (`kavach/Kavach_Pitch_Guide.docx`): talk track, demo script, final-round plan, judge Q&A
 - [ ] Rehearse the demo script twice (guide section 3) and agree who speaks on which slide
+
+<!-- doc-log:start -->
+## Log
+
+- 2026-12-06 21:37 UTC · Rename code identifiers to Vaqard (package, settings, workspace packages, image, service)
+- 2026-12-05 07:40 UTC · Final-round change: role-based access with a per-access audit log
+- 2026-12-05 07:28 UTC · Docs: finale pitch pack (deck v4, pitch guide, demo video) (#17)
+- 2026-12-05 07:18 UTC · Load-aware search: Haystack RAG + Upstash cache under high load, LLM guard harness (#18)
+- 2026-12-05 00:12 UTC · Armour design, guide and public website (#12)
+- 2026-12-04 21:20 UTC · Finale extras behind flags: live security proofs, who opened my file, Aadhaar/PAN masking
+- 2026-12-04 21:00 UTC · docs: deck v2 with post-quantum notes, owner answers
+- 2026-12-04 20:58 UTC · AI provider switch: Gemini for the product, Ollama kept for the finale
+- 2026-12-04 20:48 UTC · Kavach v1: encrypted document vault with OCR search (#1)
+<!-- /doc-log:end -->

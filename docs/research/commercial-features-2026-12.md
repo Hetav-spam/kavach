@@ -1,5 +1,7 @@
 # Standout features for commercial Kavach (6 Dec 2026)
 
+<!-- doc-log:updated -->_Last updated 2026-12-06 17:02 UTC. Dated history in the Log at the end._<!-- /doc-log:updated -->
+
 Owner question (6 Dec): "did you brainstorm about other out of the box features we should implement?"
 Scope: features **not** already built, flagged, or planned elsewhere. Excluded on purpose:
 
@@ -85,3 +87,11 @@ traces and reports misuse"**, that no Indian HRMS or global vault tells. Then 5 
 - DigiLocker Entity Locker onboarding: [DigiLocker FAQ (PDF)](https://www.digilocker.gov.in/assets/FAQ%20DL%20EL_onboarding.pdf)
 - Aadhaar eSign pricing models: [HyperVerge, 2026](https://hyperverge.co/blog/e-signature-pricing-models/)
 - Labour Codes record-keeping (for retention presets): [Cyril Amarchand Mangaldas, 60 days of Labour Codes](https://www.cyrilshroff.com/wp-content/uploads/2026/01/60-days-of-Labour-Codes.pdf)
+
+<!-- doc-log:start -->
+## Log
+
+- 2026-12-06 17:02 UTC · Docs: native apps on every platform, best screenshot protection per platform
+- 2026-12-06 16:52 UTC · Docs: add screenshot block to the feature shortlist, per platform
+- 2026-12-06 16:47 UTC · Docs: ranked shortlist of standout commercial features
+<!-- /doc-log:end -->

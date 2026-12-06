@@ -1,5 +1,7 @@
 # ADR-0006: The company owner holds the only copy of the key (Recovery Kit); Harkeswanen holds none
 
+<!-- doc-log:updated -->_Last updated 2026-12-06 21:38 UTC. Dated history in the Log at the end._<!-- /doc-log:updated -->
+
 - Status: accepted · Date: 2026-12-06 (owner)
 
 ## Context
@@ -16,3 +18,10 @@ Shamir shares (any k rebuild), rebuilt offline by `scripts/recover_key.py`; a se
 ## Consequences
 - Harkeswanen cannot recover a company's data; support must say so plainly, and the wording is on the setup screen.
 - Restore needs the kit plus a `/data` backup (runbooks/key-recovery.md, runbooks/backup-and-restore.md).
+
+<!-- doc-log:start -->
+## Log
+
+- 2026-12-06 21:38 UTC · Docs: follow-up for PRs 28, 30 and 31 (control plane, passphrase kit)
+- 2026-12-06 17:39 UTC · Docs: full project doc set for Vaqard (ADRs, data map, OWASP review, owner guide, roadmap, pricing, runbooks)
+<!-- /doc-log:end -->

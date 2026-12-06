@@ -1,5 +1,7 @@
 # Native apps and screenshot protection
 
+<!-- doc-log:updated -->_Last updated 2026-12-06 21:37 UTC. Dated history in the Log at the end._<!-- /doc-log:updated -->
+
 Owner decision (6 Dec 2026): the downloads are real apps, not installable web apps. Feature #11 in
 `docs/research/commercial-features-2026-12.md`.
 
@@ -75,3 +77,10 @@ Point a dev build at a local API: start it with `VAQARD_CORS_ORIGINS=http://loca
    on that iOS version: file it and rely on the cover + audit until fixed.
 3. Windows: PrintScreen, Snipping Tool, OBS, Teams share: window black or missing.
 4. macOS and Linux: open OBS with a document open: the document hides and one row is written.
+
+<!-- doc-log:start -->
+## Log
+
+- 2026-12-06 21:37 UTC · Rename code identifiers to Vaqard (package, settings, workspace packages, image, service)
+- 2026-12-06 17:22 UTC · Native apps with screenshot protection (feature #11)
+<!-- /doc-log:end -->

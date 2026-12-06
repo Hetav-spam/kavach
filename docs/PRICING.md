@@ -1,5 +1,7 @@
 # Pricing (current proposal)
 
+<!-- doc-log:updated -->_Last updated 2026-12-06 17:39 UTC. Dated history in the Log at the end._<!-- /doc-log:updated -->
+
 **Status: proposed, hidden on the website until the owner approves** (`PRICING.published` in
 `apps/web/src/site/content.ts`). Ex-GST, billed per employee plus a monthly server fee. Target: **≥ 50% profit after
 each company's own server** in the worst case (owner, 4 Dec); the plan below reaches ≥ 56%.
@@ -29,3 +31,9 @@ the first month is refundable within 14 days.
 - Research and competitors: [research/pricing-2026-12.md](research/pricing-2026-12.md).
 
 Update this page in the PR that changes any price, server size, AI model or cost assumption.
+
+<!-- doc-log:start -->
+## Log
+
+- 2026-12-06 17:39 UTC · Docs: full project doc set for Vaqard (ADRs, data map, OWASP review, owner guide, roadmap, pricing, runbooks)
+<!-- /doc-log:end -->

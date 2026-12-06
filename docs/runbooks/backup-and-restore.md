@@ -1,5 +1,7 @@
 # Back up and restore an install
 
+<!-- doc-log:updated -->_Last updated 2026-12-06 21:38 UTC. Dated history in the Log at the end._<!-- /doc-log:updated -->
+
 What makes an install: the **data volume** (`/data`: `kavach.db` + `vault/*.bin`, all files encrypted) and the
 **master key** (`secrets/master_key`). Either alone is useless: ciphertext without the key can't be read, and the key
 without the data has nothing to open. Back them up separately.
@@ -36,3 +38,11 @@ database holds OCR text and names in plain form, so treat the archive as confide
 Once before the first customer and then each quarter: restore the latest backup to a scratch server, run the checks
 above, note the date and time taken in LAUNCH_CHECKLIST. Targets (plan): Starter/Business lose at most 24 h and are back
 within 8 h; Enterprise at most 1 h and back within 4 h.
+
+<!-- doc-log:start -->
+## Log
+
+- 2026-12-06 21:38 UTC · Docs: follow-up for PRs 28, 30 and 31 (control plane, passphrase kit)
+- 2026-12-06 21:37 UTC · Rename code identifiers to Vaqard (package, settings, workspace packages, image, service)
+- 2026-12-06 17:39 UTC · Docs: full project doc set for Vaqard (ADRs, data map, OWASP review, owner guide, roadmap, pricing, runbooks)
+<!-- /doc-log:end -->

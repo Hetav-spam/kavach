@@ -1,5 +1,7 @@
 # 0017. Razorpay as the payment gateway
 
+<!-- doc-log:updated -->_Last updated 2026-12-06 21:21 UTC. Dated history in the Log at the end._<!-- /doc-log:updated -->
+
 **Status:** proposed, 6 Dec 2026 (owner's choice pending; BillDesk and Cashfree were the alternatives)
 
 ## Context
@@ -18,3 +20,9 @@ from Razorpay is `captured`, for that order, for the exact amount. Webhook event
 - About 2% per card/UPI payment (included in the costing's 4.18% worst case).
 - Renewals are owner-initiated for now; AutoPay mandates need Razorpay Subscriptions and an RBI pre-debit notice.
 - The webhook must be configured with events `payment.captured`, `order.paid`, `payment.failed`.
+
+<!-- doc-log:start -->
+## Log
+
+- 2026-12-06 21:21 UTC · Merge main (full doc set from PR 28) into the control-plane branch
+<!-- /doc-log:end -->

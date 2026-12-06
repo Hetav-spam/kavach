@@ -1,5 +1,7 @@
 # ADR-0007: Optional behaviour behind `KAVACH_FEATURES`, off by default
 
+<!-- doc-log:updated -->_Last updated 2026-12-06 17:39 UTC. Dated history in the Log at the end._<!-- /doc-log:updated -->
+
 - Status: accepted · Date: 2026-12-04, amended 2026-12-05 and 2026-12-06
 
 ## Context
@@ -16,3 +18,9 @@ themselves once `KAVACH_SMTP_HOST` and `KAVACH_SMTP_FROM` are set (`KAVACH_EMAIL
 ## Consequences
 - A plan is a list of flags; the future licence service can sign that list.
 - Every exception is recorded in MASTER_PLAN and here.
+
+<!-- doc-log:start -->
+## Log
+
+- 2026-12-06 17:39 UTC · Docs: full project doc set for Vaqard (ADRs, data map, OWASP review, owner guide, roadmap, pricing, runbooks)
+<!-- /doc-log:end -->

@@ -1,5 +1,7 @@
 # Launch checklist: everything before Kavach goes to a paying company
 
+<!-- doc-log:updated -->_Last updated 2026-12-06 22:00 UTC. Dated history in the Log at the end._<!-- /doc-log:updated -->
+
 Owner rule (from Invaq): every PR that creates something to do before production adds it here; tick an item only when
 it is done and verified. The finale (5 Dec) has its own list: [FINALE_CHECKLIST.md](FINALE_CHECKLIST.md).
 
@@ -38,7 +40,7 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 - [ ] Privacy policy, terms, refund policy, cookie notice pages (Invaq `apps/site` pattern); lawyer review
 - [ ] Data processing agreement template for customer companies (Kavach is their processor)
 - [ ] Data map + retention policy (what, where, how long), as Invaq ADR-0013: data map written ([compliance/DATA_MAP.md](compliance/DATA_MAP.md)); retention policy page still open
-- [ ] Employee data export and deletion on request (crypto-shred exists; add an export ZIP)
+- [x] Employee data export (ZIP) and erasure (crypto-shred) on request, built behind `data_requests` (`vaqard/dsr.py`); turning it on per install waits on the legal review in §1
 - [ ] Master key escrow procedure per customer (lost key = lost data): runbook + owner sign-off
 - [ ] Encrypted off-site backups of `/data` (vault + DB) per install; restore drill done once
 
@@ -125,3 +127,35 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 - [ ] Move `ssh-key-2026-12-05.key` out of the repo folder into a safe place (now git-ignored via `*.key`)
 - [ ] Identifier rename (ADR-0023): on the next server update use `up -d --build --remove-orphans` (the Compose service is now `vaqard`); `.env` may keep its `KAVACH_*` names
 - [ ] Rename the GitHub repo `Hetav-spam/kavach` → `vaqard`, then on the server `git remote set-url origin git@github.com:Hetav-spam/vaqard.git` (GitHub also redirects the old name)
+
+<!-- doc-log:start -->
+## Log
+
+- 2026-12-06 22:00 UTC · Website: publish the approved prices with seat minimums; docs follow-up for PR 32
+- 2026-12-06 21:37 UTC · Rename code identifiers to Vaqard (package, settings, workspace packages, image, service)
+- 2026-12-06 21:18 UTC · Recovery kit sealed with an admin passphrase; deterministic vault test
+- 2026-12-06 21:06 UTC · No secrets on screen or in logs
+- 2026-12-06 20:40 UTC · Control plane: nightly encrypted backups of company servers [skip ci]
+- 2026-12-06 18:11 UTC · Docs: sync with merged PRs 22-26, cross-links, Razorpay replaces BillDesk
+- 2026-12-06 18:11 UTC · Uptime: drop the hourly Action for a free outside monitor (Actions minutes)
+- 2026-12-06 18:02 UTC · Control plane: pay-first provisioning, scale-to-zero wake gate, renewal lifecycle, staff console
+- 2026-12-06 17:22 UTC · Admin pages for alerts, breach kit, leak tracer and split recovery; docs and checklists
+- 2026-12-06 17:22 UTC · Native apps with screenshot protection (feature #11)
+- 2026-12-06 17:16 UTC · Vaqard: accept VAQARD_* settings, domain vaqard.vaquah.in, docs renamed
+- 2026-12-06 17:06 UTC · Commercial features ported from Invaq, each behind a flag
+- 2026-12-06 17:02 UTC · Docs: native apps on every platform, best screenshot protection per platform
+- 2026-12-06 16:16 UTC · Email sender: no-reply-kavach@vaquah.in (Resend domain + Hostinger records added)
+- 2026-12-06 16:01 UTC · Drop the Recovery Kit copy: one implementation lives in PR 25
+- 2026-12-06 16:00 UTC · Recovery Kit: master key handed to the setup owner once; plan update (Oracle scale-to-zero, AI stack, lifecycle, prices)
+- 2026-12-06 15:56 UTC · Commercial hardening: one company and key per install, compulsory watermark, local Redis, guardrails
+- 2026-12-06 15:55 UTC · Company-defined roles and permissions, upload requests
+- 2026-12-06 15:44 UTC · Search: scope RAG cache per install and user, add relevance and out-of-scope guards
+- 2026-12-05 07:40 UTC · Final-round change: role-based access with a per-access audit log
+- 2026-12-05 07:22 UTC · Docs: server updates use a read-only deploy key (#16)
+- 2026-12-05 07:18 UTC · Load-aware search: Haystack RAG + Upstash cache under high load, LLM guard harness (#18)
+- 2026-12-05 01:48 UTC · Email sign-in codes, website polish, installable app (#15)
+- 2026-12-05 00:22 UTC · Deploy kit for kavach.vaquah.in; setup code; prices hidden; new README (#14)
+- 2026-12-05 00:12 UTC · Armour design, guide and public website (#12)
+- 2026-12-04 22:44 UTC · Pricing for one install per company at >= 50% profit after its own server
+- 2026-12-04 22:09 UTC · Production accounts, demo-only mode, Invaq CI safety nets
+<!-- /doc-log:end -->

@@ -1,5 +1,7 @@
 # Architecture decision records
 
+<!-- doc-log:updated -->_Last updated 2026-12-06 21:37 UTC. Dated history in the Log at the end._<!-- /doc-log:updated -->
+
 Why Vaqard is built the way it is. One file per decision; supersede rather than edit history (add a new ADR and mark
 the old one "superseded by ADR-00NN"). Template: Status · Date, Context, Decision, Consequences.
 
@@ -28,3 +30,12 @@ the old one "superseded by ADR-00NN"). Template: Status · Date, Context, Decisi
 | [0021](0021-glitchtip-crash-reports.md) | Self-hosted GlitchTip for crash reports | accepted |
 | [0022](0022-autopay-and-backups.md) | UPI AutoPay renewals and nightly encrypted backups | accepted |
 | [0023](0023-identifiers-renamed-to-vaqard.md) | Code identifiers renamed to Vaqard; stored names kept | accepted |
+
+<!-- doc-log:start -->
+## Log
+
+- 2026-12-06 21:37 UTC · Rename code identifiers to Vaqard (package, settings, workspace packages, image, service)
+- 2026-12-06 20:40 UTC · Control plane: nightly encrypted backups of company servers [skip ci]
+- 2026-12-06 18:02 UTC · Control plane: pay-first provisioning, scale-to-zero wake gate, renewal lifecycle, staff console
+- 2026-12-06 17:39 UTC · Docs: full project doc set for Vaqard (ADRs, data map, OWASP review, owner guide, roadmap, pricing, runbooks)
+<!-- /doc-log:end -->

@@ -1,5 +1,7 @@
 # Final-round changes: ready to switch on
 
+<!-- doc-log:updated -->_Last updated 2026-12-06 21:37 UTC. Dated history in the Log at the end._<!-- /doc-log:updated -->
+
 Team-internal. The submitted deck (slide 6) lists the changes the panel is likely to ask for. Each one is already built,
 tested, and **off by default**. Nothing here is claimed in the deck. If the panel asks for one of these, switch it on,
 walk through the code, run its test, and present it honestly as the change made on the day. If the panel asks for
@@ -45,3 +47,17 @@ roughly 30 minutes (schema column + one branch in `visible_clause()` + test).
 1. `VAQARD_FEATURES=all docker compose up -d`, run `pnpm --filter @vaqard/api test` (or `pytest` in apps/api).
 2. Practise each flow once in the browser; note the time each takes.
 3. For the day: start with all flags off (matches the deck), flip only the one the panel asks for.
+
+<!-- doc-log:start -->
+## Log
+
+- 2026-12-06 21:37 UTC · Rename code identifiers to Vaqard (package, settings, workspace packages, image, service)
+- 2026-12-06 17:22 UTC · Admin pages for alerts, breach kit, leak tracer and split recovery; docs and checklists
+- 2026-12-06 15:56 UTC · Commercial hardening: one company and key per install, compulsory watermark, local Redis, guardrails
+- 2026-12-06 15:44 UTC · Search: scope RAG cache per install and user, add relevance and out-of-scope guards
+- 2026-12-05 07:18 UTC · Load-aware search: Haystack RAG + Upstash cache under high load, LLM guard harness (#18)
+- 2026-12-05 01:48 UTC · Email sign-in codes, website polish, installable app (#15)
+- 2026-12-05 00:12 UTC · Armour design, guide and public website (#12)
+- 2026-12-04 21:20 UTC · Finale extras behind flags: live security proofs, who opened my file, Aadhaar/PAN masking
+- 2026-12-04 20:48 UTC · Kavach v1: encrypted document vault with OCR search (#1)
+<!-- /doc-log:end -->

@@ -1,5 +1,7 @@
 # ADR-0012: Compulsory watermark on every copy; optional per-copy leak tracer
 
+<!-- doc-log:updated -->_Last updated 2026-12-06 17:39 UTC. Dated history in the Log at the end._<!-- /doc-log:updated -->
+
 - Status: accepted · Date: 2026-12-06 (PRs 25, 26)
 
 ## Context
@@ -13,3 +15,9 @@ marks; the code is stored in that access's audit row, so the copy → person lin
 ## Consequences
 - A watermark traces leaks; it cannot stop a photo of a screen (screenshot protection, ADR-0013, narrows that).
 - Hidden marks don't survive retyping or a re-encoded photo, hence the visible code.
+
+<!-- doc-log:start -->
+## Log
+
+- 2026-12-06 17:39 UTC · Docs: full project doc set for Vaqard (ADRs, data map, OWASP review, owner guide, roadmap, pricing, runbooks)
+<!-- /doc-log:end -->

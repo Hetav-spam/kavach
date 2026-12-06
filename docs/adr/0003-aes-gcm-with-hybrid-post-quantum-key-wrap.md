@@ -1,5 +1,7 @@
 # ADR-0003: AES-256-GCM per file, keys wrapped with hybrid ML-KEM-768 + X25519
 
+<!-- doc-log:updated -->_Last updated 2026-12-06 17:39 UTC. Dated history in the Log at the end._<!-- /doc-log:updated -->
+
 - Status: accepted · Date: 2026-12-04
 
 ## Context
@@ -16,3 +18,9 @@ derive from one 32-byte master secret held as a Docker secret file, never in cod
 - An edited ciphertext fails the GCM tag: the API answers 409 and audits `tamper_detected`.
 - Losing the master key loses the vault, which drives ADR-0006.
 - `crypto.py` is off-limits to feature work.
+
+<!-- doc-log:start -->
+## Log
+
+- 2026-12-06 17:39 UTC · Docs: full project doc set for Vaqard (ADRs, data map, OWASP review, owner guide, roadmap, pricing, runbooks)
+<!-- /doc-log:end -->

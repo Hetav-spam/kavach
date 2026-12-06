@@ -1,5 +1,7 @@
 # Vaqard documentation
 
+<!-- doc-log:updated -->_Last updated 2026-12-06 21:38 UTC. Dated history in the Log at the end._<!-- /doc-log:updated -->
+
 Vaqard (formerly Kavach) is the encrypted HR document vault sold by **Harkeswanen**: one server and one master key per
 company. Code identifiers say `vaqard` too (`VAQARD_*` settings, `apps/api/vaqard/`); old `KAVACH_*` settings are still
 accepted (ADR-0023).
@@ -34,6 +36,7 @@ owns it in the same PR. Each doc below names its trigger.
 | [compliance/DATA_MAP.md](compliance/DATA_MAP.md) | DPDP data map: what personal data, where, who, how long; sub-processors | A new field, store, vendor or retention rule |
 
 ## Operations
+- [PRODUCTION_READINESS.md](PRODUCTION_READINESS.md): dated audits of what is built, owner steps left and security gaps. New audit section before each launch decision.
 | Doc | What it holds | Update when |
 |---|---|---|
 | [OWNER_SETUP_GUIDE.md](OWNER_SETUP_GUIDE.md) | Every manual step only the owner can do (accounts, keys, DNS) | A PR creates an owner step |
@@ -51,3 +54,11 @@ owns it in the same PR. Each doc below names its trigger.
 [FINALE_CHECKLIST.md](FINALE_CHECKLIST.md), [FINAL_ROUND_CHANGES.md](FINAL_ROUND_CHANGES.md),
 [CHANGE_NOTE.md](CHANGE_NOTE.md) and [research/](research/) are kept as the record of the hackathon and the research
 behind later decisions.
+
+<!-- doc-log:start -->
+## Log
+
+- 2026-12-06 21:38 UTC · Docs: follow-up for PRs 28, 30 and 31 (control plane, passphrase kit)
+- 2026-12-06 21:37 UTC · Rename code identifiers to Vaqard (package, settings, workspace packages, image, service)
+- 2026-12-06 17:39 UTC · Docs: full project doc set for Vaqard (ADRs, data map, OWASP review, owner guide, roadmap, pricing, runbooks)
+<!-- /doc-log:end -->

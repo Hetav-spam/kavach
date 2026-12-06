@@ -1,5 +1,7 @@
 # ADR-0001: Python (FastAPI) API inside a pnpm + Turborepo monorepo
 
+<!-- doc-log:updated -->_Last updated 2026-12-06 17:39 UTC. Dated history in the Log at the end._<!-- /doc-log:updated -->
+
 - Status: accepted · Date: 2026-12-04
 
 ## Context
@@ -14,3 +16,9 @@ the API in Python with FastAPI. The API package wraps pytest and ruff so Turbore
 - Best-in-class OCR and PDF bindings; watermarking and Word/PDF stamping in-process.
 - No shared TypeScript package between API and web; API types are mirrored by hand in `apps/web/src/api.ts`.
 - CI needs both a Python job (with Tesseract) and a Node job.
+
+<!-- doc-log:start -->
+## Log
+
+- 2026-12-06 17:39 UTC · Docs: full project doc set for Vaqard (ADRs, data map, OWASP review, owner guide, roadmap, pricing, runbooks)
+<!-- /doc-log:end -->
