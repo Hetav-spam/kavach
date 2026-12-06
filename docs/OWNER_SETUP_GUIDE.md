@@ -28,7 +28,7 @@ Recovery Kit and SSH keys offline.
 - **Prices:** approve the plan prices ([PRICING.md](PRICING.md)); until then they stay hidden on the website.
 - **Legal:** a lawyer reviews Privacy, Terms, refund policy, the DPA template, the breach-kit templates and the
   [data map](compliance/DATA_MAP.md). Give a real security contact address for the disclosure page.
-- **Company:** GST registration and a payment gateway account in Harkeswanen's name (BillDesk discussed).
+- **Company:** GST registration and a Razorpay account in Harkeswanen's name (owner, 6 Dec: Razorpay, set up after the GitHub Actions minutes reset).
 - **Oracle Pay As You Go** tenancy for customer servers (Mumbai, Hyderabad for backups) with a budget alert.
 - **AI:** if cloud answers are offered, a Gemini API key with a monthly spend cap, owned by Harkeswanen.
 - **VAPT** by an external tester before launch (ISO 27001 later).

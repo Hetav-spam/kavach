@@ -17,7 +17,7 @@ insider alerts, breach kit, leak tracer, split recovery, native apps with screen
 - **Scale-to-zero:** office hours set at setup, wake gate, after-hours credits (per started minute), Always-on add-on.
 - **Fleet:** signed images, staged rollout and rollback; nightly encrypted backups to Object Storage (Hyderabad) and
   before every sleep; quarterly restore drill; uptime checks and alerts; GlitchTip for crashes.
-- **Billing:** plans and seat limits enforced by the API, GST invoices, dunning, credit packs, top-ups.
+- **Billing (Razorpay):** plans and seat limits enforced by the API, GST invoices, dunning, credit packs, top-ups.
 - **AI:** local embeddings (EmbeddingGemma / bge-small) on every server; local typing model on Business and above;
   Gemini 3.5 Flash-Lite primary with Ollama fallback; per-company opt-in screen; model test set and deprecation watcher.
 - **Security:** admin TOTP, strict CSP, malware scan on upload, image scanning in CI, ZAP baseline, external VAPT.

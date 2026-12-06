@@ -3,26 +3,28 @@
 One entry per merged pull request, newest first. Format loosely follows Keep a Changelog. Dates are IST.
 Flags are `KAVACH_FEATURES` names (off by default unless marked **on**).
 
-## Unreleased (open PRs, in merge order)
-- **#21 Vaqard by Harkeswanen + commercial features from Invaq.** Product renamed to Vaqard (site at
+## Unreleased (open PRs)
+- **#21 (open) Vaqard by Harkeswanen + commercial features from Invaq.** Product renamed to Vaqard (site at
   vaqard.vaquah.in, `VAQARD_*` settings accepted); Harkeswanen named on site, legal pages and README. Seven flags:
   `analytics`, `experiments`, `contact_sales`, `support`, `email_invites`, `error_reports` (GlitchTip), `data_requests`
   (export ZIP / erase). `/api/health/ready`, shared `mailer.py`, per-form quotas.
+- **#27 (open) Native apps.** Capacitor (Android, iOS/iPadOS) and Tauri (Windows, macOS, Linux) shells, app id
+  `com.vaqard.app`; `screen_protect` flag with capture audit and "Where documents open" policy; PWA install removed.
+- Docs: full project doc set (this changelog, CONTRIBUTING, docs index, ADRs, data map, OWASP review, owner setup
+  guide, roadmap, pricing summary, release/backup/key/incident runbooks), architecture refreshed.
+
+## 2026-12-06: commercial release (merged 6 Dec, about 23:10–23:30 IST)
+- **#26 Commercial features 1–4.** `insider_alerts` (decoys + rules), `breach_kit` (72 h DPDP / 6 h CERT-In Word kit),
+  `leak_tracer` (per-copy trace code), `split_recovery` (Shamir shares, `scripts/recover_key.py`).
 - **#22 Docs: commercial production plan + Oracle scale-to-zero costing** (`docs/research/costing/oracle_per_install.py`).
+- **#24 Company-defined roles (on).** Role ladder with no built-in admin, 12-permission matrix with guardrails,
+  upload requests (replace the #20 switch), approval rules per role and per person, Approvals page.
+- **#23 Search leak fix (on).** Name-only queries no longer list another person's files; relevance gate
+  (`KAVACH_RAG_MIN_SIMILARITY`), out-of-scope name handling, per-user HMAC cache keys, re-authorisation on cache read.
 - **#25 Commercial hardening (on).** Setup needs a 12+ character `KAVACH_SETUP_CODE`; one master key per install
   (fingerprint check at start); Recovery Kit step after setup; watermark compulsory on every view and download;
   Upstash replaced by a local password-protected Redis with sealed values; email codes on once SMTP is set; per-IP and
   per-user rate limits; `Permissions-Policy` and COOP headers.
-- **#23 Search leak fix (on).** Name-only queries no longer list another person's files; relevance gate
-  (`KAVACH_RAG_MIN_SIMILARITY`), out-of-scope name handling, per-user HMAC cache keys, re-authorisation on cache read.
-- **#24 Company-defined roles (on).** Role ladder with no built-in admin, 12-permission matrix with guardrails,
-  upload requests (replace the #20 switch), approval rules per role and per person, Approvals page.
-- **#26 Commercial features 1–4.** `insider_alerts` (decoys + rules), `breach_kit` (72 h DPDP / 6 h CERT-In Word kit),
-  `leak_tracer` (per-copy trace code), `split_recovery` (Shamir shares, `scripts/recover_key.py`).
-- **#27 Native apps.** Capacitor (Android, iOS/iPadOS) and Tauri (Windows, macOS, Linux) shells, app id
-  `com.vaqard.app`; `screen_protect` flag with capture audit and "Where documents open" policy; PWA install removed.
-- Docs: full project doc set (this changelog, CONTRIBUTING, docs index, ADRs, data map, OWASP review, owner setup
-  guide, roadmap, pricing summary, release/backup/key/incident runbooks), architecture refreshed.
 
 ## 2026-12-05 / 06: finale and first production install
 - **#20** Admin switch: employees may upload to their own record (replaced by upload requests in #24). Audit page

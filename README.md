@@ -13,7 +13,8 @@
   <a href="docs/SECURITY_NOTE.md">Security</a> ·
   <a href="docs/ARCHITECTURE.md">Architecture</a> ·
   <a href="docs/API.md">API</a> ·
-  <a href="docs/runbooks/deploy.md">Deploy</a>
+  <a href="docs/runbooks/deploy.md">Deploy</a> ·
+  <a href="docs/README.md">All docs</a>
 </p>
 
 <p align="center">
@@ -569,7 +570,7 @@ pnpm turbo run lint typecheck test build
 apps/api/      FastAPI service: crypto, vault, OCR, classification, search, auth, audit, progress; tests/
 apps/web/      React + Vite dashboard (src/) and the pre-rendered public website (src/site/)
 deploy/        Caddy and the production Compose override, Oracle Cloud cloud-init
-docs/          Plan, architecture, API, security note, runbooks, launch checklist
+docs/          All project docs, indexed in docs/README.md (plan, ADRs, security, compliance, runbooks)
 ```
 
 ## Testing

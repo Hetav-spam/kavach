@@ -33,7 +33,7 @@ vendor or a retention rule.
 
 ## Sub-processors (for the DPA)
 Oracle Cloud (hosting, Mumbai/Hyderabad, planned for customer servers), Resend (email), Google (Gemini, optional),
-Ollama (optional), payment gateway (to be chosen; BillDesk discussed), Hostinger (DNS only, no personal data).
+Ollama (optional), Razorpay (payments, planned), Hostinger (DNS only, no personal data).
 
 ## Rights and duties covered in the product
 - **Access / portability:** `data_requests` export ZIP (stamped). **Erasure:** crypto-shred of the person's files and
