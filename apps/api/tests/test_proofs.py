@@ -56,8 +56,10 @@ def test_stored_file_unreadable(env):
     for name, d in docs(client, h).items():
         blob = (settings.vault_dir / f"{d['id']}.bin").read_bytes()
         original = (SAMPLES_DIR / name).read_bytes()
-        assert original[:64] not in blob
-        assert b"%PDF" not in blob and b"relocation" not in blob
+        # Deterministic: our own header first, never the file's; a 4-byte "%PDF" anywhere in random ciphertext
+        # turns up by chance (about once per 4 GB), so only long runs of plaintext count as a leak.
+        assert blob[:4] == b"KVC1" and original[:4] != b"KVC1"
+        assert original[:64] not in blob and b"relocation bonus" not in blob
     proof = client.get(f"/api/documents/{docs(client, h)['offer_EMP0142.scan.pdf']['id']}/vault-proof", headers=h).json()
     assert proof["entropy_bits_per_byte"] > 7.9
     # opening through the API gives back the exact original bytes
