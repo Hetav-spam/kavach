@@ -20,6 +20,7 @@ from pydantic import BaseModel, Field
 
 from . import alerts as alerts_mod
 from . import breach as breach_mod
+from . import leaktrace
 from . import otp as otp_mod
 from . import progress as progress_mod
 from . import proofs as proofs_mod
@@ -434,6 +435,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     if settings.on("breach_kit"):
         breach_mod.routes(app, breach_mod.BreachKit(db, audit, _company), audit, require, feature)
 
+    if settings.on("leak_tracer"):
+        leaktrace.routes(app, db, audit, require, feature)
+
     @app.post("/api/setup", dependencies=[Depends(ip_limit("setup"))])
     def setup(body: SetupBody):
         """First run only: create the company and its first admin. Refused once any user exists.
@@ -625,13 +629,19 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                          "denied: ciphertext missing")
             raise HTTPException(410, "Ciphertext missing from the vault")
         when = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+        ref = leaktrace.new_code() if settings.on("leak_tracer") else ""
         try:  # compulsory: every copy carries who and when; a file that can't be stamped is not sent at all
-            data, mime = watermark.apply(data, row["mime"], user.username, when, action)
+            data, mime = watermark.apply(data, row["mime"], user.username, when, action, ref)
+            if ref:
+                try:
+                    data = leaktrace.embed(data, mime, ref)
+                except Exception as exc:  # noqa: BLE001 - never send a copy without its trace code
+                    raise watermark.WatermarkError(f"trace mark: {exc}") from exc
         except watermark.WatermarkError as exc:
             audit.record(user.username, user.role, f"{action}_denied", doc_id, doc["filename"],
                          f"denied: watermark failed ({str(exc)[:80]})")
             raise HTTPException(422, "This file could not be watermarked, so it cannot be opened. Ask HR to re-upload it.")
-        detail = "allowed; watermarked"
+        detail = f"allowed; watermarked{f'; trace={ref}' if ref else ''}"
         audit.record(user.username, user.role, action, doc_id, doc["filename"], detail)
         disp = "attachment" if action == "download" else "inline"
         filename = doc["filename"] if mime == row["mime"] else doc["filename"].rsplit(".", 1)[0] + ".png"
