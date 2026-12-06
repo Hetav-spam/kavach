@@ -1,6 +1,6 @@
 # Production readiness audit
 
-<!-- doc-log:updated -->_Last updated 2026-12-07 03:35 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
+<!-- doc-log:updated -->_Last updated 2026-12-07 03:48 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
 
 A dated check of `main` against everything agreed in this project. Each audit is a new dated section, newest first;
 details and tick boxes stay in [LAUNCH_CHECKLIST.md](LAUNCH_CHECKLIST.md). Features to build next are in
@@ -67,5 +67,6 @@ listed below). What is left is owner set-up (accounts, keys, servers) plus a few
 <!-- doc-log:start -->
 ## Log
 
+- 2026-12-07 03:48 IST · Security: override tar to 8.1.4 for @capacitor/cli (20 Dependabot advisories)
 - 2026-12-07 03:35 IST · Docs: time-stamp every md, production-readiness audit, next features
 <!-- /doc-log:end -->
