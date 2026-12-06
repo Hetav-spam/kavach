@@ -5,7 +5,7 @@ import { useAuth, type OtpPending } from "../auth";
 
 const RESEND_SECONDS = 60;
 
-/** KAVACH_FEATURES=email_otp: second step of sign-in or setup. The server emailed a 6-digit code to the account. */
+/** VAQARD_FEATURES=email_otp: second step of sign-in or setup. The server emailed a 6-digit code to the account. */
 export function OtpStep({ pending, onDone, onBack }: { pending: OtpPending; onDone: () => void; onBack: (reason?: string) => void }) {
   const [totp, setTotp] = useState<OtpPending | null>(pending.totp ? pending : null);
   if (totp) return <TotpStep pending={totp} onDone={onDone} onBack={onBack} />;

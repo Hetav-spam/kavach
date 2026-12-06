@@ -9,8 +9,8 @@ state, ER) are in the [README](../README.md). State as of `main` + PRs 21–27, 
  Browser / native app (React, hash routes; Capacitor or Tauri shell)
         │ HTTPS (Caddy: Let's Encrypt, HSTS)                      docker compose on one server
         ▼
- ┌────────────── caddy ──────────────┐   ┌──────── kavach (FastAPI + uvicorn, read-only root, user 10001) ────────┐
- │ :80/:443 → kavach:8000            │──▶│ website (/), dashboard (/app), API (/api)                              │
+ ┌────────────── caddy ──────────────┐   ┌──────── vaqard (FastAPI + uvicorn, read-only root, user 10001) ────────┐
+ │ :80/:443 → vaqard:8000            │──▶│ website (/), dashboard (/app), API (/api)                              │
  └───────────────────────────────────┘   │ require(permission) ─ one gate, role re-read per request               │
                                          │ vault · search · rag · audit · access · org · otp · ops (flagged)      │
                                          └──────┬───────────────────────┬────────────────────────┬────────────────┘
@@ -37,7 +37,7 @@ state, ER) are in the [README](../README.md). State as of `main` + PRs 21–27, 
 - **Sign-in:** Argon2id password, lockout, rate limits → email code on new browsers when SMTP is set → JWT HS256 (8 h)
   held in `sessionStorage`; sessions revoked on password, role or status change.
 
-## Module map (`apps/api/kavach`)
+## Module map (`apps/api/vaqard`)
 | Area | Modules |
 |---|---|
 | Core | `main.py` routes and start-up checks (setup code, key fingerprint) · `config.py` settings and flags · `db.py` schema and forward migrations · `asgi.py` |
@@ -47,7 +47,7 @@ state, ER) are in the [README](../README.md). State as of `main` + PRs 21–27, 
 | Search | `search.py` FTS5 · `rag.py` load-aware RAG and Redis cache · `llm_guard.py` the only exit to an LLM |
 | Audit tools | `audit_export.py` Excel · `proofs.py` live security proofs · `progress.py` guide checklist |
 | Commercial (flagged) | `ops.py` registers: `analytics.py`, `experiments.py`, `sales.py`, `support.py`, `account_links.py`, `errors.py`, `dsr.py`, `mailer.py` · `alerts.py` · `breach.py` · `leaktrace.py` · `shamir.py` · `capture.py` |
-| Samples | `samples_gen.py`, `samples_loader.py`, `seed.py` (demo data only with `KAVACH_SEED_DEMO=1`) |
+| Samples | `samples_gen.py`, `samples_loader.py`, `seed.py` (demo data only with `VAQARD_SEED_DEMO=1`) |
 
 ## Data model (SQLite, one file)
 - **Organisation:** `roles` (rank, label, scope, permissions, approval rules) · `employees` · `users` · `app_settings`
@@ -59,7 +59,7 @@ state, ER) are in the [README](../README.md). State as of `main` + PRs 21–27, 
 - **Flagged features:** `decoys`, `alerts`, `incidents`, `data_requests`, `support_tickets`, `sales_leads`,
   `usage_events`, `exp_events`, `quota_hits`.
 
-## Module map (apps/api/kavach)
+## Module map (apps/api/vaqard)
 `config.py` settings/env · `crypto.py` AES-GCM, hybrid KEM, ML-DSA, key derivation · `vault.py` upload pipeline,
 decrypt, crypto-shred · `ocr.py` extraction/OCR · `classify.py` type rules + Ollama · `search.py` FTS5 query + snippets ·
 `auth.py` users, JWT, scope clause · `audit.py` chain + checkpoints · `watermark.py` · `seed.py`/`samples_loader.py` ·

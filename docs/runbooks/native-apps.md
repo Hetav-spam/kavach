@@ -25,7 +25,7 @@ App ID **`com.vaqard.app`** (owner, 6 Dec) and display name **Vaqard**. The ID c
 | iOS bundle ID | `PRODUCT_BUNDLE_IDENTIFIER` in `apps/mobile/ios/App/App.xcodeproj/project.pbxproj` |
 | iOS display name | `CFBundleDisplayName` in `apps/mobile/ios/App/App/Info.plist` |
 | Desktop ID, name, window title | `identifier`, `productName`, `title` in `apps/desktop/src-tauri/tauri.conf.json` |
-| App origins the server trusts | `capacitor.config.ts` `server.hostname` and `APP_ORIGINS` in `apps/api/kavach/capture.py` (change together) |
+| App origins the server trusts | `capacitor.config.ts` `server.hostname` and `APP_ORIGINS` in `apps/api/vaqard/capture.py` (change together) |
 
 ## Screenshot protection by platform
 
@@ -43,7 +43,7 @@ Nothing stops a second phone photographing the screen; the watermark on download
 Recorder list: `RECORDERS` in `apps/desktop/src-tauri/src/lib.rs` (OBS, Loom, ShareX, Snagit, QuickTime is not
 included because it is a player too). Meeting apps are left out on purpose: open is not sharing.
 
-## Server side (`KAVACH_FEATURES=screen_protect`)
+## Server side (`VAQARD_FEATURES=screen_protect`)
 
 - **Where documents open** (admin, People page): `anywhere` (default), `apps` (any Vaqard app, no browser), `strong`
   (Android, iPhone/iPad, Windows only). Views and downloads from elsewhere get 403 and a `view_denied`/`download_denied`
@@ -56,16 +56,16 @@ included because it is a player too). Meeting apps are left out on purpose: open
 
 ```bash
 # Android / iOS (Node 24 for the Capacitor CLI; Android Studio or Xcode)
-pnpm --filter @kavach/mobile sync     # builds apps/web and copies it into both projects
-pnpm --filter @kavach/mobile android  # opens Android Studio (Run, or Build > Generate Signed Bundle)
-pnpm --filter @kavach/mobile ios      # opens Xcode (needs a Mac)
+pnpm --filter @vaqard/mobile sync     # builds apps/web and copies it into both projects
+pnpm --filter @vaqard/mobile android  # opens Android Studio (Run, or Build > Generate Signed Bundle)
+pnpm --filter @vaqard/mobile ios      # opens Xcode (needs a Mac)
 
 # Desktop (Rust; on Linux also libwebkit2gtk-4.1-dev, see the workflow)
-pnpm --filter @kavach/desktop dev     # window on the Vite dev server
-pnpm --filter @kavach/desktop app     # installers in apps/desktop/src-tauri/target/release/bundle
+pnpm --filter @vaqard/desktop dev     # window on the Vite dev server
+pnpm --filter @vaqard/desktop app     # installers in apps/desktop/src-tauri/target/release/bundle
 ```
 
-Point a dev build at a local API: start it with `KAVACH_CORS_ORIGINS=http://localhost:5173` and enter `http://localhost:8000`.
+Point a dev build at a local API: start it with `VAQARD_CORS_ORIGINS=http://localhost:5173` and enter `http://localhost:8000`.
 
 ## Test on real devices before a release
 

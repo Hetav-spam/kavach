@@ -1,6 +1,6 @@
 """Document type detection: keyword rules first, then the AI provider, then "Other".
 
-AI provider (`KAVACH_AI_PROVIDER`): `ollama` (default; local Ollama or Ollama Cloud, as the hackathon playbook requires),
+AI provider (`VAQARD_AI_PROVIDER`): `ollama` (default; local Ollama or Ollama Cloud, as the hackathon playbook requires),
 `gemini` (Google Gemini API, for the hosted product), or `none` (rules only).
 
 Rules come from the doc_types table, so a new type is one row with its keywords: no code change.
@@ -15,7 +15,7 @@ from dataclasses import dataclass, field
 
 import httpx
 
-log = logging.getLogger("kavach.classify")
+log = logging.getLogger("vaqard.classify")
 FALLBACK_TYPE = "Other"
 
 
@@ -86,7 +86,7 @@ def by_gemini(text: str, filename: str, allowed: list[str], timeout: float) -> C
 
 
 def by_ollama(text: str, filename: str, allowed: list[str], url: str, model: str, timeout: float) -> Classification | None:
-    if not url or os.environ.get("KAVACH_OLLAMA_DISABLED") == "1":
+    if not url or os.environ.get("VAQARD_OLLAMA_DISABLED") == "1":
         return None
     headers = {"Content-Type": "application/json"}
     key = os.environ.get("OLLAMA_API_KEY")
@@ -109,7 +109,7 @@ def classify(text: str, filename: str, types: dict[str, list[str]], url: str, mo
     rules = by_rules(text, filename, types)
     if rules:
         return rules
-    provider = os.environ.get("KAVACH_AI_PROVIDER", "ollama").lower()
+    provider = os.environ.get("VAQARD_AI_PROVIDER", "ollama").lower()
     ai = None
     if provider == "gemini":
         ai = by_gemini(text, filename, list(types), timeout)

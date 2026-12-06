@@ -6,8 +6,8 @@
   "build": {
     "frontendDist": "../../web/dist",
     "devUrl": "http://localhost:5173",
-    "beforeDevCommand": "pnpm --filter @kavach/web dev",
-    "beforeBuildCommand": "pnpm --filter @kavach/web build"
+    "beforeDevCommand": "pnpm --filter @vaqard/web dev",
+    "beforeBuildCommand": "pnpm --filter @vaqard/web build"
   },
   "app": {
     "windows": [

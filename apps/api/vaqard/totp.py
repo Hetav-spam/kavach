@@ -1,6 +1,6 @@
 """Two-factor sign-in with an authenticator app (TOTP, RFC 6238: 6 digits, 30 s, SHA-1, as every app expects).
 
-Required for accounts that can manage the company (admin.manage) unless KAVACH_ADMIN_2FA=0; any other user may turn
+Required for accounts that can manage the company (admin.manage) unless VAQARD_ADMIN_2FA=0; any other user may turn
 it on from Account. The secret is stored encrypted (AES-256-GCM, key derived from the master key, bound to the
 username); each code works once (the last used time step is kept); ten one-time backup codes are shown at enrolment
 and stored only as HMAC hashes. Sign-in: password (and the email code, if on) → short-lived signed challenge → code.

@@ -1,4 +1,4 @@
-"""Leak tracer (KAVACH_FEATURES=leak_tracer): every copy carries its own trace code, visible and hidden."""
+"""Leak tracer (VAQARD_FEATURES=leak_tracer): every copy carries its own trace code, visible and hidden."""
 from __future__ import annotations
 
 import io
@@ -9,10 +9,10 @@ from docx import Document
 from fastapi.testclient import TestClient
 from PIL import Image, ImageDraw
 
-from kavach import leaktrace
-from kavach.config import Settings
-from kavach.crypto import write_master_secret
-from kavach.main import create_app
+from vaqard import leaktrace
+from vaqard.config import Settings
+from vaqard.crypto import write_master_secret
+from vaqard.main import create_app
 
 
 def _client(tmp, features):

@@ -1,4 +1,4 @@
-"""KAVACH_FEATURES=email_otp: password, then a code emailed to the account, for sign-up and for each new browser."""
+"""VAQARD_FEATURES=email_otp: password, then a code emailed to the account, for sign-up and for each new browser."""
 from __future__ import annotations
 
 import re
@@ -6,10 +6,10 @@ import re
 import pytest
 from fastapi.testclient import TestClient
 
-from kavach import otp
-from kavach.config import Settings
-from kavach.crypto import write_master_secret
-from kavach.main import create_app
+from vaqard import otp
+from vaqard.config import Settings
+from vaqard.crypto import write_master_secret
+from vaqard.main import create_app
 
 PW = "correct horse battery"
 SETUP = {"company": "Orion BPO Services (fictional)", "name": "Asha Rao", "username": "asha", "password": PW,
@@ -108,5 +108,5 @@ def test_email_otp_without_smtp_refuses_to_start(tmp_path):
 
 
 def test_all_features_leaves_email_otp_out_unless_named():
-    from kavach.config import _features
+    from vaqard.config import _features
     assert "email_otp" not in _features("all") and "email_otp" in _features("all,email_otp")

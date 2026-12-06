@@ -344,7 +344,7 @@
 @keyframes kv-rise{from{opacity:0;transform:translateY(24px)}to{opacity:.55;transform:none}}
 @media (prefers-reduced-motion:reduce){.kv-celebrate,.kv-celebrate::after{animation:none}}
 
-/* ---------- Public website (kavach site, before "Open dashboard") ---------- */
+/* ---------- Public website (Vaqard site, before "Open dashboard") ---------- */
 .kv-site{background:var(--surface);color:var(--ink);font-family:var(--font-sans);font-size:16px;line-height:26px}
 .kv-wrap{max-width:1200px;margin:0 auto;padding:0 32px}
 .kv-sitenav{position:sticky;top:0;z-index:var(--z-sticky);background:rgba(255,255,255,.96);backdrop-filter:blur(8px);border-bottom:1px solid var(--border)}

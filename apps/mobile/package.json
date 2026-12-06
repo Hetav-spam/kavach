@@ -1,10 +1,10 @@
 {
-  "name": "@kavach/mobile",
+  "name": "@vaqard/mobile",
   "private": true,
   "version": "1.0.0",
   "description": "Native Android, iOS and iPadOS app (Capacitor) around apps/web, with screenshot protection.",
   "scripts": {
-    "sync": "pnpm --filter @kavach/web build && cap sync",
+    "sync": "pnpm --filter @vaqard/web build && cap sync",
     "android": "cap open android",
     "ios": "cap open ios"
   },

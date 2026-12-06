@@ -10,7 +10,7 @@ from .db import Database
 from .seed import SAMPLE_OWNERS, SAMPLES_DIR
 from .vault import store
 
-log = logging.getLogger("kavach.seed")
+log = logging.getLogger("vaqard.seed")
 
 
 def load_samples(db: Database, keys: KeyRing, settings: Settings) -> int:

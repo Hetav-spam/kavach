@@ -1,5 +1,5 @@
 // The website's only script (served as /site/site.js): menus, the signed-in swap, the pricing toggle, the contact-sales
-// form (KAVACH_FEATURES=contact_sales) and A/B tests (KAVACH_FEATURES=experiments).
+// form (VAQARD_FEATURES=contact_sales) and A/B tests (VAQARD_FEATURES=experiments).
 // Kept as a string so the build writes it as a file; the pages carry no inline script.
 export const SITE_JS = `(() => {
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -25,7 +25,7 @@ export const SITE_JS = `(() => {
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeAll(); });
   // Signed in on this device: hide "Sign in", keep "Dashboard".
   let token = null;
-  try { token = sessionStorage.getItem("kavach.token"); } catch (e) {}
+  try { token = sessionStorage.getItem("vaqard.token"); } catch (e) {}
   if (token) {
     fetch("/api/me", { headers: { Authorization: "Bearer " + token } }).then((r) => {
       if (r.ok) for (const el of $$("[data-signed-out]")) el.hidden = true;
@@ -76,10 +76,10 @@ export const SITE_JS = `(() => {
     if (navigator.globalPrivacyControl || navigator.doNotTrack === "1") return;
     let visitor = null;
     try {
-      visitor = localStorage.getItem("kavach.visitor");
+      visitor = localStorage.getItem("vaqard.visitor") || localStorage.getItem("kavach.visitor");
       if (!visitor) {
         visitor = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
-        localStorage.setItem("kavach.visitor", visitor);
+        localStorage.setItem("vaqard.visitor", visitor);
       }
     } catch (e) { return; }
     const send = (experiment, variant, kind) => fetch("/api/x/event", { method: "POST", keepalive: true,

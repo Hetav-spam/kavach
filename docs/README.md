@@ -1,8 +1,8 @@
 # Vaqard documentation
 
 Vaqard (formerly Kavach) is the encrypted HR document vault sold by **Harkeswanen**: one server and one master key per
-company. Code identifiers still say `kavach` (`KAVACH_*` settings, `apps/api/kavach/`); `VAQARD_*` settings are accepted
-and win (ADR-0014).
+company. Code identifiers say `vaqard` too (`VAQARD_*` settings, `apps/api/vaqard/`); old `KAVACH_*` settings are still
+accepted (ADR-0023).
 
 **Rule for every PR:** if it changes behaviour, a decision, a cost, a manual step or data handling, update the doc that
 owns it in the same PR. Each doc below names its trigger.

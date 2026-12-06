@@ -2,7 +2,7 @@
 
 Before anything leaves, `scrub` drops the user, cookies, headers, request bodies, query strings, stack-frame locals
 and breadcrumbs, and masks emails, tokens, GSTINs and long numbers. Company servers report to their own GlitchTip
-project with the same rules (apps/api, KAVACH_FEATURES=error_reports).
+project with the same rules (apps/api, VAQARD_FEATURES=error_reports).
 """
 from __future__ import annotations
 

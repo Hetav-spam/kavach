@@ -49,7 +49,7 @@ class Quota:
 def client_ip(request: Request, trust_proxy: bool | None = None) -> str:
     """The caller's IP. Behind Caddy, the first X-Forwarded-For hop (only when the install says it has a proxy)."""
     if trust_proxy is None:
-        trust_proxy = os.environ.get("KAVACH_TRUST_PROXY", "0") == "1"
+        trust_proxy = os.environ.get("VAQARD_TRUST_PROXY", "0") == "1"
     fwd = request.headers.get("x-forwarded-for", "")
     if trust_proxy and fwd:
         return fwd.split(",")[0].strip()

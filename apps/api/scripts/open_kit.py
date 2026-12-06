@@ -13,8 +13,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from kavach.crypto import KeyRing  # noqa: E402
-from kavach.kit import KitError, key_id_in, unseal  # noqa: E402
+from vaqard.crypto import KeyRing  # noqa: E402
+from vaqard.kit import KitError, key_id_in, unseal  # noqa: E402
 
 
 def main(args: list[str], ask=getpass.getpass, out=sys.stdout) -> int:
@@ -25,7 +25,7 @@ def main(args: list[str], ask=getpass.getpass, out=sys.stdout) -> int:
         print("Redirect the output to a file: ... > secrets/master_key (the key is never shown on screen).",
               file=sys.stderr)
         return 3
-    from kavach.main import master_key_id
+    from vaqard.main import master_key_id
     text = Path(args[0]).read_text()
     try:
         expected = key_id_in(text)

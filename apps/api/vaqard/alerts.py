@@ -1,4 +1,4 @@
-"""Decoy files and insider alerts (KAVACH_FEATURES=insider_alerts).
+"""Decoy files and insider alerts (VAQARD_FEATURES=insider_alerts).
 
 Two kinds of alarm, both read only what Kavach already records:
 
@@ -28,7 +28,7 @@ from pydantic import BaseModel, Field
 from .audit import AuditLog
 from .db import Database
 
-log = logging.getLogger("kavach.alerts")
+log = logging.getLogger("vaqard.alerts")
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS decoys (
@@ -92,18 +92,18 @@ class Rules:
                 return time(int(h), int(m))
             except ValueError:
                 return default
-        hours = os.environ.get("KAVACH_ALERT_OFFICE_HOURS", "08:00-20:00").split("-")
-        days = os.environ.get("KAVACH_ALERT_WORKDAYS", "0,1,2,3,4,5")
-        types = os.environ.get("KAVACH_ALERT_SWEEP_TYPES", "")
+        hours = os.environ.get("VAQARD_ALERT_OFFICE_HOURS", "08:00-20:00").split("-")
+        days = os.environ.get("VAQARD_ALERT_WORKDAYS", "0,1,2,3,4,5")
+        types = os.environ.get("VAQARD_ALERT_SWEEP_TYPES", "")
         return cls(
-            bulk_count=_env_int("KAVACH_ALERT_BULK_COUNT", 20), bulk_minutes=_env_int("KAVACH_ALERT_BULK_MINUTES", 10),
-            denied_count=_env_int("KAVACH_ALERT_DENIED_COUNT", 5),
-            denied_minutes=_env_int("KAVACH_ALERT_DENIED_MINUTES", 10),
-            sweep_count=_env_int("KAVACH_ALERT_SWEEP_COUNT", 5), sweep_minutes=_env_int("KAVACH_ALERT_SWEEP_MINUTES", 60),
+            bulk_count=_env_int("VAQARD_ALERT_BULK_COUNT", 20), bulk_minutes=_env_int("VAQARD_ALERT_BULK_MINUTES", 10),
+            denied_count=_env_int("VAQARD_ALERT_DENIED_COUNT", 5),
+            denied_minutes=_env_int("VAQARD_ALERT_DENIED_MINUTES", 10),
+            sweep_count=_env_int("VAQARD_ALERT_SWEEP_COUNT", 5), sweep_minutes=_env_int("VAQARD_ALERT_SWEEP_MINUTES", 60),
             sweep_types=tuple(t.strip() for t in types.split(",") if t.strip()) or cls.sweep_types,
             office_start=hhmm(hours[0], time(8, 0)), office_end=hhmm(hours[-1], time(20, 0)),
             workdays=frozenset(int(d) for d in days.split(",") if d.strip().isdigit() and int(d) < 7),
-            tz=os.environ.get("KAVACH_ALERT_TZ", "Asia/Kolkata"),
+            tz=os.environ.get("VAQARD_ALERT_TZ", "Asia/Kolkata"),
         )
 
     def after_hours(self, ts: datetime) -> bool:

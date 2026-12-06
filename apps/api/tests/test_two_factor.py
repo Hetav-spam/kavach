@@ -5,10 +5,10 @@ import time
 
 from fastapi.testclient import TestClient
 
-from kavach import totp
-from kavach.config import Settings
-from kavach.crypto import write_master_secret
-from kavach.main import create_app
+from vaqard import totp
+from vaqard.config import Settings
+from vaqard.crypto import write_master_secret
+from vaqard.main import create_app
 
 PW = "Correct-Horse-42"
 CODE = "orion-provisioned-7731"

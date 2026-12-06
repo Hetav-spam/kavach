@@ -1,6 +1,6 @@
-"""Crash and error reports (KAVACH_FEATURES=error_reports) and the readiness check for uptime monitors.
+"""Crash and error reports (VAQARD_FEATURES=error_reports) and the readiness check for uptime monitors.
 
-Reports go to any Sentry-protocol server: the plan is a self-hosted GlitchTip (KAVACH_SENTRY_DSN), so no report
+Reports go to any Sentry-protocol server: the plan is a self-hosted GlitchTip (VAQARD_SENTRY_DSN), so no report
 leaves Harkeswanen's own infrastructure. Before anything is sent, `scrub` removes what could identify a person or a
 document: the user, cookies, headers, request bodies, query strings, local variables and breadcrumbs, and it masks
 emails, tokens, Aadhaar and PAN numbers in every message and stack frame. Browser errors come in through
@@ -72,8 +72,8 @@ def start(settings) -> None:
 
     off = {"mode": "off"}
     # sentry-sdk 3: collect nothing personal at the source; `scrub` is the second line of defence.
-    sentry_sdk.init(dsn=settings.sentry_dsn, environment=settings.environment, release=f"kavach@{VERSION}",
-                    max_breadcrumbs=0, traces_sample_rate=0.0, before_send=scrub, server_name="kavach",
+    sentry_sdk.init(dsn=settings.sentry_dsn, environment=settings.environment, release=f"vaqard@{VERSION}",
+                    max_breadcrumbs=0, traces_sample_rate=0.0, before_send=scrub, server_name="vaqard",
                     data_collection={"user_info": False, "cookies": off, "http_headers": {"request": off},
                                      "http_bodies": [], "url_query_params": off, "database_query_data": False,
                                      "stack_frame_variables": False, "frame_context_lines": 0})

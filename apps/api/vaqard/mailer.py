@@ -1,7 +1,7 @@
 """Outgoing email for the commercial features: invites, password resets, help tickets, sales leads, upload requests.
 
 Plain text only (no tracking pixels, no remote images). Every message names Harkeswanen as the sender of the product.
-SMTP settings are the install's own (KAVACH_SMTP_*), the same ones the sign-in codes use.
+SMTP settings are the install's own (VAQARD_SMTP_*), the same ones the sign-in codes use.
 """
 from __future__ import annotations
 
@@ -33,7 +33,7 @@ def deliver(settings: Settings, msg: EmailMessage) -> None:
 def send(settings: Settings, to: str, subject: str, text: str, reply_to: str | None = None) -> None:
     msg = EmailMessage()
     msg["From"], msg["To"], msg["Subject"] = settings.smtp_from, to, " ".join(subject.split())[:200]
-    msg["Message-ID"] = make_msgid(domain="kavach")
+    msg["Message-ID"] = make_msgid(domain="vaqard")
     if reply_to:
         msg["Reply-To"] = reply_to
     msg.set_content(text.rstrip() + "\n" + FOOTER)

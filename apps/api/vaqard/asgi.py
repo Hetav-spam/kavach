@@ -1,4 +1,4 @@
-"""ASGI entry point: `uvicorn kavach.asgi:app`."""
+"""ASGI entry point: `uvicorn vaqard.asgi:app`."""
 import logging
 
 from .logfilter import NoQueryStrings

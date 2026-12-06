@@ -1,5 +1,5 @@
 # Signed container images. Every push to main builds the one Kavach image, pushes it to GitHub's registry
-# (ghcr.io/hetav-spam/kavach, private like the repo) and signs it with Sigstore cosign, keyless: the signature binds
+# (ghcr.io/hetav-spam/vaqard, private like the repo) and signs it with Sigstore cosign, keyless: the signature binds
 # the image digest to this workflow on main via GitHub's OIDC identity. Servers verify before they run it
 # (deploy/update.sh). Note: keyless signing records the signature in Sigstore's public transparency log (Rekor),
 # which shows this repo's name and workflow path, never the image or the code.
@@ -27,7 +27,7 @@ jobs:
       packages: write   # push to ghcr.io
       id-token: write   # keyless cosign signature
     env:
-      IMAGE: ghcr.io/hetav-spam/kavach
+      IMAGE: ghcr.io/hetav-spam/vaqard
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
@@ -56,6 +56,6 @@ jobs:
           DIGEST: ${{ steps.build.outputs.digest }}
         run: |
           cosign verify "$IMAGE@$DIGEST" \
-            --certificate-identity-regexp '^https://github\.com/[Hh]etav-spam/kavach/\.github/workflows/release\.yml@refs/heads/main$' \
+            --certificate-identity-regexp '^https://github\.com/[Hh]etav-spam/(vaqard|kavach)/\.github/workflows/release\.yml@refs/heads/main$' \
             --certificate-oidc-issuer https://token.actions.githubusercontent.com > /dev/null
           echo "Signed and verified: $IMAGE@$DIGEST" >> "$GITHUB_STEP_SUMMARY"

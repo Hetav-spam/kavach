@@ -18,7 +18,7 @@ the old one "superseded by ADR-00NN"). Template: Status · Date, Context, Decisi
 | [0011](0011-oracle-per-company-scale-to-zero.md) | Oracle per company with scale-to-zero | accepted (plan) |
 | [0012](0012-compulsory-watermark-and-leak-tracer.md) | Compulsory watermark, optional leak tracer | accepted |
 | [0013](0013-native-apps-with-screenshot-protection.md) | Native shells with screenshot protection | accepted |
-| [0014](0014-name-vaqard-by-harkeswanen.md) | Name Vaqard by Harkeswanen; `kavach` identifiers kept | accepted |
+| [0014](0014-name-vaqard-by-harkeswanen.md) | Name Vaqard by Harkeswanen; `kavach` identifiers kept | superseded by 0023 (identifiers) |
 | [0015](0015-email-via-smtp-per-install.md) | Email over SMTP per install (Resend) | accepted |
 | [0016](0016-control-plane-separate-package.md) | Control plane is a separate package (`control-plane/`) | accepted |
 | [0017](0017-razorpay-gateway.md) | Razorpay as the payment gateway, behind one module | accepted |
@@ -27,3 +27,4 @@ the old one "superseded by ADR-00NN"). Template: Status · Date, Context, Decisi
 | [0020](0020-renewal-lifecycle.md) | Renewal lifecycle: grace 7, read-only to 30, stop 30, delete 90 | accepted |
 | [0021](0021-glitchtip-crash-reports.md) | Self-hosted GlitchTip for crash reports | accepted |
 | [0022](0022-autopay-and-backups.md) | UPI AutoPay renewals and nightly encrypted backups | accepted |
+| [0023](0023-identifiers-renamed-to-vaqard.md) | Code identifiers renamed to Vaqard; stored names kept | accepted |

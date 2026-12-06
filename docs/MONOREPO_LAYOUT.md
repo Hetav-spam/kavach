@@ -4,12 +4,12 @@ pnpm workspaces + Turborepo, same shape as Invaq. One command runs every check: 
 
 ```
 apps/
-  api/                 Python 3.12, FastAPI (package @kavach/api, wraps pytest/ruff for Turborepo)
-    kavach/            the server: one module per concern (see ARCHITECTURE.md › Module map)
+  api/                 Python 3.12, FastAPI (package @vaqard/api, wraps pytest/ruff for Turborepo)
+    vaqard/            the server: one module per concern (see ARCHITECTURE.md › Module map)
     config/            roles.json, doc_types.json seeded on every start (INSERT OR IGNORE)
     scripts/           init_secrets.py (keygen), make_samples.py, load_demo.py, recover_key.py (offline Shamir rebuild)
     tests/             pytest: one file per feature or flag
-  web/                 React + Vite + TypeScript (@kavach/web)
+  web/                 React + Vite + TypeScript (@vaqard/web)
     src/pages/         dashboard pages served at /app (hash routes)
     src/site/          public website, pre-rendered at build (flag `site`)
     public/            fonts, brand SVGs, icons
@@ -20,7 +20,7 @@ docs/                  see docs/README.md (index and who updates what)
 graphify-out/          knowledge graph report (graph.json not committed)
 secrets/               git-ignored; master_key and redis_password created by keygen on the server
 Dockerfile             one image: web build + API + Tesseract; read-only root, non-root user 10001
-docker-compose.yml     keygen (one-shot) + redis (private network) + kavach
+docker-compose.yml     keygen (one-shot) + redis (private network) + vaqard
 .github/workflows/     ci.yml, codeql.yml, apps.yml (native builds); Dependabot config
 ```
 

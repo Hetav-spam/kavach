@@ -1,4 +1,4 @@
-"""A/B tests on the public website (KAVACH_FEATURES=experiments), as Invaq ran them, without a third-party service.
+"""A/B tests on the public website (VAQARD_FEATURES=experiments), as Invaq ran them, without a third-party service.
 
 The site gives each visitor a random id kept in the browser (no cookie) and picks a variant from it, so a visitor
 always sees the same one. It reports one "view" and at most one "convert" per visitor and experiment. Browsers that

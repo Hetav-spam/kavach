@@ -140,7 +140,7 @@ a.kv-feature:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2p
   .kv-proofcard dl{grid-template-columns:96px 1fr}
 }
 
-/* Contact sales (KAVACH_FEATURES=contact_sales) */
+/* Contact sales (VAQARD_FEATURES=contact_sales) */
 .kv-contact{max-width:760px}
 .kv-form{display:grid;grid-template-columns:1fr 1fr;gap:16px 20px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:28px}
 .kv-form[hidden]{display:none}

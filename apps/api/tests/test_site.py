@@ -1,11 +1,11 @@
-"""Public website (KAVACH_FEATURES=site): the site owns "/", the dashboard moves to /app. Off by default."""
+"""Public website (VAQARD_FEATURES=site): the site owns "/", the dashboard moves to /app. Off by default."""
 from __future__ import annotations
 
 from fastapi.testclient import TestClient
 
-from kavach.config import Settings
-from kavach.crypto import write_master_secret
-from kavach.main import create_app
+from vaqard.config import Settings
+from vaqard.crypto import write_master_secret
+from vaqard.main import create_app
 
 
 def _client(tmp_path, features):

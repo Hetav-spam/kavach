@@ -1,4 +1,4 @@
-"""In-app help, bug reports and ideas (KAVACH_FEATURES=support): a ticket here + an email to KAVACH_SUPPORT_EMAIL.
+"""In-app help, bug reports and ideas (VAQARD_FEATURES=support): a ticket here + an email to VAQARD_SUPPORT_EMAIL.
 
 Aadhaar and PAN numbers typed into a ticket are masked before it is stored or emailed. The person gets a copy with
 the ticket reference at their own account email (never at an address typed into the form). 10 tickets per person a day.
@@ -17,7 +17,7 @@ from .auth import User
 from .config import VERSION
 from .masking import mask_ids
 
-log = logging.getLogger("kavach")
+log = logging.getLogger("vaqard")
 KINDS = {"help": "Question", "bug": "Bug report", "idea": "Idea"}
 
 SCHEMA = """

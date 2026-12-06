@@ -547,7 +547,7 @@ body.screen-guard .viewer { user-select: none; -webkit-user-select: none; -webki
 .badge.outcome { font-family: inherit; font-weight: 600; }
 .row-denied td { background: var(--danger-soft); }
 
-/* Search engine control (admin, KAVACH_FEATURES=rag_search) and the AI answer card */
+/* Search engine control (admin, VAQARD_FEATURES=rag_search) and the AI answer card */
 .engine { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4) var(--space-5); margin-bottom: var(--space-4); }
 .engine-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; }
 .engine-title { display: flex; align-items: center; gap: var(--space-2); }

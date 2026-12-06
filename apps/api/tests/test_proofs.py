@@ -8,11 +8,11 @@ import fitz
 import pytest
 from fastapi.testclient import TestClient
 
-from kavach.config import ALL_FEATURES, NEEDS_SETUP, Settings
-from kavach.crypto import write_master_secret
-from kavach.main import create_app
-from kavach.seed import SAMPLE_OWNERS, SAMPLES_DIR
-from kavach.vault import open_plaintext
+from vaqard.config import ALL_FEATURES, NEEDS_SETUP, Settings
+from vaqard.crypto import write_master_secret
+from vaqard.main import create_app
+from vaqard.seed import SAMPLE_OWNERS, SAMPLES_DIR
+from vaqard.vault import open_plaintext
 
 
 def _settings(tmp_path, features=frozenset()) -> Settings:
@@ -26,7 +26,7 @@ def _settings(tmp_path, features=frozenset()) -> Settings:
 
 @pytest.fixture(scope="module")
 def env(tmp_path_factory):
-    tmp = tmp_path_factory.mktemp("kavach")
+    tmp = tmp_path_factory.mktemp("vaqard")
     settings = _settings(tmp, set(ALL_FEATURES) - NEEDS_SETUP)  # email_otp: test_email_otp.py
     app = create_app(settings)
     return TestClient(app), settings
