@@ -38,6 +38,9 @@ export function useNav(): NavItem[] {
     // Anyone whose level has approval rules asks here; anyone holding an approvable action may approve for lower levels.
     (!!user?.approvals?.length || ["doc.upload", "doc.view", "doc.download", "doc.retype"].some(can)) &&
       { route: "approvals", label: "Approvals", place: "menu" },
+    !!f?.insider_alerts && can("admin.manage") && { route: "alerts", label: "Alerts and decoys", place: "menu" },
+    !!f?.breach_kit && can("admin.manage") && { route: "incidents", label: "Breach kit", place: "menu" },
+    !!f?.leak_tracer && can("audit.read") && { route: "trace", label: "Trace a leak", place: "menu" },
     !!f?.two_person_delete && can("doc.delete") && { route: "deletions", label: "Deletion requests", place: "menu" },
     (can("roles.manage") || can("people.manage")) && { route: "roles", label: "Roles and permissions", place: "menu" },
     !!f?.types_ui && can("admin.manage") && { route: "types", label: "Document types", place: "menu" },

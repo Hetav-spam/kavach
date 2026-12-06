@@ -4,11 +4,13 @@ import asyncio
 import contextlib
 import hashlib
 import hmac
+import io
 import json
 import logging
 import re
 import sqlite3
 import threading
+import zipfile
 from datetime import date, datetime, timedelta, timezone
 from typing import Annotated, Callable
 from urllib.parse import quote
@@ -21,11 +23,15 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from . import mailer, ops
-from . import access, org
+from . import alerts as alerts_mod
+from . import breach as breach_mod
+from . import leaktrace
+from . import access, capture, org
 from . import otp as otp_mod
 from . import progress as progress_mod
 from . import proofs as proofs_mod
 from . import search as search_mod
+from . import shamir
 from . import watermark
 from .audit import AuditLog, now_iso
 from .auth import (LOCKOUT_MINUTES, LoginRefused, User, authenticate, can_open, hash_password, issue_token,
@@ -85,6 +91,16 @@ class RetypeBody(BaseModel):
 
 class DeleteRequestBody(BaseModel):
     reason: str = Field(min_length=3, max_length=500)
+
+
+class ProtectedViewingBody(BaseModel):
+    mode: str = Field(max_length=16)
+
+
+class CaptureEventBody(BaseModel):
+    kind: str = Field(max_length=16)
+    doc_id: str | None = Field(default=None, max_length=64)
+    detail: str = Field(default="", max_length=80, pattern=r"^[\w .,:+-]*$")
 
 
 class SearchModeBody(BaseModel):
@@ -185,7 +201,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     ops.check_setup(settings)
     keys = KeyRing(read_master_secret(settings.master_key_file))
     db = Database(settings.db_path)
-    audit = AuditLog(db, keys)
+    audit = (alerts_mod.WatchedAuditLog if settings.on("insider_alerts") else AuditLog)(db, keys)
     _bind_master_key(db, keys.jwt_secret)
     seed_config(db)
     if settings.seed_demo and seed_people(db):
@@ -247,9 +263,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     return JSONResponse({"detail": f"Too many requests. Try again in {wait} seconds."}, 429,
                                         headers={"Retry-After": str(wait)})
         return await call_next(request)
-    if settings.cors_origins:
-        app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_headers=["*"],
-                           allow_methods=["*"])
+    # The native apps (apps/mobile, apps/desktop) call the API from their own origins; auth is a bearer token, no cookies.
+    app.add_middleware(CORSMiddleware, allow_origins=[*settings.cors_origins, *capture.APP_ORIGINS],
+                       allow_headers=["*"], allow_methods=["*"])
 
     @app.middleware("http")
     async def security_headers(request, call_next):
@@ -359,6 +375,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "departments": [r["department"] for r in db.all("SELECT DISTINCT department FROM employees ORDER BY 1")],
             "company": _company(),
             "setup_needed": db.one("SELECT 1 FROM users LIMIT 1") is None,
+            "protected_viewing": capture.get_mode(db) if settings.on("screen_protect") else None,
             "recovery_key_pending": recovery_key_pending(),
             "setup_code_required": True,  # no public sign-up: a fresh install opens only with the server's code
             "setup_locked": len(settings.setup_code) < MIN_SETUP_CODE,
@@ -434,6 +451,20 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         row = db.one("SELECT value FROM app_settings WHERE key = 'company'")
         return row["value"] if row else ""
 
+    alerts = None
+    if settings.on("insider_alerts"):
+        alert_mail = ((lambda to, subject, text: [otp_mod.send(settings, t, subject, text) for t in to])
+                      if settings.smtp_host and settings.smtp_from else None)
+        alerts = alerts_mod.Alerts(db, audit.record, alert_mail, _company)
+        audit.watcher = alerts
+        alerts_mod.routes(app, alerts, audit, require, feature)
+
+    if settings.on("breach_kit"):
+        breach_mod.routes(app, breach_mod.BreachKit(db, audit, _company), audit, require, feature)
+
+    if settings.on("leak_tracer"):
+        leaktrace.routes(app, db, audit, require, feature)
+
     @app.post("/api/setup", dependencies=[Depends(ip_limit("setup"))])
     def setup(body: SetupBody):
         """First run only: create the company and its first admin. Refused once any user exists.
@@ -482,7 +513,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     # ---- recovery key: shown once, then never again ----------------------------------------------------------------
     @app.get("/api/recovery-key")
-    def recovery_key(user: Annotated[User, Depends(require("admin.manage"))]):
+    def recovery_key(user: Annotated[User, Depends(require("admin.manage"))],
+                     shares: int | None = Query(None, ge=2, le=10), threshold: int | None = Query(None, ge=2, le=10)):
         """The install's master key as a recovery kit. Downloadable until an admin confirms it is stored safely;
         after that Kavach never serves it again (it stays only in the server's secrets/ folder and with the company)."""
         if not recovery_key_pending():
@@ -490,6 +522,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             raise HTTPException(410, "The recovery key was already saved and confirmed. Vaqard cannot show it again.")
         hex_key = settings.master_key_file.read_text().strip()
         company, ts = _company(), now_iso()
+        if shares is not None or threshold is not None:
+            return split_recovery_kit(user, hex_key, company, ts, shares or 5, threshold or 3)
         kit = (f"VAQARD RECOVERY KEY\n===================\n\nCompany:  {company}\nCreated:  {ts}\n"
                f"Key ID:   {master_key_id(keys.jwt_secret)}\n\nRecovery key (64 characters):\n\n    {hex_key}\n\n"
                "This key is the only way to decrypt your company's documents. Vaqard does not keep a copy and cannot "
@@ -500,10 +534,45 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                "restore your /data backup, then start Vaqard.\n")
         with db.tx() as c:
             c.execute("INSERT OR REPLACE INTO app_settings VALUES ('recovery_key', 'issued')")
+            c.execute("DELETE FROM app_settings WHERE key = 'recovery_check'")  # whole key: confirm its last 8
         audit.record(user.username, user.role, "recovery_key_download", detail="recovery kit downloaded")
         name = f"vaqard-recovery-key-{re.sub(r'[^A-Za-z0-9]+', '-', company).strip('-').lower() or 'company'}.txt"
         return Response(content=kit, media_type="text/plain; charset=utf-8",
                         headers={"Content-Disposition": f'attachment; filename="{name}"'})
+
+    def split_recovery_kit(user: User, hex_key: str, company: str, ts: str, n: int, k: int) -> Response:
+        """KAVACH_FEATURES=split_recovery: the key as n shares, any k of which rebuild it (Shamir, GF(256)).
+        Each share goes to a different person; no single share reveals anything about the key."""
+        if not settings.on("split_recovery"):
+            raise HTTPException(404, "Not found")
+        if k > n:
+            raise HTTPException(422, "The threshold cannot be more than the number of shares")
+        key_id = master_key_id(keys.jwt_secret)
+        lines = [shamir.encode(k, x, key_id, y) for x, y in shamir.split(bytes.fromhex(hex_key), n, k)]
+        slug = re.sub(r"[^A-Za-z0-9]+", "-", company).strip("-").lower() or "company"
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+            for x, line in enumerate(lines, 1):
+                z.writestr(f"kavach-recovery-share-{x}-of-{n}-{slug}.txt", (
+                    f"KAVACH RECOVERY SHARE {x} OF {n}\n===============================\n\nCompany:   {company}\n"
+                    f"Created:   {ts}\nKey ID:    {key_id}\nThreshold: any {k} of the {n} shares rebuild the key\n\n"
+                    f"Share {x}:\n\n    {line}\n\n"
+                    f"Give this file to ONE person only (for example one director). Alone it reveals nothing about the "
+                    f"key. Any {k} shares together rebuild it; with fewer than {k}, the company's documents cannot be "
+                    "decrypted, and Kavach keeps no copy.\n\nStore it offline: a password manager or a sealed printout. "
+                    "Never email it or put several shares in the same place.\n\n"
+                    f"To restore: bring any {k} shares to the new server and run\n"
+                    "    python scripts/recover_key.py share-a.txt share-b.txt share-c.txt > secrets/master_key\n"
+                    "then restore your /data backup and start Kavach. The script checks the key ID before writing.\n"))
+            z.writestr("README.txt", f"{n} shares, threshold {k}. Hand each share file to a different person, then "
+                                     "delete this ZIP from this computer.\n")
+        with db.tx() as c:
+            c.execute("INSERT OR REPLACE INTO app_settings VALUES ('recovery_key', 'issued')")
+            c.execute("INSERT OR REPLACE INTO app_settings VALUES ('recovery_check', ?)", (lines[0][-8:],))
+        audit.record(user.username, user.role, "recovery_key_download",
+                     detail=f"split recovery kit downloaded: {n} shares, any {k} rebuild the key")
+        return Response(content=buf.getvalue(), media_type="application/zip",
+                        headers={"Content-Disposition": f'attachment; filename="kavach-recovery-shares-{slug}.zip"'})
 
     @app.post("/api/recovery-key/confirm")
     def recovery_key_confirm(body: RecoveryConfirmBody, user: Annotated[User, Depends(require("admin.manage"))]):
@@ -512,10 +581,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         throttle("otp", f"recovery:{user.username}", user)
         if recovery_key_state() != "issued":
             raise HTTPException(409, "Download the recovery key first")
-        hex_key = settings.master_key_file.read_text().strip().lower()
-        if not hmac.compare_digest(body.last_chars.strip().lower(), hex_key[-8:]):
+        split = db.one("SELECT value FROM app_settings WHERE key = 'recovery_check'")
+        expect = split["value"] if split else settings.master_key_file.read_text().strip().lower()[-8:]
+        if not hmac.compare_digest(body.last_chars.strip().lower(), expect):
             audit.record(user.username, user.role, "recovery_key_confirm", detail="failed: characters did not match")
-            raise HTTPException(422, "Those characters don't match. Open the file you downloaded and type its last 8.")
+            raise HTTPException(422, "Those characters don't match. Open the file you downloaded (share 1 for a split kit) and type the last 8 characters of the key line.")
         with db.tx() as c:
             c.execute("INSERT OR REPLACE INTO app_settings VALUES ('recovery_key', 'confirmed')")
         audit.record(user.username, user.role, "recovery_key_confirm", detail="admin confirmed the key is stored safely")
@@ -651,7 +721,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                      + (f"; approved ticket #{ticket}" if ticket else ""))
         return _doc_json(db.one(f"{DOC_COLUMNS} WHERE d.id = ?", (doc_id,)))
 
-    def _serve(doc_id: str, user: User, action: str) -> Response:
+    Origin = Annotated[str | None, Header()]
+    Client = Annotated[str | None, Header(alias="X-Kavach-Client")]
+
+    def _serve(doc_id: str, user: User, action: str, origin: str | None = None, client: str | None = None) -> Response:
         throttle("download", user.username, user)
         if not user.can(f"doc.{action}"):  # the role may list documents but not open or download them
             row = db.one("SELECT filename FROM documents WHERE id = ?", (doc_id,))
@@ -659,6 +732,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                          f"denied: role lacks doc.{action}")
             raise HTTPException(403, f"Your role is not allowed to {action} documents")
         doc = visible_doc(user, doc_id, action)
+        if settings.on("screen_protect"):
+            mode, platform = capture.get_mode(db), capture.client_platform(origin, client)
+            if not capture.viewing_allowed(mode, platform):
+                audit.record(user.username, user.role, f"{action}_denied", doc_id, doc["filename"],
+                             f"denied: protected viewing ({mode}), opened in {platform or 'a browser'}")
+                raise HTTPException(403, capture.refusal(mode))
         ticket = org.take_approval(db, user, f"doc.{action}", doc_id=doc_id)
         if ticket is None:
             audit.record(user.username, user.role, f"{action}_denied", doc_id, doc["filename"],
@@ -674,13 +753,19 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                          "denied: ciphertext missing")
             raise HTTPException(410, "Ciphertext missing from the vault")
         when = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+        ref = leaktrace.new_code() if settings.on("leak_tracer") else ""
         try:  # compulsory: every copy carries who and when; a file that can't be stamped is not sent at all
-            data, mime = watermark.apply(data, row["mime"], user.username, when, action)
+            data, mime = watermark.apply(data, row["mime"], user.username, when, action, ref)
+            if ref:
+                try:
+                    data = leaktrace.embed(data, mime, ref)
+                except Exception as exc:  # noqa: BLE001 - never send a copy without its trace code
+                    raise watermark.WatermarkError(f"trace mark: {exc}") from exc
         except watermark.WatermarkError as exc:
             audit.record(user.username, user.role, f"{action}_denied", doc_id, doc["filename"],
                          f"denied: watermark failed ({str(exc)[:80]})")
             raise HTTPException(422, "This file could not be watermarked, so it cannot be opened. Ask HR to re-upload it.")
-        detail = "allowed; watermarked" + (f"; approved ticket #{ticket}" if ticket else "")
+        detail = "allowed; watermarked" + (f"; approved ticket #{ticket}" if ticket else "") + (f"; trace={ref}" if ref else "")
         audit.record(user.username, user.role, action, doc_id, doc["filename"], detail)
         disp = "attachment" if action == "download" else "inline"
         filename = doc["filename"] if mime == row["mime"] else doc["filename"].rsplit(".", 1)[0] + ".png"
@@ -690,12 +775,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         })
 
     @app.get("/api/documents/{doc_id}/view")
-    def view(doc_id: str, user: Annotated[User, Depends(require("doc.read"))]):
-        return _serve(doc_id, user, "view")
+    def view(doc_id: str, user: Annotated[User, Depends(require("doc.read"))], origin: Origin = None,
+             client: Client = None):
+        return _serve(doc_id, user, "view", origin, client)
 
     @app.get("/api/documents/{doc_id}/download")
-    def download(doc_id: str, user: Annotated[User, Depends(require("doc.read"))]):
-        return _serve(doc_id, user, "download")
+    def download(doc_id: str, user: Annotated[User, Depends(require("doc.read"))], origin: Origin = None,
+                 client: Client = None):
+        return _serve(doc_id, user, "download", origin, client)
 
     @app.get("/api/documents/{doc_id}/vault-proof")
     def vault_proof(doc_id: str, user: Annotated[User, Depends(require("audit.read"))]):
@@ -742,6 +829,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                    for h in hits if h["id"] in docs]
         if not reads and extra.get("answer"):
             extra["answer"] = None
+        if alerts and results:
+            alerts.on_search(user.username, [r["document"]["id"] for r in results])
         if extra.get("answer") and len(results) < len(hits):
             extra["answer"] = None  # the answer was built from a file this user may no longer see: never return it
         if q:
@@ -974,6 +1063,31 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             _check_dept(user, row["department"], f"{what} {username}")
             _check_role(user, row["role"], f"{what} {username}")
         return row
+
+    @app.post("/api/settings/protected-viewing", dependencies=[Depends(feature("screen_protect"))])
+    def set_protected_viewing(body: ProtectedViewingBody, user: Annotated[User, Depends(require("admin.manage"))]):
+        """Admin setting: open documents anywhere, only in the apps, or only in the apps with a real capture block."""
+        if body.mode not in capture.MODES:
+            raise HTTPException(422, "Unknown mode")
+        old = capture.get_mode(db)
+        capture.set_mode(db, body.mode)
+        audit.record(user.username, user.role, "setting_change", detail=f"protected_viewing: {old} → {body.mode}")
+        return {"protected_viewing": body.mode}
+
+    @app.post("/api/capture-events", status_code=204, dependencies=[Depends(feature("screen_protect"))])
+    def capture_event(body: CaptureEventBody, user: Annotated[User, Depends(current_user)], origin: Origin = None,
+                      client: Client = None):
+        """A screenshot, recording, PrintScreen or print attempt reported by an app or the browser: audited."""
+        if body.kind not in capture.EVENTS:
+            raise HTTPException(422, "Unknown event")
+        if capture.allow_event(user.username):
+            doc_id = doc_name = None
+            if body.doc_id and can_open(db, user, body.doc_id):
+                row = db.one("SELECT filename FROM documents WHERE id = ?", (body.doc_id,))
+                doc_id, doc_name = (body.doc_id, row["filename"]) if row else (None, None)
+            audit.record(user.username, user.role, "capture_attempt", doc_id, doc_name,
+                         capture.event_detail(body.kind, capture.client_platform(origin, client), body.detail))
+        return Response(status_code=204)
 
     @app.post("/api/settings/test-email", dependencies=[Depends(feature("email_otp"))])
     def test_email(user: Annotated[User, Depends(require("admin.manage"))]):

@@ -18,6 +18,9 @@ import { Account, ForcedPasswordChange } from "./pages/Account";
 import { Setup } from "./pages/Setup";
 import { RecoveryKey } from "./pages/RecoveryKey";
 import { DocLink } from "./pages/DocLink";
+import { Alerts } from "./pages/Alerts";
+import { Incidents } from "./pages/Incidents";
+import { Trace } from "./pages/Trace";
 import { ShieldIcon } from "./components/Logo";
 import { HelpDialog } from "./components/HelpDialog";
 import { Insights } from "./pages/Insights";
@@ -37,6 +40,9 @@ const PAGES: Record<Route, () => React.JSX.Element> = {
   people: People,
   approvals: Approvals,
   account: Account,
+  alerts: Alerts,
+  incidents: Incidents,
+  trace: Trace,
   doc: DocLink,
   insights: Insights,
 };

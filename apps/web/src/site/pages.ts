@@ -140,10 +140,10 @@ function platforms(): string {
   const open = btn(SITE.dashboard, "Open dashboard", "primary", true);
   return `<div class="kv-deploy">
   ${card("globe", "Web", "Chrome, Edge, Safari or Firefox. Nothing to install.", [], open)}
-  ${card("laptop", "Desktop app", "Windows, macOS, Linux and ChromeOS. Its own window and dock icon.", ["Open the dashboard in Chrome or Edge.", "Click Install in the address bar."], btn(SITE.dashboard, "Install on desktop", "secondary"))}
-  ${card("phone", "Android and iPhone", "A home-screen app that opens full screen, with the same account.", ["Android: Chrome menu, then Install app.", "iPhone and iPad: Safari Share, then Add to Home Screen."], btn(SITE.dashboard, "Install on phone", "secondary"))}
+  ${card("laptop", "Desktop app", "Windows, macOS and Linux. On Windows, screenshots and screen sharing show the window black.", ["Your HR admin shares the installer.", "Open the app and enter your company's address once."], "")}
+  ${card("phone", "Android, iPhone and iPad", "On Android, screenshots and recordings of documents come out black. iPhone and iPad apps follow.", ["Android: from Google Play (coming soon).", "Sign in with the same account as on the web."], "")}
 </div>
-<p class="kv-section-foot">The apps install from your browser, so there is no app store download and every update reaches everyone at once.</p>`;
+<p class="kv-section-foot">The apps are native apps with screenshot protection. Your company can choose to open documents only in the apps.</p>`;
 }
 
 const MATRIX: [string, string, string, string][] = [
@@ -258,10 +258,10 @@ ${section(`<div class="kv-contact">
 
 function download(): SitePage {
   const body = `
-${innerHero("Download", "Open Vaqard where you work.", "Use Vaqard in any modern browser, or install it as an app on Windows, macOS, Android or iPhone in two taps.")}
+${innerHero("Download", "Open Vaqard where you work.", "Use Vaqard in any modern browser, or in the native apps for Windows, macOS, Linux, Android, iPhone and iPad.")}
 ${section(platforms(), "tint")}
 ${ctaBand()}`;
-  return { path: "/download", title: "Download", description: "Use Vaqard in your browser, or install it as an app on desktop, Android and iPhone.", body };
+  return { path: "/download", title: "Download", description: "Use Vaqard in your browser, or in the native apps for desktop, Android, iPhone and iPad.", body };
 }
 
 function help(): SitePage {

@@ -1,4 +1,6 @@
 // Typed client for the Vaqard HTTP API (see docs/API.md).
+import { nativePlatform, serverBase } from "./native";
+import type { CaptureKind, ProtectedViewing } from "./protect";
 
 export type SearchScope = "own" | "dept" | "all";
 
@@ -44,6 +46,12 @@ export interface Features {
   /** Password, then a code emailed to the account, on sign-up and on each new browser. */
   email_otp?: boolean;
   rag_search?: boolean;
+  insider_alerts?: boolean;
+  breach_kit?: boolean;
+  leak_tracer?: boolean;
+  split_recovery?: boolean;
+  /** Screenshot protection: blur and audit in the browser, protected viewing setting. Native apps always protect. */
+  screen_protect?: boolean;
   /** Commercial features (ops.ts): each off unless the install turns it on. */
   analytics?: boolean;
   experiments?: boolean;
@@ -52,6 +60,53 @@ export interface Features {
   email_invites?: boolean;
   error_reports?: boolean;
   data_requests?: boolean;
+}
+
+export interface InsiderAlert {
+  id: number;
+  ts: string;
+  rule: string;
+  severity: "high" | "medium" | "low";
+  username: string;
+  doc_id: string | null;
+  doc_name: string | null;
+  detail: string;
+  acked_by: string | null;
+  acked_at: string | null;
+  note: string | null;
+}
+
+export interface Decoy {
+  doc_id: string;
+  filename: string;
+  marked_by: string;
+  marked_at: string;
+}
+
+export interface Incident {
+  id: number;
+  title: string;
+  status: "open" | "closed";
+  discovered_at: string;
+  started_at: string;
+  ended_at: string;
+  description: string;
+  suspects: string[];
+  mitigation: string;
+  contact: string;
+  board_deadline: string;
+  cert_in_deadline: string;
+  hours_left: number;
+  documents?: { id: string; filename: string; owner_name: string | null; copies_out: number }[];
+  people?: { employee_id: string; name: string; email: string | null }[];
+  timeline?: AuditEntry[];
+}
+
+export interface TraceResult {
+  found: boolean;
+  chain_ok: boolean;
+  match: { code: string; found_by: string; copy: { id: number; ts: string; username: string; action: string; doc_name: string | null } | null } | null;
+  candidates: { code: string; found_by: string }[];
 }
 
 /** GET /api/me/progress (KAVACH_FEATURES=guide): everything is computed by the server from the audit log. */
@@ -125,6 +180,8 @@ export interface AppConfig {
   features: Features;
   company: string;
   setup_needed: boolean;
+  /** Admin setting (screen_protect): where documents may open. Null when the feature is off. */
+  protected_viewing?: ProtectedViewing | null;
   /** Public install: first-run setup needs the server's KAVACH_SETUP_CODE. */
   setup_code_required?: boolean;
   setup_locked?: boolean;
@@ -372,7 +429,7 @@ export const AUDIT_ACTIONS = [
   "login", "login_failed", "upload", "view", "download", "search", "view_denied", "download_denied", "retype", "denied",
   "delete_request", "delete_approve", "delete_reject", "purge", "seal", "role_create", "type_create",
   "proofs_run", "tamper_detected", "setup", "user_create", "user_update", "password_reset", "password_change",
-  "sign_out_all", "employee_create", "employee_update", "otp_sent", "search_mode", "llm_call", "audit_export", "setting_change",
+  "sign_out_all", "employee_create", "employee_update", "otp_sent", "search_mode", "llm_call", "audit_export", "setting_change", "capture_attempt",
   "analytics_view", "support_ticket", "invite_sent", "reset_requested", "data_request", "data_export", "data_erase",
   "role_update", "role_order", "role_delete", "upload_request", "upload_request_cancel",
   "approval_request", "approval_approve", "approval_reject",
@@ -457,9 +514,11 @@ export async function raw(path: string, init: RequestInit = {}, opts: { silent?:
   const token = tokenStore.get();
   if (token) headers.set("Authorization", `Bearer ${token}`);
   if (init.body && typeof init.body === "string") headers.set("Content-Type", "application/json");
+  const app = nativePlatform();
+  if (app) headers.set("X-Kavach-Client", app); // the server tells the apps apart by Origin; this splits macOS/Linux
   let res: Response;
   try {
-    res = await fetch(`/api${path}`, { ...init, headers });
+    res = await fetch(`${serverBase()}/api${path}`, { ...init, headers });
   } catch {
     const err = new ApiError(0, "Cannot reach the Vaqard API. Is the server running?");
     if (!opts.silent) listeners.forEach((l) => l(err));
@@ -552,9 +611,35 @@ export const api = {
   auditVerify: (record = false) => json<AuditVerify>(record ? "/audit/verify?record=true" : "/audit/verify"),
   myProgress: () => json<Progress>("/me/progress", {}, { silent: true }),
   auditSeal: () => json<unknown>("/audit/seal", post()),
-  recoveryKey: async (): Promise<Blob> => (await raw("/recovery-key", {}, { silent: true })).blob(),
+  recoveryKey: async (split?: { shares: number; threshold: number }): Promise<Blob> =>
+    (await raw(`/recovery-key${split ? qs(split) : ""}`, {}, { silent: true })).blob(),
+
+  alerts: (all = false) => json<{ alerts: InsiderAlert[]; rules: Record<string, string> }>(`/alerts${all ? "?all=true" : ""}`),
+  ackAlert: (id: number, note: string) => json<InsiderAlert>(`/alerts/${id}/ack`, post({ note }), { silent: true }),
+  decoys: () => json<Decoy[]>("/decoys"),
+  markDecoy: (doc_id: string) => json<unknown>("/decoys", post({ doc_id }), { silent: true }),
+  unmarkDecoy: (doc_id: string) => json<unknown>(`/decoys/${encodeURIComponent(doc_id)}`, { method: "DELETE" }, { silent: true }),
+
+  incidents: () => json<Incident[]>("/incidents"),
+  openIncident: (body: { title: string; discovered_at: string; started_at: string; ended_at?: string; description: string; suspects: string[]; contact: string }) =>
+    json<Incident>("/incidents", post(body), { silent: true }),
+  updateIncident: (id: number, body: Partial<Pick<Incident, "status" | "mitigation" | "description" | "contact">> & { findings?: string; remedial?: string }) =>
+    json<Incident>(`/incidents/${id}`, { method: "PATCH", body: JSON.stringify(body) }, { silent: true }),
+  incidentReport: async (id: number): Promise<Blob> => (await raw(`/incidents/${id}/report.docx`, {}, { silent: true })).blob(),
+
+  traceFile: (file: File) => {
+    const fd = new FormData();
+    fd.append("file", file);
+    return json<TraceResult>("/leaks/trace", { method: "POST", body: fd }, { silent: true });
+  },
+  traceCode: (code: string) => json<TraceResult>(`/leaks/trace${qs({ code })}`, {}, { silent: true }),
   confirmRecoveryKey: (last_chars: string) =>
     json<{ confirmed: boolean }>("/recovery-key/confirm", post({ last_chars }), { silent: true }),
+  setProtectedViewing: (mode: ProtectedViewing) =>
+    json<{ protected_viewing: ProtectedViewing }>("/settings/protected-viewing", post({ mode })),
+  /** Fire-and-forget audit of a capture attempt (screen_protect). Never shows an error. */
+  reportCapture: (kind: CaptureKind, doc_id: string | null, detail = "") =>
+    raw("/capture-events", post({ kind, doc_id, detail: detail.slice(0, 80) }), { silent: true }).catch(() => undefined),
   auditExport: async (action: string, outcome: AuditOutcome | ""): Promise<Blob> =>
     (await raw(`/audit/export.xlsx${qs({ action, outcome })}`)).blob(),
   searchStatus: () => json<SearchStatus>("/search/status", {}, { silent: true }),
