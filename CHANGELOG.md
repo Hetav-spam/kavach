@@ -1,12 +1,40 @@
 # Changelog
 
 One entry per merged pull request, newest first. Format loosely follows Keep a Changelog. Dates are IST.
-Flags are `KAVACH_FEATURES` names (off by default unless marked **on**).
+Flags are `VAQARD_FEATURES` names (`KAVACH_FEATURES` before #32; old names still work), off by default unless marked **on**.
 
 ## Unreleased (open PRs)
-- Docs: full project doc set (this changelog, CONTRIBUTING, docs index, ADRs, data map, OWASP review, owner setup
+- Website shows the approved prices: Starter (new, under 50, billed for at least 10) ₹169/₹149 + ₹2,199, Basic
+  (was Starter) ₹49/₹44 + ₹1,999, Business ₹79/₹69 + ₹2,499, Enterprise ₹119/₹105, Enterprise Plus ₹105/₹95, each with
+  its seat minimum; compare table for all five plans; contact form uses `small` for Starter.
+- Security: `tar` forced to 8.1.4 (pnpm override) for `@capacitor/cli`, closing 20 Dependabot advisories (path escape,
+  DoS); Capacitor's template extraction checked.
+- Every Markdown file is time-stamped: a Last updated line and a dated Log from git (`scripts/doc_log.py`).
+- `docs/PRODUCTION_READINESS.md`: first dated audit (built, owner steps, security and ops gaps).
+- FUTURE_UPDATES: suggested next features (retention + legal hold, exit mode, signed acknowledgements, expiry tracker,
+  guest room for auditors, DigiLocker intake, bulk onboarding). LAUNCH_CHECKLIST: data export ticked (built in #21).
+
+## 2026-12-07: approved prices and repo rename
+- **#35 Repo URLs** point at `Hetav-spam/vaqard` after the GitHub rename (README, cloud-init, deploy runbook).
+- **#34 Approved prices:** new Starter for under 50 (key `small`, ₹169/₹149 + ₹2,199, billed for at least 10), the
+  50–200 plan shown as Basic (key `starter` kept), orders below a plan's minimum billed at the minimum, costing re-check
+  (`oracle_per_install.py`), CI private mode behind `CI_MODE` / `LINUX_RUNNER` (runbook `ci-private-mode.md`), Bandit in
+  the audit job; the sales form accepts `small`.
+
+## 2026-12-07: control plane, passphrase kit, docs
+- **#32 Identifiers renamed to Vaqard** (ADR-0023): package `apps/api/vaqard`, `VAQARD_*` settings (old `KAVACH_*`
+  still read), `@vaqard/*` packages, Compose service `vaqard`, image `ghcr.io/hetav-spam/vaqard`. Encryption labels, the
+  data volume, `/data/kavach.db` and `/opt/kavach` keep their names on purpose.
+- **#31 Passphrase-sealed recovery kit (on).** The single-file kit is the master key sealed with an admin passphrase
+  (12+ characters; Argon2id then AES-256-GCM, key ID as associated data), sent by `POST /api/recovery-key`; offline
+  restore with `scripts/open_kit.py`. Deterministic stored-file test.
+- **#30 Control plane** (`control-plane/`, own CI): Razorpay pay-first sign-up with GST invoices, one Oracle server per
+  company with a signed-licence cell agent, office hours and scale-to-zero wake gate, after-hours credits, Always-on,
+  renewal lifecycle to day-90 deletion with a signed certificate, PostgreSQL records with append-only ledger, staff
+  console with TOTP, GlitchTip, UPI AutoPay and nightly encrypted backups to Hyderabad (ADRs 0016–0022).
+- **#28 Docs:** full project doc set (this changelog, CONTRIBUTING, docs index, ADRs, data map, OWASP review, owner setup
   guide, roadmap, pricing summary, release/backup/key/incident runbooks), architecture refreshed.
-- Website brought up to date: new proposed prices with a per-plan server fee (still hidden until approved), "Your
+- **#28 (cont.)** Website brought up to date: new proposed prices with a per-plan server fee (still hidden until approved), "Your
   roles, your rules", watermark on every copy, and new pages for the Recovery Kit ("Your key, only yours"), insider
   alerts and the 72-hour breach kit; FAQ on who holds the key. README features, diagrams (role ladder, local Redis,
   Recovery Kit) and settings table updated; graphify report refreshed.

@@ -1,5 +1,7 @@
 # Release and roll back an install
 
+<!-- doc-log:updated -->_Last updated 2026-12-07 03:35 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
+
 For any install updated from git (today: vaqard.vaquah.in). Signed images and staged fleet rollout come with the control
 plane (FUTURE_UPDATES); until then this is a manual, one-server procedure. Server access and the deploy key:
 [deploy.md › Update](deploy.md).
@@ -38,3 +40,11 @@ Record the release in CHANGELOG (if not already) and in MASTER_PLAN.
 ## Never
 `docker compose down -v` (deletes the data volume), editing `secrets/master_key`, or running a branch that has not
 passed CI on a customer install.
+
+<!-- doc-log:start -->
+## Log
+
+- 2026-12-07 03:35 IST · Docs: time-stamp every md, production-readiness audit, next features
+- 2026-12-07 03:07 IST · Rename code identifiers to Vaqard (package, settings, workspace packages, image, service)
+- 2026-12-06 23:09 IST · Docs: full project doc set for Vaqard (ADRs, data map, OWASP review, owner guide, roadmap, pricing, runbooks)
+<!-- /doc-log:end -->

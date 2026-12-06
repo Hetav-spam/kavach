@@ -1,5 +1,7 @@
 # Change note: role-based access with a per-access audit log
 
+<!-- doc-log:updated -->_Last updated 2026-12-07 03:35 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
+
 **Team 01 · 2AM Coders · NUC-09 Encrypted document vault with OCR search · Final round, 5 Dec 2026**
 
 ## The change we were given
@@ -42,3 +44,10 @@ Demo password for these accounts: `Kavach@Demo26`. Use the live site (kavach.vaq
   escaping, the Allowed/Denied classification of audit rows, the outcome filter sent to the API, and a refused link
   surfacing as a 403.
 - Full check: `pnpm turbo run lint typecheck test build`.
+
+<!-- doc-log:start -->
+## Log
+
+- 2026-12-07 03:35 IST · Docs: time-stamp every md, production-readiness audit, next features
+- 2026-12-05 13:10 IST · Final-round change: role-based access with a per-access audit log
+<!-- /doc-log:end -->

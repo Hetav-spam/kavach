@@ -1,5 +1,7 @@
 # Incident response
 
+<!-- doc-log:updated -->_Last updated 2026-12-07 03:35 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
+
 For a suspected breach, leak or compromise of a Vaqard install. The customer company is the Data Fiduciary and sends
 the legal notices; Harkeswanen (processor) helps and must tell the company without delay. Not legal advice.
 
@@ -32,3 +34,10 @@ the legal notices; Harkeswanen (processor) helps and must tell the company witho
 - Restore from a clean backup if integrity is in doubt ([backup-and-restore.md](backup-and-restore.md)).
 - Within 5 working days: a blameless write-up (timeline, cause, fix, what detection missed), a regression test where
   possible, and updates to SECURITY_NOTE, the OWASP review and LAUNCH_CHECKLIST.
+
+<!-- doc-log:start -->
+## Log
+
+- 2026-12-07 03:35 IST · Docs: time-stamp every md, production-readiness audit, next features
+- 2026-12-06 23:09 IST · Docs: full project doc set for Vaqard (ADRs, data map, OWASP review, owner guide, roadmap, pricing, runbooks)
+<!-- /doc-log:end -->

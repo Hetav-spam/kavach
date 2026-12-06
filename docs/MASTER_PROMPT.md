@@ -1,5 +1,7 @@
 # Master prompt (owner's brief)
 
+<!-- doc-log:updated -->_Last updated 2026-12-07 03:35 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
+
 **Update 6 Dec 2026 (owner):** Kavach is now a commercial product of **Harkeswanen**, no longer the 2AM Coders hackathon entry.
 
 Source: team dashboard + submitted deck (`Kavach_NUC-09_2AM_Coders.pdf`) + IMS finale playbook, 4 Dec 2026.
@@ -22,3 +24,11 @@ Source: team dashboard + submitted deck (`Kavach_NUC-09_2AM_Coders.pdf`) + IMS f
 - Hosting: only Hostinger shared hosting → no server deploy; demo runs on a laptop with Docker.
 - AI: owner's Mac can't run local models → **Ollama Cloud** via API key; rules-only fallback.
 - Ask questions up front; keep docs updated; collect owner's manual steps for the end.
+
+<!-- doc-log:start -->
+## Log
+
+- 2026-12-07 03:35 IST · Docs: time-stamp every md, production-readiness audit, next features
+- 2026-12-06 21:10 IST · Rebrand: Kavach is a product of Harkeswanen
+- 2026-12-05 02:18 IST · Kavach v1: encrypted document vault with OCR search (#1)
+<!-- /doc-log:end -->

@@ -1,5 +1,7 @@
 # Contributing to Vaqard
 
+<!-- doc-log:updated -->_Last updated 2026-12-07 03:35 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
+
 Vaqard is a private, commercial product of Harkeswanen. This page is for the team and for coding agents. Read
 [CLAUDE.md](CLAUDE.md) first; where the two differ, CLAUDE.md wins.
 
@@ -39,6 +41,16 @@ Every PR updates, in the same PR:
 - the owning doc from [docs/README.md](docs/README.md) (an ADR for a decision, DATA_MAP for new personal data, the
   OWASP review for a new control);
 - `graphify update .` and the refreshed `graphify-out/GRAPH_REPORT.md` when code changed.
+- the doc logs: after committing, `python scripts/doc_log.py` and commit the result as "Docs: refresh doc logs"
+  (every md gets a Last updated line and a dated Log; a conflict inside a log block is fixed by re-running it).
 
 ## Style
 Plain English, short sentences, no marketing claims we can't prove. Say what is not protected as clearly as what is.
+
+<!-- doc-log:start -->
+## Log
+
+- 2026-12-07 03:35 IST · Docs: time-stamp every md, production-readiness audit, next features
+- 2026-12-07 03:07 IST · Rename code identifiers to Vaqard (package, settings, workspace packages, image, service)
+- 2026-12-06 23:09 IST · Docs: full project doc set for Vaqard (ADRs, data map, OWASP review, owner guide, roadmap, pricing, runbooks)
+<!-- /doc-log:end -->

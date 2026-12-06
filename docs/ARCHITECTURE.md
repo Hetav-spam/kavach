@@ -1,8 +1,10 @@
 # Architecture
 
+<!-- doc-log:updated -->_Last updated 2026-12-07 03:35 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
+
 Vaqard (formerly Kavach): one install per company, on that company's own server (ADR-0005). Decisions and their reasons
 are in [adr/](adr/README.md); the repo layout is in [MONOREPO_LAYOUT.md](MONOREPO_LAYOUT.md). Diagrams (flow, sequence,
-state, ER) are in the [README](../README.md). State as of `main` + PRs 21–27, 6 Dec 2026.
+state, ER) are in the [README](../README.md). State as of `main` after PRs 21–31, 7 Dec 2026.
 
 ## One install
 ```
@@ -71,3 +73,14 @@ Sign-up, payment, provisioning, scale-to-zero, renewals and the staff console li
 Decisions: ADR-0011 and ADR-0016 to ADR-0022 ([docs/adr/](adr/README.md)). Operations:
 [runbooks/control-plane.md](runbooks/control-plane.md). It never holds documents, OCR text or keys; nightly backups
 are encrypted on the company server before upload. Still to come: [FUTURE_UPDATES.md](FUTURE_UPDATES.md).
+
+<!-- doc-log:start -->
+## Log
+
+- 2026-12-07 03:35 IST · Docs: time-stamp every md, production-readiness audit, next features
+- 2026-12-07 03:08 IST · Docs: follow-up for PRs 28, 30 and 31 (control plane, passphrase kit)
+- 2026-12-07 03:07 IST · Rename code identifiers to Vaqard (package, settings, workspace packages, image, service)
+- 2026-12-06 23:32 IST · Control plane: pay-first provisioning, scale-to-zero wake gate, renewal lifecycle, staff console
+- 2026-12-06 23:09 IST · Docs: full project doc set for Vaqard (ADRs, data map, OWASP review, owner guide, roadmap, pricing, runbooks)
+- 2026-12-05 02:18 IST · Kavach v1: encrypted document vault with OCR search (#1)
+<!-- /doc-log:end -->

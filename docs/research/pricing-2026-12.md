@@ -1,5 +1,7 @@
 # Kavach pricing research (4 Dec 2026)
 
+<!-- doc-log:updated -->_Last updated 2026-12-07 03:35 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
+
 > **Update, 4 Dec (owner decision): one install per company, at least 50% profit after that company's own server.**
 > Section 0 below replaces the shared-hosting assumption for this model. Sections 1 to 6 stay as the source of the
 > per-employee cost lines.
@@ -366,3 +368,11 @@ conversion and be ready to drop Starter to ₹29 (42% at 10 companies, 50 seats,
   https://negd.gov.in/our_projects/entity-locker/ ; https://www.box.com/pricing/ ; https://costbench.com/compare/box-vs-egnyte/
 - Method: sai-ac-services-micro-app `docs/research/pricing-round-2-2026-11.md`, `ai-models-and-pricing-2026-11.md`,
   `docs/FUTURE_ASSUMED_COSTINGS_AND_PROFITS.md`, `docs/MASTER_PLAN.md` (Decisions).
+
+<!-- doc-log:start -->
+## Log
+
+- 2026-12-07 03:35 IST · Docs: time-stamp every md, production-readiness audit, next features
+- 2026-12-05 04:14 IST · Pricing for one install per company at >= 50% profit after its own server
+- 2026-12-05 02:50 IST · Finale extras behind flags: live security proofs, who opened my file, Aadhaar/PAN masking
+<!-- /doc-log:end -->

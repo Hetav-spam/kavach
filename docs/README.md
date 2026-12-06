@@ -1,5 +1,7 @@
 # Vaqard documentation
 
+<!-- doc-log:updated -->_Last updated 2026-12-07 03:35 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
+
 Vaqard (formerly Kavach) is the encrypted HR document vault sold by **Harkeswanen**: one server and one master key per
 company. Code identifiers say `vaqard` too (`VAQARD_*` settings, `apps/api/vaqard/`); old `KAVACH_*` settings are still
 accepted (ADR-0023).
@@ -34,6 +36,7 @@ owns it in the same PR. Each doc below names its trigger.
 | [compliance/DATA_MAP.md](compliance/DATA_MAP.md) | DPDP data map: what personal data, where, who, how long; sub-processors | A new field, store, vendor or retention rule |
 
 ## Operations
+- [PRODUCTION_READINESS.md](PRODUCTION_READINESS.md): dated audits of what is built, owner steps left and security gaps. New audit section before each launch decision.
 | Doc | What it holds | Update when |
 |---|---|---|
 | [OWNER_SETUP_GUIDE.md](OWNER_SETUP_GUIDE.md) | Every manual step only the owner can do (accounts, keys, DNS) | A PR creates an owner step |
@@ -43,6 +46,7 @@ owns it in the same PR. Each doc below names its trigger.
 | [runbooks/backup-and-restore.md](runbooks/backup-and-restore.md) | Back up `/data` + key, restore drill | Storage layout or backup tooling changes |
 | [runbooks/key-recovery.md](runbooks/key-recovery.md) | Recovery Kit, split shares, wrong-key start | Key handling changes |
 | [runbooks/incident-response.md](runbooks/incident-response.md) | Security incident steps, DPDP 72 h and CERT-In 6 h | Breach tooling or law changes |
+| [runbooks/control-plane.md](runbooks/control-plane.md) | Run the control plane: Razorpay, Oracle provisioning, wake gate, lifecycle, backups | Control-plane behaviour changes |
 | [runbooks/native-apps.md](runbooks/native-apps.md) | Android, iOS, desktop builds and screenshot protection | App shells change |
 | [runbooks/demo.md](runbooks/demo.md) | Finale demo script (history) | Rarely |
 
@@ -50,3 +54,12 @@ owns it in the same PR. Each doc below names its trigger.
 [FINALE_CHECKLIST.md](FINALE_CHECKLIST.md), [FINAL_ROUND_CHANGES.md](FINAL_ROUND_CHANGES.md),
 [CHANGE_NOTE.md](CHANGE_NOTE.md) and [research/](research/) are kept as the record of the hackathon and the research
 behind later decisions.
+
+<!-- doc-log:start -->
+## Log
+
+- 2026-12-07 03:35 IST · Docs: time-stamp every md, production-readiness audit, next features
+- 2026-12-07 03:08 IST · Docs: follow-up for PRs 28, 30 and 31 (control plane, passphrase kit)
+- 2026-12-07 03:07 IST · Rename code identifiers to Vaqard (package, settings, workspace packages, image, service)
+- 2026-12-06 23:09 IST · Docs: full project doc set for Vaqard (ADRs, data map, OWASP review, owner guide, roadmap, pricing, runbooks)
+<!-- /doc-log:end -->
