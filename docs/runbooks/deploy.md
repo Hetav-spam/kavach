@@ -71,6 +71,7 @@ A lost phone: another person with `people.manage` above them uses People → Res
 ## Log
 
 - 2026-12-07 03:35 IST · Docs: time-stamp every md, production-readiness audit, next features
+- 2026-12-07 03:28 IST · Point repo URLs at Hetav-spam/vaqard after the repo rename
 - 2026-12-07 03:07 IST · Rename code identifiers to Vaqard (package, settings, workspace packages, image, service)
 - 2026-12-07 02:48 IST · Recovery kit sealed with an admin passphrase; deterministic vault test
 - 2026-12-06 22:46 IST · Vaqard: accept VAQARD_* settings, domain vaqard.vaquah.in, docs renamed

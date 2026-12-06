@@ -134,6 +134,7 @@ _Last updated: 6 Dec 2026, control plane AutoPay + nightly backups_
 
 - 2026-12-07 03:35 IST · Docs: time-stamp every md, production-readiness audit, next features
 - 2026-12-07 03:30 IST · Website: publish the approved prices with seat minimums; docs follow-up for PR 32
+- 2026-12-07 03:28 IST · Point repo URLs at Hetav-spam/vaqard after the repo rename
 - 2026-12-07 03:08 IST · Docs: follow-up for PRs 28, 30 and 31 (control plane, passphrase kit)
 - 2026-12-07 03:07 IST · Rename code identifiers to Vaqard (package, settings, workspace packages, image, service)
 - 2026-12-07 02:48 IST · Recovery kit sealed with an admin passphrase; deterministic vault test
