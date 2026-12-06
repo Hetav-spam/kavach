@@ -3,7 +3,7 @@
 Living plan. **Update after every change**: task added, started, finished, decision made.
 Brief: [MASTER_PROMPT.md](MASTER_PROMPT.md) · Log: [chat-log.md](chat-log.md) · Checklist: [FINALE_CHECKLIST.md](FINALE_CHECKLIST.md)
 
-_Last updated: 5 Dec 2026, finale change round_
+_Last updated: 6 Dec 2026, commercial production plan_
 
 ## Timeline
 | When | What |
@@ -54,10 +54,12 @@ _Last updated: 5 Dec 2026, finale change round_
 | 7.1 | Final round (judge ask): load-aware search. FTS5 under low load; Haystack RAG (Gemini embeddings + BM25) with Upstash TTL cache under high load, behind `rag_search`. LLM guard harness for every Gemini call (scope, PII, injection, size cap, answer check, audit) | Lead | ✅ PR |
 | 7.2 | **Finale change (judges):** Employee sees own docs, HR sees department; every list/search filtered; direct file links refused; one audit row per view/download, allowed or denied (`view_denied`/`download_denied`, `?outcome=` filter, scope on search rows) | Lead (API) | ✅ 8 tests in `test_access_audit.py` |
 | 7.3 | Final-round change, web: file links `#/doc/<id>` + Copy link, refusal screen, audit Outcome column + filter, `docs/CHANGE_NOTE.md`, `access.test.ts` | Lead (kavach-01) | ✅ on harsh_branch, committed (tsc, vitest 32/32, vite build) |
+| 8.0 | Commercial production plan (owner, 6 Dec): hosting comparison (Oracle paid vs Hostinger vs Cloudflare Containers vs AWS/GCP), control plane + one cell per company, cross-platform access, costing on Oracle, new pricing incl. Enterprise Plus + Private Cloud, commercial gaps (billing, DPDP, CERT-In, SLAs, onboarding). Plan doc in the project; `costing/oracle_per_install.py` | Plan thread | 🔄 waiting on owner: hosting, prices, seller entity, AI default |
 | 6.5 | Provisioning runbook, email resets/invites, rate limits, legal pages, export/delete (LAUNCH_CHECKLIST.md) | Lead | ⏳ |
 | 5.2 | Product track like Invaq: store builds (Play, App Store) of the installable app, BillDesk | Lead | ⏳ owner decides on developer accounts |
 
 ## Decisions
+- **6 Dec (proposal, not decided): commercial hosting.** Recommended Oracle Cloud Pay As You Go, one Arm VM per company in its own compartment (Mumbai, backups in Hyderabad), plus a Harkeswanen control plane for sign-up, provisioning, licence, billing and updates. Cloudflare Containers rejected (temporary disk, key would sit with Cloudflare, no India pinning). No infra change until the owner chooses.
 - **5 Dec finale change, on by default (owner):** the access audit is the requested core behaviour, so it is not behind a `KAVACH_FEATURES` flag (an exception to the CLAUDE.md rule). Outcome lives in the existing `action`/`detail` fields; the audit table and hash chain are unchanged. Two sessions work on `harsh_branch` only, split by files (API+docs / web).
 - **Backend in Python (FastAPI)**, not TypeScript like Invaq: the deck promises Tesseract + PyMuPDF; Python has the best
   bindings. Monorepo shape, docs and CI style follow Invaq.
