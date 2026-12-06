@@ -172,7 +172,7 @@ export const FEATURES: Feature[] = [
     lead: "Only your company can unlock your vault, so only your company holds the key.",
     steps: [
       ["Made on your server", "The master key is created on your server at first start. The file keys and the post-quantum keys that seal them are derived from it."],
-      ["Download once", "Right after setup, the first admin downloads the Recovery Kit and types back its last 8 characters to confirm."],
+      ["Download once", "Right after setup, the first admin chooses a passphrase, downloads the Recovery Kit locked with it, and types back its last 8 characters to confirm. The file alone is useless to anyone who finds it."],
       ["Never shown again", "After that, Vaqard never shows or exports the key again. Every download attempt is logged."],
     ],
     details: [
