@@ -30,15 +30,18 @@ Leave every other record as it is. Caddy gets the Let's Encrypt certificate once
 3. Delete the GitHub token on GitHub. Back up `/opt/kavach/secrets/master_key` somewhere offline: without it the
    vault cannot be decrypted. Copy it with `scp` from a machine you trust; never paste it into chat or email.
 
-## Email sign-in codes (optional, `email_otp`)
-1. Resend (free tier) → Domains → add `kavach.vaquah.in` (a subdomain, so the root's mail is untouched).
-2. Add only the records Resend shows (DKIM `resend._domainkey.kavach`, SPF/MX on `send.kavach`) at Hostinger.
-3. Resend → API Keys → create a **sending-only** key for that domain.
+## Email sign-in codes
+Sender (owner, 6 Dec): **`no-reply-kavach@vaquah.in`**. `vaquah.in` was added to Resend (Tokyo region, TLS enforced)
+on 6 Dec with only Resend's records at Hostinger: DKIM TXT `resend._domainkey`, SPF TXT + MX on `send`, CNAME `rsend`.
+The root's Hostinger mail (MX, SPF on `@`) and Invaq's `*.invaq` records are untouched.
+1. (Done) Resend domain `vaquah.in` verified with the records above.
+2. (Done) Hostinger DNS records added.
+3. Resend → API Keys → create a **sending-only** key restricted to `vaquah.in`, straight into the server's `.env`.
 4. On the server, add to `/opt/kavach/.env` (type the key yourself):
    `KAVACH_SMTP_HOST=smtp.resend.com`, `KAVACH_SMTP_USER=resend`, `KAVACH_SMTP_PASSWORD=<key>`,
-   `KAVACH_SMTP_FROM=Kavach <no-reply@kavach.vaquah.in>`.
-5. In the dashboard, give every account an email (People → Email), then add `email_otp` to `KAVACH_FEATURES` and run
-   the update command below. Sign in from a new browser to see the code arrive.
+   `KAVACH_SMTP_FROM=Kavach <no-reply-kavach@vaquah.in>`.
+5. In the dashboard, give every account an email (People → Email), then run the update command below (email codes
+   switch on by themselves once the SMTP settings are present). People → test email checks the setup. Sign in from a new browser to see the code arrive.
 
 ## Update
 The server pulls with a read-only **deploy key** (`/root/.ssh/kavach_deploy`, listed in the repo's Settings → Deploy

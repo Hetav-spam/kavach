@@ -13,7 +13,8 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 - [x] Sessions end on password change, reset, deactivation, role change and "sign out everywhere"
 - [ ] Email for password reset and invites (Resend, as Invaq) instead of admin-typed temporary passwords
 - [x] Email sign-in code on sign-up and new browsers (`email_otp` flag, SMTP per install; `test_email_otp.py`)
-- [ ] kavach.vaquah.in email codes: verify `kavach.vaquah.in` in Resend (owner's account), add only Resend's DNS records for `kavach` at Hostinger, put the API key in `/opt/kavach/.env` as `KAVACH_SMTP_PASSWORD` (owner types it), set host/user/from, add the admin's email in People, then add `email_otp` to `KAVACH_FEATURES` and restart
+- [x] Email sender `no-reply-kavach@vaquah.in`: `vaquah.in` added to Resend and its DKIM/SPF/MX/return-path records added at Hostinger (6 Dec)
+- [ ] kavach.vaquah.in email codes: create a sending-only Resend key for `vaquah.in`, put it in `/opt/kavach/.env` as `KAVACH_SMTP_PASSWORD` (owner types it) with `KAVACH_SMTP_HOST=smtp.resend.com`, `KAVACH_SMTP_USER=resend`, `KAVACH_SMTP_FROM=Kavach <no-reply-kavach@vaquah.in>`, add the admin's email in People, restart, send a test email
 - [ ] Two-factor sign-in for admins (TOTP)
 - [x] Per-IP rate limits on login, codes, setup and all API calls; per-user limits on upload, search, view/download (`ratelimit.py`, `test_commercial.py`)
 - [x] No public sign-up: setup needs `KAVACH_SETUP_CODE` (12+ characters); a different master key cannot start an existing vault

@@ -84,7 +84,7 @@ _Last updated: 6 Dec 2026, commercial hardening_
   Production installs start empty: first-run setup creates the company and first admin; demo data only with
   `KAVACH_SEED_DEMO=1`. Gap review vs Invaq: `docs/research/invaq-gap-review-2026-12.md`.
 - **5 Dec: email OTP, truthfully named.** Password plus an emailed code on sign-up and new browsers ("email sign-in
-  code"), not "passwordless" and not full MFA. Sender is Kavach's own subdomain (`no-reply@kavach.vaquah.in`), never
+  code"), not "passwordless" and not full MFA. Sender changed by the owner on 6 Dec to `no-reply-kavach@vaquah.in` (root domain in Resend, only Resend's DKIM/`send`/`rsend` records; root mail untouched). Was: Kavach's own subdomain, never
   the root vaquah.in, which is used by something else. SMTP is a setting, so each company install can use its own.
 - **5 Dec: apps = installable web app first.** One codebase, instant updates, ₹0. Store listings need Google Play
   ($25 once) and Apple ($99/year) accounts: owner's call before any wrapper is built.
