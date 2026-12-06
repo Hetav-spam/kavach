@@ -88,7 +88,7 @@ sequenceDiagram
 - After-hours access is a list of emails on the billing page (owner always included). Syncing it from the app's
   permission matrix (PR 24) is a follow-up.
 - Cloud AI is written to a server at provisioning when the company has it on (default off). The app does not yet
-  have an AI fallback chain (`KAVACH_AI_FALLBACK` is set but unused until it does).
+  have an AI fallback chain (`VAQARD_AI_FALLBACK` is set but unused until it does).
 - AutoPay needs Subscriptions enabled on the Razorpay account and the `subscription.*` webhook events. A mandate is
   for one amount; any change asks the owner to approve again (ADR 0022).
 - Backups can only be restored with the company's master key, which Harkeswanen never holds: the owner's Recovery

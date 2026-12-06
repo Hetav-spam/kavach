@@ -4,7 +4,7 @@ import { ApiError, api, type TraceResult } from "../api";
 import { PageHeader } from "../components/Layout";
 import { formatDate } from "../format";
 
-/** Trace a leaked copy back to the view or download it came from (KAVACH_FEATURES=leak_tracer). */
+/** Trace a leaked copy back to the view or download it came from (VAQARD_FEATURES=leak_tracer). */
 export function Trace() {
   const [result, setResult] = useState<TraceResult | null>(null);
   const [code, setCode] = useState("");

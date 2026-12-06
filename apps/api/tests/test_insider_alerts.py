@@ -1,14 +1,14 @@
-"""Decoy files and insider alerts (KAVACH_FEATURES=insider_alerts)."""
+"""Decoy files and insider alerts (VAQARD_FEATURES=insider_alerts)."""
 from __future__ import annotations
 
 import pytest
 from fastapi.testclient import TestClient
 
-from kavach.config import Settings
-from kavach.crypto import write_master_secret
-from kavach.main import create_app
+from vaqard.config import Settings
+from vaqard.crypto import write_master_secret
+from vaqard.main import create_app
 
-ALL_DAY = {"KAVACH_ALERT_OFFICE_HOURS": "00:00-23:59", "KAVACH_ALERT_WORKDAYS": "0,1,2,3,4,5,6"}
+ALL_DAY = {"VAQARD_ALERT_OFFICE_HOURS": "00:00-23:59", "VAQARD_ALERT_WORKDAYS": "0,1,2,3,4,5,6"}
 
 
 def _client(tmp, features=frozenset({"insider_alerts"}), **env):
@@ -86,7 +86,7 @@ def test_decoy_in_search_results_raises_a_medium_alert(make):
 
 
 def test_bulk_access_alert_fires_once_per_window(make):
-    c = make(KAVACH_ALERT_BULK_COUNT="3")
+    c = make(VAQARD_ALERT_BULK_COUNT="3")
     admin = login(c, "admin")
     for d in docs(c, admin)[:5]:
         c.get(f"/api/documents/{d['id']}/view", headers=admin)
@@ -94,7 +94,7 @@ def test_bulk_access_alert_fires_once_per_window(make):
 
 
 def test_burst_of_refusals_raises_an_alert(make):
-    c = make(KAVACH_ALERT_DENIED_COUNT="3")
+    c = make(VAQARD_ALERT_DENIED_COUNT="3")
     riya = login(c, "emp.riya")
     others = [d for d in docs(c, login(c, "admin")) if d["owner_employee_id"] != "EMP0142"]
     for d in others[:3]:
@@ -104,7 +104,7 @@ def test_burst_of_refusals_raises_an_alert(make):
 
 
 def test_pay_files_of_many_employees_raise_a_sweep_alert(make):
-    c = make(KAVACH_ALERT_SWEEP_COUNT="2", KAVACH_ALERT_SWEEP_TYPES="Offer letter,Payslip,Appraisal,Other,"
+    c = make(VAQARD_ALERT_SWEEP_COUNT="2", VAQARD_ALERT_SWEEP_TYPES="Offer letter,Payslip,Appraisal,Other,"
              "Appointment letter,ID proof,Relieving letter,Bank details,Policy")
     admin = login(c, "admin")
     seen, picked = set(), []
@@ -118,7 +118,7 @@ def test_pay_files_of_many_employees_raise_a_sweep_alert(make):
 
 
 def test_after_hours_access_is_flagged_once(make):
-    c = make(KAVACH_ALERT_WORKDAYS="")  # no workdays: every access counts as after hours
+    c = make(VAQARD_ALERT_WORKDAYS="")  # no workdays: every access counts as after hours
     hr = login(c, "hr.ops")
     for d in docs(c, hr)[:2]:
         c.get(f"/api/documents/{d['id']}/view", headers=hr)
@@ -126,7 +126,7 @@ def test_after_hours_access_is_flagged_once(make):
 
 
 def test_ack_moves_alert_out_of_the_open_list_and_is_audited(make):
-    c = make(KAVACH_ALERT_WORKDAYS="")
+    c = make(VAQARD_ALERT_WORKDAYS="")
     hr = login(c, "hr.ops")
     c.get(f"/api/documents/{docs(c, hr)[0]['id']}/view", headers=hr)
     admin = login(c, "admin")

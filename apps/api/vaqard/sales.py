@@ -1,4 +1,4 @@
-"""Contact-sales form on the website (KAVACH_FEATURES=contact_sales): stored lead + email to KAVACH_SALES_EMAIL.
+"""Contact-sales form on the website (VAQARD_FEATURES=contact_sales): stored lead + email to VAQARD_SALES_EMAIL.
 
 Guardrails: a hidden honeypot field and a minimum fill time drop bots silently; 5 leads per IP per hour and 100 per
 day in total; no automatic reply to the address typed in the form, so it can't be used to send mail to others.
@@ -17,7 +17,7 @@ from .audit import now_iso
 from .auth import User
 from .quota import client_ip
 
-log = logging.getLogger("kavach")
+log = logging.getLogger("vaqard")
 EMAIL = re.compile(r"[^@\s]{1,64}@[^@\s]{1,189}\.[^@\s]{2,63}")
 PHONE = re.compile(r"[0-9+()\- ]{6,20}")
 MIN_FILL_SECONDS = 3

@@ -1,17 +1,17 @@
-"""Screenshot protection, server side (KAVACH_FEATURES=screen_protect): protected viewing and capture-attempt audit."""
+"""Screenshot protection, server side (VAQARD_FEATURES=screen_protect): protected viewing and capture-attempt audit."""
 from __future__ import annotations
 
 import pytest
 from fastapi.testclient import TestClient
 
-from kavach import capture
-from kavach.config import Settings
-from kavach.crypto import write_master_secret
-from kavach.main import create_app
+from vaqard import capture
+from vaqard.config import Settings
+from vaqard.crypto import write_master_secret
+from vaqard.main import create_app
 
 ANDROID = {"Origin": "https://app.vaqard.invalid"}
 WINDOWS = {"Origin": "http://tauri.localhost"}
-MAC = {"Origin": "tauri://localhost", "X-Kavach-Client": "macos"}
+MAC = {"Origin": "tauri://localhost", "X-Vaqard-Client": "macos"}
 
 
 def make(tmp_path_factory, features):
@@ -66,7 +66,7 @@ def test_off_by_default(tmp_path_factory):
 
 def test_apps_can_call_the_api_cross_origin(client):
     r = client.options("/api/documents", headers={**ANDROID, "Access-Control-Request-Method": "GET",
-                                                  "Access-Control-Request-Headers": "authorization,x-kavach-client"})
+                                                  "Access-Control-Request-Headers": "authorization,x-vaqard-client"})
     assert r.status_code == 200 and r.headers["access-control-allow-origin"] == ANDROID["Origin"]
     r = client.options("/api/documents", headers={"Origin": "https://evil.example", "Access-Control-Request-Method": "GET"})
     assert "access-control-allow-origin" not in r.headers

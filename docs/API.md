@@ -29,10 +29,10 @@ The server emails a 6-digit code (HMAC-SHA256 stored, never the code). Then:
 
 The verified browser is remembered for 90 days or until the password changes (token version bump). Accounts without an
 email get 403 at sign-in. More than 10 codes per user per hour → 429. Audit: `otp_sent`, `login` ("new browser verified
-by email code"), `login_failed`. Needs `KAVACH_SMTP_HOST` and `KAVACH_SMTP_FROM`, or the server refuses to start.
+by email code"), `login_failed`. Needs `VAQARD_SMTP_HOST` and `VAQARD_SMTP_FROM`, or the server refuses to start.
 
-Demo mode only (`KAVACH_SEED_DEMO=1`): users `emp.riya`, `emp.arjun`, `hr.ops`, `hr.fin`, `admin`, `admin2`, password
-`kavach123` (`apps/api/kavach/seed.py`, `KAVACH_DEMO_PASSWORD`). Production installs have no default accounts.
+Demo mode only (`VAQARD_SEED_DEMO=1`): users `emp.riya`, `emp.arjun`, `hr.ops`, `hr.fin`, `admin`, `admin2`, password
+`kavach123` (`apps/api/vaqard/seed.py`, `VAQARD_DEMO_PASSWORD`). Production installs have no default accounts.
 `POST /api/auth/demo {username, device_id?}` signs in a listed demo account server-side (404 outside demo mode), so the
 password is never shown or sent to the browser.
 
@@ -43,7 +43,7 @@ Employee < Clerk < HR < Head of department below it (`apps/api/config/roles.json
 
 Permissions: `doc.read` (list + search), `doc.view`, `doc.download`, `doc.upload`, `doc.retype`, `doc.delete`,
 `upload.request`, `audit.read`, `audit.export`, `people.manage`, `roles.manage`, `admin.manage` (company settings).
-Rules (`kavach/access.py`): audit/roles/settings need scope `all`; scope `own` only gets read/view/download;
+Rules (`vaqard/access.py`): audit/roles/settings need scope `all`; scope `own` only gets read/view/download;
 view/download/retype/delete need `doc.read`; nobody grants a permission they lack or edits a role above their own;
 at least one active account keeps `people.manage` and `roles.manage` (409 otherwise). Older installs are upgraded
 once so every role keeps exactly what it could do before.
@@ -103,7 +103,7 @@ and only in their own department unless their role sees all departments. Nobody 
 ## Config
 `GET /api/config` → `{company, setup_needed, demo: {logins[]} | null, features: {watermark, retention, two_person_delete, roles_ui, types_ui, proofs_page, access_view, id_masking, guide, site, email_otp}, doc_types: string[],
 departments: string[], key_wrap: string, file_cipher: string, version: string}`. Features are off by default and switched on with the
-`KAVACH_FEATURES` env var (comma list; `all` leaves out `email_otp`, which needs SMTP settings). The UI hides anything whose flag is off.
+`VAQARD_FEATURES` env var (comma list; `all` leaves out `email_otp`, which needs SMTP settings). The UI hides anything whose flag is off.
 
 ## Documents
 | Method | Path | Permission | Notes |
@@ -133,7 +133,7 @@ Quotes in `q` make a phrase; otherwise all words must match (prefix match on the
 |---|---|---|
 | GET | `/api/audit?limit=100&offset=0&action=&outcome=allowed\|denied` | `{total, entries: [{id, ts, username, role, action, doc_id, doc_name, detail, prev_hash, hash}]}`. Every file view/download writes one row: `view`/`download` with detail `allowed`, or `view_denied`/`download_denied` with `denied: outside role scope` (403), `denied: no such document` (404) or `denied: ciphertext missing` (410). Search rows: `q="…" scope=own\|dept\|all results=N`. `outcome=allowed` → view+download, `denied` → every `*denied` action |
 | GET | `/api/audit/export.xlsx?action=&outcome=allowed|denied` | Excel file (`audit.export`) with the same filters as `/api/audit`: sheet "Audit log" (#, When, Who, Role, Action, File, Outcome, Detail, Hash; denied rows highlighted; cells always text, never formulas) and "About this export" (filters, row count, chain status at export). Writes an `audit_export` row |
-| POST | `/api/settings/protected-viewing` `{mode: "anywhere"\|"apps"\|"strong"}` | Admin, `screen_protect` flag (else 404). Where documents may be viewed or downloaded: anywhere (default), only in the Vaqard apps, or only in the apps with a real capture block (Android, iOS/iPadOS, Windows). Refused requests get 403 and a `view_denied`/`download_denied` row (`denied: protected viewing (apps), opened in a browser`). The app is recognised by its `Origin` (`https://app.vaqard.invalid`, `capacitor://app.vaqard.invalid`, `http://tauri.localhost`, `tauri://localhost` + `X-Kavach-Client: macos\|linux`). `GET /api/config` shows `protected_viewing` (null when the flag is off). Writes `setting_change` |
+| POST | `/api/settings/protected-viewing` `{mode: "anywhere"\|"apps"\|"strong"}` | Admin, `screen_protect` flag (else 404). Where documents may be viewed or downloaded: anywhere (default), only in the Vaqard apps, or only in the apps with a real capture block (Android, iOS/iPadOS, Windows). Refused requests get 403 and a `view_denied`/`download_denied` row (`denied: protected viewing (apps), opened in a browser`). The app is recognised by its `Origin` (`https://app.vaqard.invalid`, `capacitor://app.vaqard.invalid`, `http://tauri.localhost`, `tauri://localhost` + `X-Vaqard-Client: macos\|linux`). `GET /api/config` shows `protected_viewing` (null when the flag is off). Writes `setting_change` |
 | POST | `/api/capture-events` `{kind: "screenshot"\|"recording"\|"recorder"\|"print_key"\|"print", doc_id?, detail?}` | Any signed-in user, `screen_protect` flag. 204; writes a `capture_attempt` row (`screenshot taken (ios)`), with the document only if the user may open it. At most 20 per user per minute |
 | GET | `/api/audit/verify` | `{ok, checked, broken_at|null, hash_alg: "SHA3-256", checkpoints: [{id, upto_id, ts, signature_alg: "ML-DSA-65", valid}]}` |
 | POST | `/api/audit/seal` | new checkpoint (signs the latest chain hash with ML-DSA-65) |
@@ -160,17 +160,17 @@ A download/view of a file whose ciphertext was modified returns **409** (GCM tag
 | `email_otp` | `POST /api/auth/otp`, `POST /api/auth/otp/resend`; see Auth above |
 | `id_masking` | no new route: Aadhaar (Verhoeff-checked) and PAN numbers are masked in the search index at upload; upload response gains `masked: {aadhaar, pan}`. The encrypted original is unchanged |
 
-## Commercial features (ported from Invaq, 6 Dec 2026; `apps/api/kavach/ops.py`)
+## Commercial features (ported from Invaq, 6 Dec 2026; `apps/api/vaqard/ops.py`)
 Each flag is off by default; routes do not exist (404) while it is off. Flags that need settings refuse to start without them.
 
 | Flag | Needs | Routes |
 |---|---|---|
 | `analytics` | - | `POST /api/events {events: [{name, screen}]}` (signed in; max 50; names `^[a-z][a-z0-9_.]{1,47}$`, invalid ones dropped; 3,000 per person per day). `GET /api/analytics/summary?days=30` (admin) → `{events, people, daily[], top_actions[], screens[], roles[]}`; logs `analytics_view`. Actor stored as an HMAC, never the username; rows kept 180 days |
 | `experiments` | - | `POST /api/x/event {experiment, variant: a-d, visitor: hex, kind: view\|convert}` (public; unique per visitor; a conversion needs a view of the same variant; 300 per IP per day; max 20 experiments). `GET /api/experiments` (admin) → per variant views, conversions, rate, two-proportion p-value vs A, `winner` once ≥ 100 views each and p < 0.05 |
-| `contact_sales` | SMTP, `KAVACH_SALES_EMAIL` | `POST /api/sales/contact {name, email, company, employees, phone?, plan, message?, website (honeypot), started_at}` → 204; 5 per IP per hour, 100 per day; no auto-reply. `GET /api/sales/leads` (admin) |
-| `support` | SMTP, `KAVACH_SUPPORT_EMAIL` | `POST /api/support {kind: help\|bug\|idea, subject, message, page, client}` (signed in) → `{ref: "KV-XXXXXX", emailed}`; Aadhaar/PAN masked; copy to the account's own email; 10 per person per day; logs `support_ticket`. `GET /api/support/tickets` (admin, no message text) |
-| `email_invites` | SMTP, `KAVACH_PUBLIC_URL` | `POST /api/users/{username}/invite` (admin; 72 h link; 5 per account per day; logs `invite_sent`). `POST /api/auth/forgot {login}` → always 204 (30 min link; 3 per account and 10 per IP per hour; logs `reset_requested`). `POST /api/auth/link {token}` → `{purpose, name, username}` or 410. `POST /api/auth/set-password {token, password}` → 204; single use, dies on any password change; logs `password_reset`. Dashboard route `#/set-password?t=` |
-| `error_reports` | `KAVACH_SENTRY_DSN` | Server errors go to GlitchTip through sentry-sdk with user, headers, bodies, query strings, locals and breadcrumbs off and emails/tokens/IDs masked (`errors.scrub`). `POST /api/client-errors {message, stack, path, ua}` (public, 30 per IP per hour) for browser errors |
+| `contact_sales` | SMTP, `VAQARD_SALES_EMAIL` | `POST /api/sales/contact {name, email, company, employees, phone?, plan, message?, website (honeypot), started_at}` → 204; 5 per IP per hour, 100 per day; no auto-reply. `GET /api/sales/leads` (admin) |
+| `support` | SMTP, `VAQARD_SUPPORT_EMAIL` | `POST /api/support {kind: help\|bug\|idea, subject, message, page, client}` (signed in) → `{ref: "KV-XXXXXX", emailed}`; Aadhaar/PAN masked; copy to the account's own email; 10 per person per day; logs `support_ticket`. `GET /api/support/tickets` (admin, no message text) |
+| `email_invites` | SMTP, `VAQARD_PUBLIC_URL` | `POST /api/users/{username}/invite` (admin; 72 h link; 5 per account per day; logs `invite_sent`). `POST /api/auth/forgot {login}` → always 204 (30 min link; 3 per account and 10 per IP per hour; logs `reset_requested`). `POST /api/auth/link {token}` → `{purpose, name, username}` or 410. `POST /api/auth/set-password {token, password}` → 204; single use, dies on any password change; logs `password_reset`. Dashboard route `#/set-password?t=` |
+| `error_reports` | `VAQARD_SENTRY_DSN` | Server errors go to GlitchTip through sentry-sdk with user, headers, bodies, query strings, locals and breadcrumbs off and emails/tokens/IDs masked (`errors.scrub`). `POST /api/client-errors {message, stack, path, ua}` (public, 30 per IP per hour) for browser errors |
 | `data_requests` | - | `GET/POST /api/me/data-requests {kind: export\|erase, note}` (employee). `GET /api/data-requests`, `POST /api/data-requests/{id}/reject {reason}` (admin). `GET /api/employees/{id}/export.zip` (admin; documents decrypted and stamped, records, audit entries; logs `data_export`). `POST /api/employees/{id}/erase {confirm: id}` (admin; crypto-shreds documents, closes and strips accounts; audit log kept; logs `data_erase`) |
 
 Always on: `GET /api/health/ready` → 200 `{ok, version, checks: {database, vault, disk}}` or 503, for uptime monitors.

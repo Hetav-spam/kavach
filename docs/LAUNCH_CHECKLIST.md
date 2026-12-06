@@ -14,23 +14,23 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 - [x] Password policy (≥ 10 chars, not the username), Argon2id, lockout after 5 failures for 15 min
 - [x] Sessions end on password change, reset, deactivation, role change and "sign out everywhere"
 - [x] Email for password reset and invites (`email_invites` flag, `test_ops.py`)
-- [ ] Turn on `email_invites` per install: set `KAVACH_PUBLIC_URL` (the install's https address) and SMTP
+- [ ] Turn on `email_invites` per install: set `VAQARD_PUBLIC_URL` (the install's https address) and SMTP
 - [x] Upload-request email (`email_invites`): the employee's active accounts with an email get the request and a link to Upload (`test_ops.py`)
-- [ ] Support inbox: create the Harkeswanen support and sales mailboxes, set `KAVACH_SUPPORT_EMAIL` / `KAVACH_SALES_EMAIL`, turn on `support` (every install) and `contact_sales` (the website install only)
-- [ ] GlitchTip: stand it up (production plan thread), create one project per install, set `KAVACH_SENTRY_DSN`, turn on `error_reports`; add an uptime monitor on `https://<install>/api/health/ready`
+- [ ] Support inbox: create the Harkeswanen support and sales mailboxes, set `VAQARD_SUPPORT_EMAIL` / `VAQARD_SALES_EMAIL`, turn on `support` (every install) and `contact_sales` (the website install only)
+- [ ] GlitchTip: stand it up (production plan thread), create one project per install, set `VAQARD_SENTRY_DSN`, turn on `error_reports`; add an uptime monitor on `https://<install>/api/health/ready`
 - [ ] Decide `analytics` (usage tracking) per customer and mention it in their DPA; `experiments` only on the website install
 - [ ] Data requests: legal review of the erasure wording and of which HR records must be kept despite a request (payroll, tax)
 - [ ] Merge the per-form caps in `quota.py` with PR 25's rate limiter once both are on main
 - [x] Email sign-in code on sign-up and new browsers (`email_otp` flag, SMTP per install; `test_email_otp.py`)
 - [x] Email sender `no-reply-vaqard@vaquah.in` (was no-reply-kavach before the rename): `vaquah.in` added to Resend and its DKIM/SPF/MX/return-path records added at Hostinger (6 Dec)
-- [ ] vaqard.vaquah.in email codes: create a sending-only Resend key for `vaquah.in`, put it in `/opt/kavach/.env` as `KAVACH_SMTP_PASSWORD` (owner types it) with `KAVACH_SMTP_HOST=smtp.resend.com`, `KAVACH_SMTP_USER=resend`, `KAVACH_SMTP_FROM=Vaqard <no-reply-vaqard@vaquah.in>`, add the admin's email in People, restart, send a test email
-- [x] Two-factor sign-in (authenticator app, TOTP) required for admins (`admin.manage` or `roles.manage`), optional for everyone else; 10 one-time backup codes; a manager above resets a lost phone (`test_two_factor.py`). `KAVACH_ADMIN_2FA=0` turns the requirement off (demo installs default to off)
+- [ ] vaqard.vaquah.in email codes: create a sending-only Resend key for `vaquah.in`, put it in `/opt/kavach/.env` as `VAQARD_SMTP_PASSWORD` (owner types it) with `VAQARD_SMTP_HOST=smtp.resend.com`, `VAQARD_SMTP_USER=resend`, `VAQARD_SMTP_FROM=Vaqard <no-reply-vaqard@vaquah.in>`, add the admin's email in People, restart, send a test email
+- [x] Two-factor sign-in (authenticator app, TOTP) required for admins (`admin.manage` or `roles.manage`), optional for everyone else; 10 one-time backup codes; a manager above resets a lost phone (`test_two_factor.py`). `VAQARD_ADMIN_2FA=0` turns the requirement off (demo installs default to off)
 - [ ] vaqard.vaquah.in: after deploying, the admin scans the QR code with an authenticator app at next sign-in and saves the backup codes offline
 - [x] Per-IP rate limits on login, codes, setup and all API calls; per-user limits on upload, search, view/download (`ratelimit.py`, `test_commercial.py`)
-- [x] No public sign-up: setup needs `KAVACH_SETUP_CODE` (12+ characters); a different master key cannot start an existing vault
+- [x] No public sign-up: setup needs `VAQARD_SETUP_CODE` (12+ characters); a different master key cannot start an existing vault
 - [x] Recovery key step after setup (download once, confirm last 8 characters, never shown again)
 - [ ] vaqard.vaquah.in: after deploying this release the admin sees the recovery key step once; download it there, then confirm
-- [ ] Each install: `KAVACH_SETUP_CODE` of 12+ characters in `/opt/kavach/.env` before first start (provisioning)
+- [ ] Each install: `VAQARD_SETUP_CODE` of 12+ characters in `/opt/kavach/.env` before first start (provisioning)
 
 
 ## 2. Data protection and compliance (DPDP Act 2023)
@@ -54,7 +54,7 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 - [ ] GitHub token `REPLACE_WITH_READ_ONLY_TOKEN` deleted on GitHub (a copy is in the instance user-data and `/opt/kavach-bootstrap.sh`, delete that file too); updates now use the read-only deploy key (added 5 Dec)
 - [ ] Server master key `/opt/kavach/secrets/master_key` backed up offline (owner)
 - [ ] Reserve the public IP in Oracle (it is ephemeral now: a stop/start can change it, then the A record must change)
-- [ ] `KAVACH_SEED_DEMO=0`, `KAVACH_FEATURES` chosen per plan, `KAVACH_CORS_ORIGINS` unset (watermark is now always on; email codes switch on by themselves once `KAVACH_SMTP_HOST` and `KAVACH_SMTP_FROM` are set)
+- [ ] `VAQARD_SEED_DEMO=0`, `VAQARD_FEATURES` chosen per plan, `VAQARD_CORS_ORIGINS` unset (watermark is now always on; email codes switch on by themselves once `VAQARD_SMTP_HOST` and `VAQARD_SMTP_FROM` are set)
 - [ ] Website (`site` flag): owner approves pricing, then set `PRICING.published = true` in `apps/web/src/site/content.ts` (hidden until then), a lawyer reviews Privacy and Terms, and a real security contact address replaces "your Kavach contact or vaquah.in" on the disclosure page
 - [ ] Decide whether `guide` is on for customers (tour, Guide drawer, checklist, vault health); it adds two once-a-day audit entries per user (`verify`, `access_view`)
 - [ ] Uptime check per install with a free outside monitor (owner creates the account): UptimeRobot free plan, HTTP(S) monitor on `https://<host>/api/health` every 5 minutes, expect status 200 and keyword `"ok":true`, email alert to the owner. No GitHub Actions minutes used (hourly Action dropped 6 Dec, minutes ran out)
@@ -100,9 +100,9 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 
 - [x] RAG cache moved from Upstash to the install's own Redis container (private network, password in `secrets/redis_password`, encrypted values)
 - [ ] Each existing install: pull, `docker compose up -d` (keygen adds `secrets/redis_password`), check `docker compose ps` shows `redis`; remove the old `UPSTASH_*` lines from `.env` and delete the Upstash database
-- [ ] `rag_search` in production: Gemini key with a spend cap, decide whether sending masked excerpts to Gemini is acceptable under each customer's DPA (DPDP Act); `KAVACH_RAG_ANSWER=0` keeps generation off and only embeds
-- [ ] Tune `KAVACH_RAG_MIN_SIMILARITY` (default 0.72) on real Gemini embeddings with the sample vault: name-only queries for another employee must list nothing, real topic queries must still match
-- [ ] Load-test the high-load thresholds (`KAVACH_RAG_OCR_BUSY`, `KAVACH_RAG_SEARCH_BUSY`) on the real server size
+- [ ] `rag_search` in production: Gemini key with a spend cap, decide whether sending masked excerpts to Gemini is acceptable under each customer's DPA (DPDP Act); `VAQARD_RAG_ANSWER=0` keeps generation off and only embeds
+- [ ] Tune `VAQARD_RAG_MIN_SIMILARITY` (default 0.72) on real Gemini embeddings with the sample vault: name-only queries for another employee must list nothing, real topic queries must still match
+- [ ] Load-test the high-load thresholds (`VAQARD_RAG_OCR_BUSY`, `VAQARD_RAG_SEARCH_BUSY`) on the real server size
 
 ## 6. Apps
 - [x] Installable app on desktop (Chrome/Edge), Android (Chrome) and iPhone/iPad (Safari Add to Home Screen): manifest scoped to `/app`, install button on sign-in, steps on /download
@@ -122,3 +122,5 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 - [ ] Deploy the access-audit change to vaqard.vaquah.in (needs SSH to the Oracle VM: git pull + `docker compose up -d --build`)
 - [ ] Run the full API test suite where Tesseract is installed (CI or Docker): the dev PC has no Tesseract, so the 6 scan-OCR tests were not run locally
 - [ ] Move `ssh-key-2026-12-05.key` out of the repo folder into a safe place (now git-ignored via `*.key`)
+- [ ] Identifier rename (ADR-0023): on the next server update use `up -d --build --remove-orphans` (the Compose service is now `vaqard`); `.env` may keep its `KAVACH_*` names
+- [ ] Rename the GitHub repo `Hetav-spam/kavach` → `vaqard`, then on the server `git remote set-url origin git@github.com:Hetav-spam/vaqard.git` (GitHub also redirects the old name)

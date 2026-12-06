@@ -57,7 +57,7 @@ PAGE_CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inl
 
 AUDIT_CHAIN_NAME = "SHA3-256 hash chain, ML-DSA-65 signed checkpoints"
 
-log = logging.getLogger("kavach")
+log = logging.getLogger("vaqard")
 
 DOC_COLUMNS = ("SELECT d.id, d.filename, d.mime, d.size, d.doc_type, d.type_source, d.type_confidence, d.department,"
                " d.owner_employee_id, e.name AS owner_name, d.is_scan, d.ocr_chars, d.uploaded_by, d.created_at,"
@@ -93,7 +93,7 @@ class DemoLoginBody(BaseModel):
 class LoginBody(BaseModel):
     username: str = Field(max_length=64)
     password: str = Field(max_length=256)
-    device_id: str = _DEVICE  # random id the browser keeps; used only by KAVACH_FEATURES=email_otp
+    device_id: str = _DEVICE  # random id the browser keeps; used only by VAQARD_FEATURES=email_otp
 
 
 class OtpBody(BaseModel):
@@ -230,7 +230,7 @@ def _bind_master_key(db: Database, jwt_secret: bytes) -> None:
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or load_settings()
     if settings.on("email_otp") and not (settings.smtp_host and settings.smtp_from):
-        raise RuntimeError("KAVACH_FEATURES=email_otp needs KAVACH_SMTP_HOST and KAVACH_SMTP_FROM")
+        raise RuntimeError("VAQARD_FEATURES=email_otp needs VAQARD_SMTP_HOST and VAQARD_SMTP_FROM")
     ops.check_setup(settings)
     keys = KeyRing(read_master_secret(settings.master_key_file))
     db = Database(settings.db_path)
@@ -636,11 +636,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if db.one("SELECT 1 FROM users LIMIT 1"):
             raise HTTPException(409, "Vaqard is already set up. Sign in instead.")
         if len(settings.setup_code) < MIN_SETUP_CODE:
-            raise HTTPException(403, f"Setup is locked. Set KAVACH_SETUP_CODE (at least {MIN_SETUP_CODE} characters)"
+            raise HTTPException(403, f"Setup is locked. Set VAQARD_SETUP_CODE (at least {MIN_SETUP_CODE} characters)"
                                      " on the server, restart, and enter it here.")
         if not hmac.compare_digest(body.setup_code.strip().encode(), settings.setup_code.encode()):
             audit.record("?", "-", "setup_denied", detail="wrong setup code")
-            raise HTTPException(403, "Wrong setup code. Use the KAVACH_SETUP_CODE set on the server.")
+            raise HTTPException(403, "Wrong setup code. Use the VAQARD_SETUP_CODE set on the server.")
         problem = password_problem(body.password, body.username)
         if problem:
             raise HTTPException(422, problem)
@@ -705,7 +705,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                         headers={"Content-Disposition": f'attachment; filename="{name}"'})
 
     def split_recovery_kit(user: User, hex_key: str, company: str, ts: str, n: int, k: int) -> Response:
-        """KAVACH_FEATURES=split_recovery: the key as n shares, any k of which rebuild it (Shamir, GF(256)).
+        """VAQARD_FEATURES=split_recovery: the key as n shares, any k of which rebuild it (Shamir, GF(256)).
         Each share goes to a different person; no single share reveals anything about the key."""
         if not settings.on("split_recovery"):
             raise HTTPException(404, "Not found")
@@ -717,7 +717,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         buf = io.BytesIO()
         with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
             for x, line in enumerate(lines, 1):
-                z.writestr(f"kavach-recovery-share-{x}-of-{n}-{slug}.txt", (
+                z.writestr(f"vaqard-recovery-share-{x}-of-{n}-{slug}.txt", (
                     f"KAVACH RECOVERY SHARE {x} OF {n}\n===============================\n\nCompany:   {company}\n"
                     f"Created:   {ts}\nKey ID:    {key_id}\nThreshold: any {k} of the {n} shares rebuild the key\n\n"
                     f"Share {x}:\n\n    {line}\n\n"
@@ -736,7 +736,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         audit.record(user.username, user.role, "recovery_key_download",
                      detail=f"split recovery kit downloaded: {n} shares, any {k} rebuild the key")
         return Response(content=buf.getvalue(), media_type="application/zip",
-                        headers={"Content-Disposition": f'attachment; filename="kavach-recovery-shares-{slug}.zip"'})
+                        headers={"Content-Disposition": f'attachment; filename="vaqard-recovery-shares-{slug}.zip"'})
 
     @app.post("/api/recovery-key/confirm")
     def recovery_key_confirm(body: RecoveryConfirmBody, user: Annotated[User, Depends(require("admin.manage"))]):
@@ -886,7 +886,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return _doc_json(db.one(f"{DOC_COLUMNS} WHERE d.id = ?", (doc_id,)))
 
     Origin = Annotated[str | None, Header()]
-    Client = Annotated[str | None, Header(alias="X-Kavach-Client")]
+    Client = Annotated[str | None, Header(alias="X-Vaqard-Client")]
 
     def _serve(doc_id: str, user: User, action: str, origin: str | None = None, client: str | None = None) -> Response:
         throttle("download", user.username, user)
@@ -1268,7 +1268,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                          "from this address.\n")
         except Exception as exc:
             audit.record(user.username, user.role, "test_email", detail=f"failed: {type(exc).__name__}")
-            raise HTTPException(503, f"Sending failed ({type(exc).__name__}). Check the KAVACH_SMTP_* settings.")
+            raise HTTPException(503, f"Sending failed ({type(exc).__name__}). Check the VAQARD_SMTP_* settings.")
         audit.record(user.username, user.role, "test_email", detail="sent")
         return {"sent_to": otp_mod.mask_email(row["email"])}
 
@@ -1419,7 +1419,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     if settings.web_dist and (settings.web_dist / "index.html").exists():
         dist = settings.web_dist
         site_dir = dist / "site"
-        # KAVACH_FEATURES=site: the public website (pre-rendered by the web build) owns "/", the dashboard moves to /app.
+        # VAQARD_FEATURES=site: the public website (pre-rendered by the web build) owns "/", the dashboard moves to /app.
         use_site = settings.on("site") and (site_dir / "index.html").exists()
         # Brand icons from the logo kit (favicon, PWA, Apple touch icon). Allowlist: nothing else at the root is served.
         # Also under /app/, so the installed app (desktop, Android, iOS) finds its manifest next to the dashboard.

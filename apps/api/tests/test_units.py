@@ -1,6 +1,6 @@
-from kavach.classify import by_rules
-from kavach.crypto import KeyRing, decrypt_file, encrypt_file, generate_master_secret
-from kavach.search import safe_snippet, to_fts_query
+from vaqard.classify import by_rules
+from vaqard.crypto import KeyRing, decrypt_file, encrypt_file, generate_master_secret
+from vaqard.search import safe_snippet, to_fts_query
 
 
 def test_wrap_roundtrip_and_binding():
@@ -45,24 +45,24 @@ def test_rules_pick_best_and_tie_defers():
 
 
 def test_provider_switch(monkeypatch):
-    from kavach import classify as c
+    from vaqard import classify as c
 
     calls = []
     monkeypatch.setattr(c, "by_gemini", lambda *a: calls.append("gemini") or c.Classification("Payslip", "gemini", 0.9))
     monkeypatch.setattr(c, "by_ollama", lambda *a: calls.append("ollama") or None)
     types = {"Payslip": ["payslip"], "Other": []}
-    monkeypatch.setenv("KAVACH_AI_PROVIDER", "gemini")
+    monkeypatch.setenv("VAQARD_AI_PROVIDER", "gemini")
     assert c.classify("no keywords", "x.pdf", types, "", "", 1).source == "gemini"
-    monkeypatch.setenv("KAVACH_AI_PROVIDER", "ollama")
+    monkeypatch.setenv("VAQARD_AI_PROVIDER", "ollama")
     assert c.classify("no keywords", "x.pdf", types, "", "", 1).source == "fallback"
-    monkeypatch.setenv("KAVACH_AI_PROVIDER", "none")
+    monkeypatch.setenv("VAQARD_AI_PROVIDER", "none")
     assert c.classify("no keywords", "x.pdf", types, "", "", 1).source == "fallback"
     assert c.classify("payslip", "x.pdf", types, "", "", 1).source == "rules"
     assert calls == ["gemini", "ollama"]
 
 
 def test_mask_ids():
-    from kavach.masking import mask_ids
+    from vaqard.masking import mask_ids
 
     text, n = mask_ids("Aadhaar 2345-6789-0124 / 234567890124, acct 000123456789, bad 2345 6789 0125, PAN ABCPM1234Z")
     assert "XXXX XXXX 0124" in text and "000123456789" in text and "2345 6789 0125" in text

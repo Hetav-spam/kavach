@@ -24,11 +24,11 @@ Owner rule (from Invaq): every change that creates something to do before the ev
 - [ ] Finale demo run-through: same search ("Orion": emp.riya 2, hr.ops 6) as emp.riya then hr.ops; Riya opens a copied link to someone else's file (refused); admin opens Audit → filter Denied and point to both search rows and the denied row
 
 ## Owner (manual)
-- [ ] For the RAG demo: `GEMINI_API_KEY` (and optionally `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN` from the Upstash console) in the server `.env`, add `rag_search` to `KAVACH_FEATURES`, restart. Never paste keys in chat or code.
+- [ ] For the RAG demo: `GEMINI_API_KEY` (and optionally `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN` from the Upstash console) in the server `.env`, add `rag_search` to `VAQARD_FEATURES`, restart. Never paste keys in chat or code.
 - [ ] Ollama Cloud API key → `.env` (`OLLAMA_API_KEY=`)
 - [x] Docker Desktop installed + image built once at home: running at /Volumes/IMP-DATA/Desktop/kavach, 10 docs, search OK
 - [x] Master key backed up to /Volumes/IMP-DATA/Kavach-backup/master_key (copy to pen drive too)
-- [ ] Decide whether to show the extras: if yes, `KAVACH_FEATURES=proofs_page,access_view,id_masking,guide` in `.env`, then `docker compose down -v && docker compose up -d --build`
+- [ ] Decide whether to show the extras: if yes, `VAQARD_FEATURES=proofs_page,access_view,id_masking,guide` in `.env`, then `docker compose down -v && docker compose up -d --build`
 - [x] Record backup demo video: `kavach/demo/Kavach_demo_narrated.mp4` in the project folder (4:32, captions)
 - [ ] Copy repo zip + deck v4 + demo video to Google Drive and a pen drive
 - [x] Deck v2 (`Kavach_NUC-09_2AM_Coders_v2.pdf`): slide 5 results ticked from the test run, PQC on slides 2, 3, 5

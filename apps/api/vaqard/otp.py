@@ -1,4 +1,4 @@
-"""Email one-time codes for sign-in from a new browser (KAVACH_FEATURES=email_otp).
+"""Email one-time codes for sign-in from a new browser (VAQARD_FEATURES=email_otp).
 
 The password is checked first; then a 6-digit code goes to the account's email and the session token is issued
 only after the code is entered. A browser that passed the code is trusted until the account's token_version

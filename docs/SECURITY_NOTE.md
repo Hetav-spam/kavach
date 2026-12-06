@@ -31,7 +31,7 @@
   without the master key.
 
 ## Commercial release guardrails (6 Dec 2026)
-- One company, one master key per install: the first start records the key's fingerprint and any other key is refused at start-up. No public sign-up: setup needs `KAVACH_SETUP_CODE` (12+ characters), set when the server is provisioned.
+- One company, one master key per install: the first start records the key's fingerprint and any other key is refused at start-up. No public sign-up: setup needs `VAQARD_SETUP_CODE` (12+ characters), set when the server is provisioned.
 - Recovery key: right after setup the first admin downloads the master key as a recovery kit and types back its last 8 characters. After that confirmation Kavach never serves it again (admin-only, audited, rate limited).
 - Rate limits (per IP: login, codes, setup, every API call; per user: upload, search, view/download), audited as `rate_limited`; requests above the upload cap are refused before they are read.
 - RAG cache in the install's own Redis: private Docker network, password from `secrets/`, no published port, no disk writes, values sealed with AES-256-GCM (key derived from the master key). Upstash is no longer used.

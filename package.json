@@ -1,16 +1,16 @@
 {
-  "name": "kavach",
+  "name": "vaqard",
   "private": true,
   "version": "1.0.0",
   "packageManager": "pnpm@10.28.0",
   "engines": { "node": ">=22" },
   "scripts": {
-    "dev:web": "pnpm --filter @kavach/web dev",
-    "dev:api": "pnpm --filter @kavach/api dev",
+    "dev:web": "pnpm --filter @vaqard/web dev",
+    "dev:api": "pnpm --filter @vaqard/api dev",
     "build": "turbo run build",
     "test": "turbo run test",
     "lint": "turbo run lint typecheck",
-    "samples": "pnpm --filter @kavach/api samples",
+    "samples": "pnpm --filter @vaqard/api samples",
     "graph": "graphify update ."
   },
   "devDependencies": {

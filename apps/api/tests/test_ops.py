@@ -9,11 +9,11 @@ import zipfile
 import pytest
 from fastapi.testclient import TestClient
 
-from kavach import errors, mailer
-from kavach.config import ALL_FEATURES, Settings, _features
-from kavach.crypto import write_master_secret
-from kavach.experiments import two_proportion_p
-from kavach.main import create_app
+from vaqard import errors, mailer
+from vaqard.config import ALL_FEATURES, Settings, _features
+from vaqard.crypto import write_master_secret
+from vaqard.experiments import two_proportion_p
+from vaqard.main import create_app
 
 OPS = frozenset({"analytics", "experiments", "contact_sales", "support", "email_invites", "error_reports",
                  "data_requests"})
@@ -83,9 +83,9 @@ def test_all_leaves_out_flags_that_need_settings(tmp_path):
     assert {"analytics", "experiments", "data_requests"} <= on
     assert not on & {"support", "contact_sales", "email_invites", "error_reports"}
     assert OPS <= set(ALL_FEATURES)
-    with pytest.raises(RuntimeError, match="KAVACH_SUPPORT_EMAIL"):
+    with pytest.raises(RuntimeError, match="VAQARD_SUPPORT_EMAIL"):
         create_app(_settings(tmp_path, frozenset({"support"}), smtp_host="smtp.example", smtp_from="x@y.example"))
-    with pytest.raises(RuntimeError, match="KAVACH_SENTRY_DSN"):
+    with pytest.raises(RuntimeError, match="VAQARD_SENTRY_DSN"):
         create_app(_settings(tmp_path, frozenset({"error_reports"})))
 
 
@@ -269,11 +269,11 @@ def test_erasure_shreds_documents_and_closes_accounts(client):
     assert audit(client, "data_erase")[0]["detail"].startswith("EMP0142:")
 
 
-def test_vaqard_setting_names_win_over_kavach_ones():
-    from kavach.config import _accept_vaqard_names
+def test_old_kavach_setting_names_still_work_and_vaqard_ones_win():
+    from vaqard.config import _accept_kavach_names
     env = {"KAVACH_FEATURES": "site", "VAQARD_FEATURES": "site,analytics", "KAVACH_SEED_DEMO": "0"}
-    _accept_vaqard_names(env)
-    assert env["KAVACH_FEATURES"] == "site,analytics" and env["KAVACH_SEED_DEMO"] == "0"
+    _accept_kavach_names(env)
+    assert env["VAQARD_FEATURES"] == "site,analytics" and env["VAQARD_SEED_DEMO"] == "0"
 
 
 def test_upload_request_emails_the_employee(client, outbox):

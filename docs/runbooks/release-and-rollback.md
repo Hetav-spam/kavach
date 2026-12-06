@@ -19,8 +19,8 @@ release workflow on main, pins that digest and restarts without building. Until 
 ```sh
 cd /opt/kavach
 sudo git pull --ff-only
-sudo docker compose -f docker-compose.yml -f deploy/docker-compose.prod.yml up -d --build
-sudo docker compose ps          # kavach, redis, caddy up; keygen exited 0
+sudo docker compose -f docker-compose.yml -f deploy/docker-compose.prod.yml up -d --build --remove-orphans
+sudo docker compose ps          # vaqard, redis, caddy up; keygen exited 0
 curl -fsS https://<domain>/api/health/ready
 ```
 Then sign in, open one document (it must carry the watermark), run one search, and check Audit → Verify chain.

@@ -1,4 +1,4 @@
-"""Rebuild the master key from a split recovery kit (KAVACH_FEATURES=split_recovery).
+"""Rebuild the master key from a split recovery kit (VAQARD_FEATURES=split_recovery).
 
     python scripts/recover_key.py share-1.txt share-3.txt share-5.txt > secrets/master_key
 
@@ -12,12 +12,12 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from kavach.crypto import KeyRing  # noqa: E402
-from kavach.shamir import ShareError, rebuild  # noqa: E402
+from vaqard.crypto import KeyRing  # noqa: E402
+from vaqard.shamir import ShareError, rebuild  # noqa: E402
 
 
 def key_id(master: bytes) -> str:
-    from kavach.main import master_key_id
+    from vaqard.main import master_key_id
     return master_key_id(KeyRing(master).jwt_secret)
 
 

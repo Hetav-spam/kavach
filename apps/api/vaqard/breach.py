@@ -1,4 +1,4 @@
-"""72-hour breach kit (KAVACH_FEATURES=breach_kit).
+"""72-hour breach kit (VAQARD_FEATURES=breach_kit).
 
 An admin opens an incident (when it was discovered, the window it covers, suspect accounts and/or documents). Kavach
 pulls the timeline from the hash-chained audit log, works out which documents and which people are affected, checks

@@ -1,6 +1,6 @@
 """Seed roles and types from config/*.json (always, INSERT OR IGNORE).
 
-Demo mode only (KAVACH_SEED_DEMO=1): fictional company, people and documents on first start. Production installs
+Demo mode only (VAQARD_SEED_DEMO=1): fictional company, people and documents on first start. Production installs
 start empty and the first admin is created through the setup screen (POST /api/setup).
 """
 from __future__ import annotations
@@ -16,7 +16,7 @@ from .db import Database
 CONFIG_DIR = Path(__file__).resolve().parents[1] / "config"
 SAMPLES_DIR = Path(__file__).resolve().parents[1] / "samples"
 
-DEMO_PASSWORD = os.environ.get("KAVACH_DEMO_PASSWORD", "kavach123")
+DEMO_PASSWORD = os.environ.get("VAQARD_DEMO_PASSWORD", "kavach123")
 
 # Fictional people for the demo (playbook: fictional sample data).
 EMPLOYEES = [

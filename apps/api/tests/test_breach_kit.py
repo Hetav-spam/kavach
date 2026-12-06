@@ -1,4 +1,4 @@
-"""72-hour breach kit (KAVACH_FEATURES=breach_kit)."""
+"""72-hour breach kit (VAQARD_FEATURES=breach_kit)."""
 from __future__ import annotations
 
 import io
@@ -8,9 +8,9 @@ import pytest
 from docx import Document
 from fastapi.testclient import TestClient
 
-from kavach.config import Settings
-from kavach.crypto import write_master_secret
-from kavach.main import create_app
+from vaqard.config import Settings
+from vaqard.crypto import write_master_secret
+from vaqard.main import create_app
 
 
 def _client(tmp, features):

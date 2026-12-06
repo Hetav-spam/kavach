@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from test_rag import AADHAAR, ANSWER, SENT, _client, _mode, _user, _vault, fake_gemini  # noqa: F401
 
-from kavach.llm_guard import LlmGuard, Report, sanitize, strip_injection
+from vaqard.llm_guard import LlmGuard, Report, sanitize, strip_injection
 
 
 def _guard(**env):
@@ -41,8 +41,8 @@ def test_injection_text_in_documents_is_cut():
 
 
 def test_out_of_scope_chunks_dropped_and_context_capped(monkeypatch):
-    monkeypatch.setenv("KAVACH_LLM_MAX_CHUNKS", "3")
-    monkeypatch.setenv("KAVACH_LLM_MAX_CHARS", "1000")
+    monkeypatch.setenv("VAQARD_LLM_MAX_CHUNKS", "3")
+    monkeypatch.setenv("VAQARD_LLM_MAX_CHARS", "1000")
     g = _guard()
     rep = Report("answer", "g")
     chunks = [("other-dept", "Salary of the CFO is 90 lakh")] + [("mine", "x" * 600) for _ in range(5)]

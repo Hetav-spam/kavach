@@ -9,7 +9,7 @@ const MODES: { mode: SearchMode; label: string; hint: string }[] = [
   { mode: "off", label: "Full-text only", hint: "Tesseract OCR + FTS5, no AI" },
 ];
 
-/** Admin control for the load-aware search (KAVACH_FEATURES=rag_search). The mode applies to every user. */
+/** Admin control for the load-aware search (VAQARD_FEATURES=rag_search). The mode applies to every user. */
 export function SearchEngine({ refreshKey }: { refreshKey: number }) {
   const toast = useToast();
   const [status, setStatus] = useState<SearchStatus | null>(null);

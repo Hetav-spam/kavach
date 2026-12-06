@@ -7,15 +7,15 @@ from pathlib import Path
 
 VERSION = "1.0.0"
 
-# Product renamed to Vaqard (6 Dec 2026): VAQARD_* settings are accepted and win over the older KAVACH_* names,
-# which keep working so existing servers need no change. The code reads KAVACH_* until the identifier rename.
-def _accept_vaqard_names(env=os.environ) -> None:
+# Product renamed from Kavach to Vaqard (6 Dec 2026). Settings are VAQARD_*; the older KAVACH_* names are still
+# accepted so existing servers' .env files keep working. A VAQARD_* value wins when both are set.
+def _accept_kavach_names(env=os.environ) -> None:
     for key, value in list(env.items()):
-        if key.startswith("VAQARD_"):
-            env["KAVACH_" + key[len("VAQARD_"):]] = value
+        if key.startswith("KAVACH_"):
+            env.setdefault("VAQARD_" + key[len("KAVACH_"):], value)
 
 
-_accept_vaqard_names()
+_accept_kavach_names()
 
 # roles_ui no longer gates anything (the Roles page is on for roles.manage); kept so existing values still parse.
 ALL_FEATURES = ("retention", "two_person_delete", "roles_ui", "types_ui", "proofs_page", "access_view",
@@ -26,7 +26,7 @@ ALL_FEATURES = ("retention", "two_person_delete", "roles_ui", "types_ui", "proof
                 "data_requests")
 # Need extra settings (SMTP, inboxes, DSN), so "all" leaves them out unless named.
 NEEDS_SETUP = frozenset({"email_otp", "contact_sales", "support", "email_invites", "error_reports"})
-# Now always on (commercial release, 6 Dec): still accepted in KAVACH_FEATURES so old .env files keep working.
+# Now always on (commercial release, 6 Dec): still accepted in VAQARD_FEATURES so old .env files keep working.
 ALWAYS_ON = frozenset({"watermark"})
 MIN_SETUP_CODE = 12
 
@@ -37,7 +37,7 @@ def _features(raw: str) -> frozenset[str]:
         return frozenset(ALL_FEATURES) - (NEEDS_SETUP - wanted)
     unknown = wanted - set(ALL_FEATURES)
     if unknown:
-        raise ValueError(f"Unknown KAVACH_FEATURES: {sorted(unknown)}")
+        raise ValueError(f"Unknown VAQARD_FEATURES: {sorted(unknown)}")
     return frozenset(wanted)
 
 
@@ -71,7 +71,7 @@ class Settings:
     environment: str = "production"
     # Public installs: first-run setup also needs this code, so nobody else can claim a fresh server first.
     setup_code: str = ""
-    # Outgoing mail for sign-in codes (KAVACH_FEATURES=email_otp). Any SMTP server works; each company sets its own.
+    # Outgoing mail for sign-in codes (VAQARD_FEATURES=email_otp). Any SMTP server works; each company sets its own.
     smtp_host: str = ""
     smtp_port: int = 587
     smtp_user: str = ""
@@ -80,10 +80,10 @@ class Settings:
     smtp_tls: str = "starttls"  # starttls | ssl | none (none only for a local relay)
     # Behind Caddy: take the client IP for rate limits from X-Forwarded-For (only when a proxy sets it).
     trust_proxy: bool = False
-    # Per-IP / per-user rate limits (ratelimit.py). On in every real install via load_settings (KAVACH_RATE_LIMITS=0
+    # Per-IP / per-user rate limits (ratelimit.py). On in every real install via load_settings (VAQARD_RATE_LIMITS=0
     # turns them off); off for Settings built directly in tests, which sign in many times a second.
     rate_limits: bool = False
-    # Admins (admin.manage) must use an authenticator app. On in real installs (KAVACH_ADMIN_2FA=0 turns it off; demo
+    # Admins (admin.manage) must use an authenticator app. On in real installs (VAQARD_ADMIN_2FA=0 turns it off; demo
     # installs default to off); off for Settings built directly in tests.
     admin_2fa: bool = False
 
@@ -100,38 +100,38 @@ class Settings:
 
 
 def load_settings() -> Settings:
-    smtp_host, smtp_from = os.environ.get("KAVACH_SMTP_HOST", "").strip(), os.environ.get("KAVACH_SMTP_FROM", "").strip()
-    features = _features(os.environ.get("KAVACH_FEATURES", ""))
-    if smtp_host and smtp_from and os.environ.get("KAVACH_EMAIL_OTP", "1") != "0":
-        features |= {"email_otp"}  # mail configured = email sign-in codes on (KAVACH_EMAIL_OTP=0 opts out)
-    web = os.environ.get("KAVACH_WEB_DIST")
+    smtp_host, smtp_from = os.environ.get("VAQARD_SMTP_HOST", "").strip(), os.environ.get("VAQARD_SMTP_FROM", "").strip()
+    features = _features(os.environ.get("VAQARD_FEATURES", ""))
+    if smtp_host and smtp_from and os.environ.get("VAQARD_EMAIL_OTP", "1") != "0":
+        features |= {"email_otp"}  # mail configured = email sign-in codes on (VAQARD_EMAIL_OTP=0 opts out)
+    web = os.environ.get("VAQARD_WEB_DIST")
     default_web = Path(__file__).resolve().parents[2] / "web" / "dist"
     web_dist = Path(web) if web else (default_web if default_web.exists() else None)
     return Settings(
-        data_dir=Path(os.environ.get("KAVACH_DATA_DIR", Path(__file__).resolve().parents[1] / "data")),
-        master_key_file=Path(os.environ.get("KAVACH_MASTER_KEY_FILE") or _default_key_file()),
+        data_dir=Path(os.environ.get("VAQARD_DATA_DIR", Path(__file__).resolve().parents[1] / "data")),
+        master_key_file=Path(os.environ.get("VAQARD_MASTER_KEY_FILE") or _default_key_file()),
         features=features,
         ollama_url=os.environ.get("OLLAMA_URL", "http://localhost:11434").rstrip("/"),
         ollama_model=os.environ.get("OLLAMA_MODEL", "llama3.2:3b"),
         ollama_timeout=float(os.environ.get("OLLAMA_TIMEOUT", "25")),
-        jwt_ttl_minutes=int(os.environ.get("KAVACH_JWT_TTL_MINUTES", "480")),
+        jwt_ttl_minutes=int(os.environ.get("VAQARD_JWT_TTL_MINUTES", "480")),
         web_dist=web_dist,
-        seed_demo=os.environ.get("KAVACH_SEED_DEMO", "0") == "1",  # fictional data + demo logins; off in production
-        max_upload_mb=int(os.environ.get("KAVACH_MAX_UPLOAD_MB", "20")),
-        cors_origins=[o for o in os.environ.get("KAVACH_CORS_ORIGINS", "").split(",") if o],
-        public_url=os.environ.get("KAVACH_PUBLIC_URL", "").strip().rstrip("/"),
-        support_email=os.environ.get("KAVACH_SUPPORT_EMAIL", "").strip(),
-        sales_email=os.environ.get("KAVACH_SALES_EMAIL", "").strip(),
-        sentry_dsn=os.environ.get("KAVACH_SENTRY_DSN", "").strip(),
-        environment=os.environ.get("KAVACH_ENV", "production").strip() or "production",
-        setup_code=os.environ.get("KAVACH_SETUP_CODE", "").strip(),
+        seed_demo=os.environ.get("VAQARD_SEED_DEMO", "0") == "1",  # fictional data + demo logins; off in production
+        max_upload_mb=int(os.environ.get("VAQARD_MAX_UPLOAD_MB", "20")),
+        cors_origins=[o for o in os.environ.get("VAQARD_CORS_ORIGINS", "").split(",") if o],
+        public_url=os.environ.get("VAQARD_PUBLIC_URL", "").strip().rstrip("/"),
+        support_email=os.environ.get("VAQARD_SUPPORT_EMAIL", "").strip(),
+        sales_email=os.environ.get("VAQARD_SALES_EMAIL", "").strip(),
+        sentry_dsn=os.environ.get("VAQARD_SENTRY_DSN", "").strip(),
+        environment=os.environ.get("VAQARD_ENV", "production").strip() or "production",
+        setup_code=os.environ.get("VAQARD_SETUP_CODE", "").strip(),
         smtp_host=smtp_host,
-        smtp_port=int(os.environ.get("KAVACH_SMTP_PORT", "587")),
-        smtp_user=os.environ.get("KAVACH_SMTP_USER", "").strip(),
-        smtp_password=os.environ.get("KAVACH_SMTP_PASSWORD", ""),
+        smtp_port=int(os.environ.get("VAQARD_SMTP_PORT", "587")),
+        smtp_user=os.environ.get("VAQARD_SMTP_USER", "").strip(),
+        smtp_password=os.environ.get("VAQARD_SMTP_PASSWORD", ""),
         smtp_from=smtp_from,
-        smtp_tls=os.environ.get("KAVACH_SMTP_TLS", "starttls").strip().lower(),
-        trust_proxy=os.environ.get("KAVACH_TRUST_PROXY", "0") == "1",
-        rate_limits=os.environ.get("KAVACH_RATE_LIMITS", "1") != "0",
-        admin_2fa=os.environ.get("KAVACH_ADMIN_2FA", "0" if os.environ.get("KAVACH_SEED_DEMO") == "1" else "1") != "0",
+        smtp_tls=os.environ.get("VAQARD_SMTP_TLS", "starttls").strip().lower(),
+        trust_proxy=os.environ.get("VAQARD_TRUST_PROXY", "0") == "1",
+        rate_limits=os.environ.get("VAQARD_RATE_LIMITS", "1") != "0",
+        admin_2fa=os.environ.get("VAQARD_ADMIN_2FA", "0" if os.environ.get("VAQARD_SEED_DEMO") == "1" else "1") != "0",
     )

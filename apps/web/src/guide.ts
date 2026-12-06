@@ -1,5 +1,5 @@
 /**
- * In-app guide (KAVACH_FEATURES=guide), as in Invaq: a first-run spotlight tour over the real controls, one tip per
+ * In-app guide (VAQARD_FEATURES=guide), as in Invaq: a first-run spotlight tour over the real controls, one tip per
  * main screen, and a small per-user store. The overlay is components/Guide.tsx, the drawer components/GuideDrawer.tsx.
  * Only "tour done", "tips seen" and "already celebrated" live here; progress itself comes from the server.
  */
@@ -82,7 +82,7 @@ const EMPTY: GuideState = { tourDone: false, tips: [], seen: null, checklistHidd
 const listeners = new Set<() => void>();
 let cache: { key: string; raw: string | null; value: GuideState } = { key: "", raw: null, value: EMPTY };
 
-const storageKey = (username: string) => `kavach.guide.${username}`;
+const storageKey = (username: string) => `vaqard.guide.${username}`;
 const strings = (v: unknown) => (Array.isArray(v) ? v.filter((t): t is string => typeof t === "string") : []);
 
 export function parseGuide(raw: string | null): GuideState {

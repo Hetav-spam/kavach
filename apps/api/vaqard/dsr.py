@@ -1,4 +1,4 @@
-"""Employee data export and erasure on request (KAVACH_FEATURES=data_requests), for the DPDP Act 2023.
+"""Employee data export and erasure on request (VAQARD_FEATURES=data_requests), for the DPDP Act 2023.
 
 An employee asks from their account page; an admin fulfils it:
 - Export: a ZIP with the employee record, their accounts (no password hashes), the list of their documents, every

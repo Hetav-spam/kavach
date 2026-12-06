@@ -55,12 +55,12 @@ can verify itself.
 
 | Layer | What Vaqard uses | Where |
 |---|---|---|
-| File contents | AES-256-GCM, 256-bit key and 96-bit nonce per file | `apps/api/kavach/crypto.py` |
-| File keys | ML-KEM-768 + X25519 hybrid wrap (Python `cryptography`) | `apps/api/kavach/crypto.py` |
+| File contents | AES-256-GCM, 256-bit key and 96-bit nonce per file | `apps/api/vaqard/crypto.py` |
+| File keys | ML-KEM-768 + X25519 hybrid wrap (Python `cryptography`) | `apps/api/vaqard/crypto.py` |
 | Master key | 32-byte secret file mounted read-only, outside the image and the database; fingerprint bound at first start; handed to the owner once as a Recovery Kit | `docker-compose.yml`, `secrets/`, `main.py` |
-| Abuse limits | Per-IP and per-user rate limits, upload cap before reading, setup code (12+ characters) | `apps/api/kavach/ratelimit.py` |
-| Passwords and sessions | Argon2id, lockout after 5 failures, sessions revoked on password or role change | `apps/api/kavach/auth.py` |
-| Audit log | SHA3-256 hash chain, database triggers block UPDATE and DELETE, ML-DSA-65 signed checkpoints | `apps/api/kavach/audit.py` |
+| Abuse limits | Per-IP and per-user rate limits, upload cap before reading, setup code (12+ characters) | `apps/api/vaqard/ratelimit.py` |
+| Passwords and sessions | Argon2id, lockout after 5 failures, sessions revoked on password or role change | `apps/api/vaqard/auth.py` |
+| Audit log | SHA3-256 hash chain, database triggers block UPDATE and DELETE, ML-DSA-65 signed checkpoints | `apps/api/vaqard/audit.py` |
 
 Read the full model and its limits in [docs/SECURITY_NOTE.md](docs/SECURITY_NOTE.md). To report a vulnerability, see
 [Security disclosure](https://vaqard.vaquah.in/security-disclosure).
@@ -76,7 +76,7 @@ flowchart LR
   end
   subgraph Server["One server per company (Docker)"]
     C["Caddy<br>HTTPS, Lets Encrypt"]
-    subgraph App["kavach container (read-only)"]
+    subgraph App["vaqard container (read-only)"]
       W[React web app<br>+ public website]
       A[FastAPI API<br>one role gate]
       O[OCR<br>Tesseract + PyMuPDF]
@@ -507,16 +507,16 @@ Requires Docker.
 
 ```bash
 git clone https://github.com/Hetav-spam/kavach.git && cd kavach
-cp .env.example .env            # set KAVACH_SEED_DEMO=1 for the fictional sample vault
+cp .env.example .env            # set VAQARD_SEED_DEMO=1 for the fictional sample vault
 docker compose up --build
 ```
 
 Open **http://localhost:8080**.
 
-- **Production** (`KAVACH_SEED_DEMO=0`, the default): put a `KAVACH_SETUP_CODE` of 12+ characters in `.env` first. The first visit shows a setup screen (it asks for that code) that creates your company and
+- **Production** (`VAQARD_SEED_DEMO=0`, the default): put a `VAQARD_SETUP_CODE` of 12+ characters in `.env` first. The first visit shows a setup screen (it asks for that code) that creates your company and
   its first person, at the top of your role ladder. There are no default accounts.
-- **Demo** (`KAVACH_SEED_DEMO=1`): 10 fictional documents (4 scanned) for *Orion BPO Services (fictional)* and demo users
-  (one-click sign-in on the login page; the shared password, `KAVACH_DEMO_PASSWORD`, is never sent to the browser):
+- **Demo** (`VAQARD_SEED_DEMO=1`): 10 fictional documents (4 scanned) for *Orion BPO Services (fictional)* and demo users
+  (one-click sign-in on the login page; the shared password, `VAQARD_DEMO_PASSWORD`, is never sent to the browser):
 
 | User | Role | Sees |
 |---|---|---|
@@ -535,23 +535,23 @@ All settings are environment variables, read from `.env` by Docker Compose.
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `KAVACH_SEED_DEMO` | `0` | `1` seeds the fictional demo company on first start |
-| `KAVACH_FEATURES` | *(empty)* | Comma list or `all`: `retention`, `two_person_delete`, `types_ui`, `proofs_page`, `access_view`, `id_masking`, `guide`, `site`, `email_otp`, `rag_search`, `insider_alerts`, `breach_kit`, `leak_tracer`, `split_recovery`, `screen_protect`, `analytics`, `experiments`, `contact_sales`, `support`, `email_invites`, `error_reports`, `data_requests` (`all` skips the ones that need settings). `watermark` and `roles_ui` are still accepted; both are now always on |
+| `VAQARD_SEED_DEMO` | `0` | `1` seeds the fictional demo company on first start |
+| `VAQARD_FEATURES` | *(empty)* | Comma list or `all`: `retention`, `two_person_delete`, `types_ui`, `proofs_page`, `access_view`, `id_masking`, `guide`, `site`, `email_otp`, `rag_search`, `insider_alerts`, `breach_kit`, `leak_tracer`, `split_recovery`, `screen_protect`, `analytics`, `experiments`, `contact_sales`, `support`, `email_invites`, `error_reports`, `data_requests` (`all` skips the ones that need settings). `watermark` and `roles_ui` are still accepted; both are now always on |
 | `VAQARD_*` | | Any setting can be given as `VAQARD_<NAME>`; it wins over `KAVACH_<NAME>` |
-| `KAVACH_AI_PROVIDER` | `ollama` | `gemini`, `ollama` or `none` for the type-detection fallback |
+| `VAQARD_AI_PROVIDER` | `ollama` | `gemini`, `ollama` or `none` for the type-detection fallback |
 | `GEMINI_API_KEY`, `GEMINI_MODEL` | | Google AI Studio key and model |
-| `KAVACH_RAG_MIN_SIMILARITY` | `0.72` | RAG: cosine a file needs to be listed without a word match (word matches always count) |
-| `GEMINI_EMBED_MODEL`, `KAVACH_RAG_MODE`, `KAVACH_RAG_OCR_BUSY`, `KAVACH_RAG_SEARCH_BUSY`, `KAVACH_RAG_CACHE_TTL` | `gemini-embedding-001`, `auto`, `2`, `8`, `300` | Load-aware RAG search (`rag_search`): high load = uploads in OCR or concurrent searches at or above the threshold |
-| `KAVACH_ALERT_BULK_COUNT`/`_MINUTES`, `KAVACH_ALERT_DENIED_COUNT`/`_MINUTES`, `KAVACH_ALERT_SWEEP_COUNT`/`_MINUTES`/`_TYPES`, `KAVACH_ALERT_OFFICE_HOURS`, `KAVACH_ALERT_WORKDAYS`, `KAVACH_ALERT_TZ` | `20`/`10`, `5`/`10`, `5`/`60`/pay types, `08:00-20:00`, `0,1,2,3,4,5` (Mon-Sat), `Asia/Kolkata` | Insider alert rules (`insider_alerts`) |
-| `KAVACH_REDIS_URL`, `KAVACH_REDIS_PASSWORD_FILE` | `redis://redis:6379/0`, `/run/secrets/redis_password` | The install's own Redis for the RAG cache (private network; keygen makes the password) |
-| `KAVACH_RATE_LIMITS`, `KAVACH_TRUST_PROXY`, `KAVACH_MAX_UPLOAD_MB` | `1`, `0`, `20` | Rate limits on; take the client IP from Caddy's header (set to `1` by the production compose file); upload cap |
-| `KAVACH_LLM_MAX_CHUNKS`, `KAVACH_LLM_MAX_CHARS` | `5`, `6000` | LLM guard: most excerpts and characters sent to Gemini per answer |
+| `VAQARD_RAG_MIN_SIMILARITY` | `0.72` | RAG: cosine a file needs to be listed without a word match (word matches always count) |
+| `GEMINI_EMBED_MODEL`, `VAQARD_RAG_MODE`, `VAQARD_RAG_OCR_BUSY`, `VAQARD_RAG_SEARCH_BUSY`, `VAQARD_RAG_CACHE_TTL` | `gemini-embedding-001`, `auto`, `2`, `8`, `300` | Load-aware RAG search (`rag_search`): high load = uploads in OCR or concurrent searches at or above the threshold |
+| `VAQARD_ALERT_BULK_COUNT`/`_MINUTES`, `VAQARD_ALERT_DENIED_COUNT`/`_MINUTES`, `VAQARD_ALERT_SWEEP_COUNT`/`_MINUTES`/`_TYPES`, `VAQARD_ALERT_OFFICE_HOURS`, `VAQARD_ALERT_WORKDAYS`, `VAQARD_ALERT_TZ` | `20`/`10`, `5`/`10`, `5`/`60`/pay types, `08:00-20:00`, `0,1,2,3,4,5` (Mon-Sat), `Asia/Kolkata` | Insider alert rules (`insider_alerts`) |
+| `VAQARD_REDIS_URL`, `VAQARD_REDIS_PASSWORD_FILE` | `redis://redis:6379/0`, `/run/secrets/redis_password` | The install's own Redis for the RAG cache (private network; keygen makes the password) |
+| `VAQARD_RATE_LIMITS`, `VAQARD_TRUST_PROXY`, `VAQARD_MAX_UPLOAD_MB` | `1`, `0`, `20` | Rate limits on; take the client IP from Caddy's header (set to `1` by the production compose file); upload cap |
+| `VAQARD_LLM_MAX_CHUNKS`, `VAQARD_LLM_MAX_CHARS` | `5`, `6000` | LLM guard: most excerpts and characters sent to Gemini per answer |
 | `OLLAMA_URL`, `OLLAMA_API_KEY`, `OLLAMA_MODEL` | `https://ollama.com` | Ollama Cloud, or a local Ollama |
-| `KAVACH_SMTP_HOST`, `_PORT`, `_USER`, `_PASSWORD`, `_FROM`, `_TLS` | port `587`, `starttls` | Mail server; with host and sender set, email sign-in codes switch on (`KAVACH_EMAIL_OTP=0` opts out) |
-| `KAVACH_PUBLIC_URL`, `KAVACH_SUPPORT_EMAIL`, `KAVACH_SALES_EMAIL`, `KAVACH_SENTRY_DSN` | | Links in emails; inboxes for `support` and `contact_sales`; GlitchTip DSN for `error_reports` |
-| `KAVACH_ADMIN_2FA` | `1` (`0` in demo installs) | Admins must set up an authenticator app (TOTP) before anything else |
-| `KAVACH_SETUP_CODE` | *(empty)* | Required: first-run setup is refused without this code (12+ characters); there is no public sign-up |
-| `KAVACH_PORT` | `8080` | Port on the host |
+| `VAQARD_SMTP_HOST`, `_PORT`, `_USER`, `_PASSWORD`, `_FROM`, `_TLS` | port `587`, `starttls` | Mail server; with host and sender set, email sign-in codes switch on (`VAQARD_EMAIL_OTP=0` opts out) |
+| `VAQARD_PUBLIC_URL`, `VAQARD_SUPPORT_EMAIL`, `VAQARD_SALES_EMAIL`, `VAQARD_SENTRY_DSN` | | Links in emails; inboxes for `support` and `contact_sales`; GlitchTip DSN for `error_reports` |
+| `VAQARD_ADMIN_2FA` | `1` (`0` in demo installs) | Admins must set up an authenticator app (TOTP) before anything else |
+| `VAQARD_SETUP_CODE` | *(empty)* | Required: first-run setup is refused without this code (12+ characters); there is no public sign-up |
+| `VAQARD_PORT` | `8080` | Port on the host |
 
 With `site` on, the public website is served at `/` and the dashboard moves to `/app`. Without a reachable AI model,
 the keyword rules still detect every sample type.
@@ -571,7 +571,7 @@ Step-by-step for a free Oracle Cloud server and a Hostinger DNS record: [docs/ru
 ```bash
 # API (Python 3.12+, Tesseract: brew install tesseract / apt install tesseract-ocr)
 cd apps/api && python3 -m venv .venv && . .venv/bin/activate && pip install -r requirements-dev.txt
-python scripts/init_secrets.py && uvicorn kavach.asgi:app --reload --port 8000
+python scripts/init_secrets.py && uvicorn vaqard.asgi:app --reload --port 8000
 
 # Web (Node 22+, pnpm), from the repo root in another terminal
 pnpm install && pnpm dev:web     # http://localhost:5173, proxies /api to :8000

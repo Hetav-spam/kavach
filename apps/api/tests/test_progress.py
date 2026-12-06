@@ -1,4 +1,4 @@
-"""Guide progress (KAVACH_FEATURES=guide): server-ticked checklist, vault health, milestones, streak."""
+"""Guide progress (VAQARD_FEATURES=guide): server-ticked checklist, vault health, milestones, streak."""
 from __future__ import annotations
 
 from datetime import date
@@ -6,10 +6,10 @@ from datetime import date
 import pytest
 from fastapi.testclient import TestClient
 
-from kavach.config import Settings
-from kavach.crypto import write_master_secret
-from kavach.main import create_app
-from kavach.progress import _longest_run
+from vaqard.config import Settings
+from vaqard.crypto import write_master_secret
+from vaqard.main import create_app
+from vaqard.progress import _longest_run
 
 ADMIN_PW = "correct horse battery"
 

@@ -6,16 +6,16 @@ Update MASTER_PLAN.md whenever a task is added, started, finished or a decision 
 tick items only when done and verified. **Keep [docs/LAUNCH_CHECKLIST.md](docs/LAUNCH_CHECKLIST.md) current** (owner rule, as Invaq):
 every PR that creates something to do before production adds it there.
 
-- **Production, not prototype** (owner, 4 Dec): no placeholders or demo-only paths outside `KAVACH_SEED_DEMO=1`.
+- **Production, not prototype** (owner, 4 Dec): no placeholders or demo-only paths outside `VAQARD_SEED_DEMO=1`.
   One install per company. Ponytail is enabled in `.claude/settings.json`.
 
 - Smallest complete change, reuse first, no speculative code; never weaken encryption, the role gate or the audit log.
   Feature work must not touch `crypto.py` or `audit.py` unless that is the feature.
-- New behaviour for the final round goes behind a `KAVACH_FEATURES` flag (off by default) with a test in `apps/api/tests/`.
+- New behaviour for the final round goes behind a `VAQARD_FEATURES` flag (off by default) with a test in `apps/api/tests/`.
 - Before pushing: `pnpm turbo run lint typecheck test build` (needs the apps/api venv on PATH, see README).
 - Open a pull request against `main` after pushing a branch.
 - Never commit secrets: `secrets/`, `.env`, `apps/api/data/` are git-ignored. The master key never leaves `secrets/`.
-- Sample documents are generated (`apps/api/kavach/samples_gen.py`, deterministic) on first start or in the Docker build;
+- Sample documents are generated (`apps/api/vaqard/samples_gen.py`, deterministic) on first start or in the Docker build;
   they are not committed. Sample data stays fictional (company "Orion BPO Services (fictional)").
 - Repo lives on the **Hetav-spam** GitHub account (private). Don't push to other accounts.
 

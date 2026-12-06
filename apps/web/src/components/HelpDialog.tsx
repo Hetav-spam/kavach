@@ -5,7 +5,7 @@ import { ops, type SupportTicket } from "../ops";
 import { Modal } from "./Modal";
 
 /** Event that opens the help form from anywhere (account menu, Guide drawer). */
-export const HELP_EVENT = "kavach:help";
+export const HELP_EVENT = "vaqard:help";
 export const openHelp = () => window.dispatchEvent(new Event(HELP_EVENT));
 
 const KINDS: { id: SupportTicket["kind"]; label: string }[] = [
@@ -14,7 +14,7 @@ const KINDS: { id: SupportTicket["kind"]; label: string }[] = [
   { id: "idea", label: "Suggest an idea" },
 ];
 
-/** In-app help, bug report and idea form (KAVACH_FEATURES=support). Mounted once by the app shell. */
+/** In-app help, bug report and idea form (VAQARD_FEATURES=support). Mounted once by the app shell. */
 export function HelpDialog() {
   const [open, setOpen] = useState(false);
   const [kind, setKind] = useState<SupportTicket["kind"]>("help");

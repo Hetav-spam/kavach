@@ -6,7 +6,7 @@ Vaqard is a private, commercial product of Harkeswanen. This page is for the tea
 ## Workflow
 1. Branch from `main` (`claude/<topic>` for agents, `<name>_branch` for people). One change per branch.
 2. Make the smallest complete change. Reuse before adding; no speculative code, no placeholders outside
-   `KAVACH_SEED_DEMO=1`.
+   `VAQARD_SEED_DEMO=1`.
 3. Run the full check before pushing (needs the `apps/api` virtualenv on `PATH`, see README):
    ```sh
    pnpm turbo run lint typecheck test build
@@ -19,7 +19,7 @@ Vaqard is a private, commercial product of Harkeswanen. This page is for the tea
 ## Rules that protect customers
 - Never weaken encryption, the role gate or the audit log. Feature work does not touch `crypto.py` or `audit.py`
   unless that is the feature; extend by subclassing or a new module (see `alerts.py`, `shamir.py`).
-- New optional behaviour goes behind a `KAVACH_FEATURES` flag, off by default, with a test in `apps/api/tests/`.
+- New optional behaviour goes behind a `VAQARD_FEATURES` flag, off by default, with a test in `apps/api/tests/`.
   A change that replaces core behaviour (not a second path) may be on by default; record why in MASTER_PLAN and an ADR.
 - Every refusal that touches a document writes a `denied` audit row. Every new route goes through `require()`.
 - Anything sent to an AI provider goes through `llm_guard.py`.

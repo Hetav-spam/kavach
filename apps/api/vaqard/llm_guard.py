@@ -1,4 +1,4 @@
-"""LLM guard harness: the ONLY way Kavach talks to Gemini from the RAG path (KAVACH_FEATURES=rag_search).
+"""LLM guard harness: the ONLY way Kavach talks to Gemini from the RAG path (VAQARD_FEATURES=rag_search).
 
 Every byte that leaves for the model goes through `_transport()` below, and every caller reaches it through `LlmGuard`,
 which enforces, in order:
@@ -8,7 +8,7 @@ which enforces, in order:
   2. PII        Aadhaar (Verhoeff-valid), PAN, phone, email and bank-account numbers are masked (`sanitize`).
   3. Injection  instruction-like text found inside documents ("ignore previous instructions", fake role tags, ...)
                 is cut out, and excerpts are fenced as data in the prompt.
-  4. Size cap   at most KAVACH_LLM_MAX_CHUNKS excerpts and KAVACH_LLM_MAX_CHARS characters leave per call.
+  4. Size cap   at most VAQARD_LLM_MAX_CHUNKS excerpts and VAQARD_LLM_MAX_CHARS characters leave per call.
   5. Answer     the reply is checked before it is returned: links/images removed (no exfiltration by URL), any PII
                 re-masked, and the answer is BLOCKED if it repeats text from documents outside the user's scope or
                 echoes injection text.
@@ -29,7 +29,7 @@ import httpx
 
 from .masking import mask_ids
 
-log = logging.getLogger("kavach.llm_guard")
+log = logging.getLogger("vaqard.llm_guard")
 GEMINI = "https://generativelanguage.googleapis.com/v1beta/models"
 NOT_FOUND = "Not found in your documents."
 
@@ -144,9 +144,9 @@ class LlmGuard:
         """record(actor, role, detail) writes one `llm_call` audit row."""
         self.record = record
         self.embed_model, self.embed_dim, self.gen_model, self.timeout = embed_model, embed_dim, gen_model, timeout
-        self.max_chunks = _int("KAVACH_LLM_MAX_CHUNKS", 5)
-        self.max_chars = _int("KAVACH_LLM_MAX_CHARS", 6000)
-        self.chunk_chars = _int("KAVACH_LLM_CHUNK_CHARS", 1200)
+        self.max_chunks = _int("VAQARD_LLM_MAX_CHUNKS", 5)
+        self.max_chars = _int("VAQARD_LLM_MAX_CHARS", 6000)
+        self.chunk_chars = _int("VAQARD_LLM_CHUNK_CHARS", 1200)
 
     def clean(self, text: str, rep: Report) -> str:
         text, counts = sanitize(text)
