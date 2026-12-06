@@ -60,7 +60,7 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 - [ ] Decide whether `guide` is on for customers (tour, Guide drawer, checklist, vault health); it adds two once-a-day audit entries per user (`verify`, `access_view`)
 - [ ] Uptime check per install with a free outside monitor (owner creates the account): UptimeRobot free plan, HTTP(S) monitor on `https://<host>/api/health` every 5 minutes, expect status 200 and keyword `"ok":true`, email alert to the owner. No GitHub Actions minutes used (hourly Action dropped 6 Dec, minutes ran out)
 - [ ] Error reporting (Sentry, PII scrubbed)
-- [x] Signed images: `release.yml` builds on every push to main, pushes `ghcr.io/hetav-spam/kavach` (`:main`, `:sha-…`) with SBOM and provenance, signs with cosign (keyless, GitHub OIDC); `deploy/update.sh` verifies the signature and runs only that digest
+- [x] Signed images: `release.yml` builds on every push to main, pushes `ghcr.io/hetav-spam/vaqard` (`:main`, `:sha-…`) with SBOM and provenance, signs with cosign (keyless, GitHub OIDC); `deploy/update.sh` verifies the signature and runs only that digest
 - [ ] Each server: install cosign, `docker login ghcr.io` with a token that can only read packages (owner creates it), then switch updates from `git pull` + `--build` to `sudo sh deploy/update.sh`
 - [ ] Update procedure (pull image, migrate, roll back) tested on a staging install
 
@@ -128,4 +128,5 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 - [ ] Run the full API test suite where Tesseract is installed (CI or Docker): the dev PC has no Tesseract, so the 6 scan-OCR tests were not run locally
 - [ ] Move `ssh-key-2026-12-05.key` out of the repo folder into a safe place (now git-ignored via `*.key`)
 - [ ] Identifier rename (ADR-0023): on the next server update use `up -d --build --remove-orphans` (the Compose service is now `vaqard`); `.env` may keep its `KAVACH_*` names
-- [ ] Rename the GitHub repo `Hetav-spam/kavach` → `vaqard`, then on the server `git remote set-url origin git@github.com:Hetav-spam/vaqard.git` (GitHub also redirects the old name)
+- [x] GitHub repo renamed `Hetav-spam/kavach` → `vaqard` (6 Dec)
+- [ ] On the server, once: `git remote set-url origin git@github.com:Hetav-spam/vaqard.git` (GitHub also redirects the old name)
