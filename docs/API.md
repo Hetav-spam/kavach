@@ -13,8 +13,6 @@ An account with a temporary password gets 403 on every permission route until it
 | GET | `/api/me` | – | `user` |
 | POST | `/api/me/password` | `{current_password, new_password}` | `{token, user}`; ends every other session |
 | POST | `/api/me/sign-out-everywhere` | – | 204; ends every session including this one |
-| GET | `/api/me/recovery-kit` | – | `{company, recovery_key, fingerprint}` (`Cache-Control: no-store`); setup owner only, within 24 h of setup and until confirmed, else 410. `user.recovery_kit_pending` says when the app must show it |
-| POST | `/api/me/recovery-kit/confirm` | `{last4}` | 204 when it matches the key's last 4 characters (422 if not); the kit is never available again |
 
 `user` = `{username, name, role, department, employee_id, permissions: string[], search_scope: "own"|"dept"|"all",
 must_change_password: bool}`. Passwords: ≥ 10 characters, must not contain the username. Tokens carry a version that
@@ -85,7 +83,7 @@ Quotes in `q` make a phrase; otherwise all words must match (prefix match on the
 | POST | `/api/audit/seal` | new checkpoint (signs the latest chain hash with ML-DSA-65) |
 
 Actions: `login`, `login_failed`, `upload`, `view`, `download`, `search`, `retype`, `denied`, `delete_request`,
-`delete_approve`, `delete_reject`, `purge`, `seal`, `role_create`, `type_create`, `tamper_detected`, `proofs_run`, `setup`, `user_create`, `user_update`, `password_reset`, `password_change`, `sign_out_all`, `recovery_kit_shown`, `recovery_kit_saved`,
+`delete_approve`, `delete_reject`, `purge`, `seal`, `role_create`, `type_create`, `tamper_detected`, `proofs_run`, `setup`, `user_create`, `user_update`, `password_reset`, `password_change`, `sign_out_all`,
 `employee_create`, `employee_update`. `login_failed` details say why (wrong password, unknown user, locked, deactivated).
 
 A download/view of a file whose ciphertext was modified returns **409** (GCM tag check failed) and logs `tamper_detected`.

@@ -11,8 +11,6 @@ export interface User {
   permissions: string[];
   search_scope: SearchScope;
   must_change_password?: boolean;
-  /** Setup owner only, until saved: the one-time Recovery Kit (master key) must be downloaded first. */
-  recovery_kit_pending?: boolean;
 }
 
 export interface Features {
@@ -273,19 +271,11 @@ export interface DocTypeDef {
   keywords: string[];
 }
 
-export interface RecoveryKit {
-  company: string;
-  /** 64 hex characters in groups of 4. Shown once, never again. */
-  recovery_key: string;
-  fingerprint: string;
-}
-
 export const AUDIT_ACTIONS = [
   "login", "login_failed", "upload", "view", "download", "search", "view_denied", "download_denied", "retype", "denied",
   "delete_request", "delete_approve", "delete_reject", "purge", "seal", "role_create", "type_create",
   "proofs_run", "tamper_detected", "setup", "user_create", "user_update", "password_reset", "password_change",
   "sign_out_all", "employee_create", "employee_update", "otp_sent", "search_mode", "llm_call", "audit_export", "setting_change",
-  "recovery_kit_shown", "recovery_kit_saved",
 ] as const;
 
 /** Result of an access to a file, as the change request asks: allowed or denied. Other actions have none. */
@@ -432,8 +422,6 @@ export const api = {
   changePassword: (current_password: string, new_password: string) =>
     json<{ token: string; user: User }>("/me/password", post({ current_password, new_password }), { silent: true }),
   signOutEverywhere: () => json<void>("/me/sign-out-everywhere", post()),
-  recoveryKit: () => json<RecoveryKit>("/me/recovery-kit", {}, { silent: true }),
-  confirmRecoveryKit: (last4: string) => json<void>("/me/recovery-kit/confirm", post({ last4 }), { silent: true }),
 
   users: () => json<Account[]>("/users"),
   createUser: (u: Omit<Account, "active" | "must_change_password" | "locked_until" | "created_at"> & { temporary_password: string }) =>

@@ -17,7 +17,7 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 - [ ] Two-factor sign-in for admins (TOTP)
 - [ ] Per-IP rate limits on login, upload and search (Invaq ADR-0007 pattern)
 
-- [x] Recovery Kit: the setup owner downloads or prints the company's master key once, confirms with its last 4 characters, then it is never shown again (`test_recovery_kit.py`)
+- [ ] Recovery key download at setup (security thread, PR 25): owner saves the master key once, confirms with its last 8 characters, never served again
 - [ ] kavach.vaquah.in was set up before the Recovery Kit existed: back up `/opt/kavach/secrets/master_key` offline by hand (owner)
 
 ## 2. Data protection and compliance (DPDP Act 2023)

@@ -27,7 +27,6 @@ from .auth import (LOCKOUT_MINUTES, LoginRefused, User, authenticate, can_open, 
                    password_problem, user_from_token, visible_clause)
 from .config import ALL_FEATURES, VERSION, Settings, load_settings
 from .crypto import FILE_CIPHER_NAME, KEY_WRAP_NAME, KeyRing, read_master_secret, shannon_entropy
-from .recovery_kit import RECOVERY_KIT_HOURS, recovery_kit_body
 from .db import Database
 from .ocr import tesseract_available
 from .seed import DEMO_LOGINS, DEMO_PASSWORD, seed_config, seed_people
@@ -114,10 +113,6 @@ class SetupBody(BaseModel):
     setup_code: str = Field(default="", max_length=256)
     email: str | None = Field(None, pattern=_EMAIL, max_length=254)
     device_id: str = _DEVICE
-
-
-class KitConfirmBody(BaseModel):
-    last4: str = Field(min_length=4, max_length=4)
 
 
 class PasswordBody(BaseModel):
@@ -301,7 +296,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         """Issue the session, or (email_otp, browser not yet trusted) email a code and return a challenge."""
         if not settings.on("email_otp") or otp_mod.device_trusted(db, keys.jwt_secret, user, device_id):
             audit.record(user.username, user.role, "login")
-            return {"token": issue_token(user, keys.jwt_secret, settings.jwt_ttl_minutes), "user": public_user(user)}
+            return {"token": issue_token(user, keys.jwt_secret, settings.jwt_ttl_minutes), "user": user.public()}
         row = db.one("SELECT email FROM users WHERE username = ?", (user.username,))
         if not row or not row["email"]:
             audit.record(user.username, user.role, "login_failed", detail="no email on file for the sign-in code")
@@ -329,7 +324,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             raise HTTPException(exc.status, exc.message)
         user = load_user_or_401(username)
         audit.record(user.username, user.role, "login", detail="new browser verified by email code")
-        return {"token": issue_token(user, keys.jwt_secret, settings.jwt_ttl_minutes), "user": public_user(user)}
+        return {"token": issue_token(user, keys.jwt_secret, settings.jwt_ttl_minutes), "user": user.public()}
 
     @app.post("/api/auth/otp/resend", status_code=204, dependencies=[Depends(feature("email_otp"))])
     def otp_resend(body: OtpResendBody):
@@ -363,9 +358,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             if c.execute("SELECT 1 FROM users LIMIT 1").fetchone():
                 raise HTTPException(409, "Kavach is already set up. Sign in instead.")
             c.execute("INSERT OR REPLACE INTO app_settings VALUES ('company', ?)", (body.company.strip(),))
-            until = datetime.now(timezone.utc) + timedelta(hours=RECOVERY_KIT_HOURS)
-            c.execute("INSERT OR REPLACE INTO app_settings VALUES ('recovery_kit', ?)",
-                      (json.dumps({"owner": body.username, "until": until.isoformat(timespec="seconds")}),))
             c.execute("INSERT OR IGNORE INTO employees VALUES (?,?,?)",
                       (body.employee_id, body.name.strip(), body.department.strip()))
             c.execute("INSERT INTO users (username, name, password_hash, role, department, employee_id, created_at,"
@@ -385,47 +377,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.get("/api/me")
     def me(user: Annotated[User, Depends(current_user)]):
-        return public_user(user)
-
-    def _kit_owner() -> dict | None:
-        """The pending Recovery Kit offer ({owner, until}), or None once saved or expired."""
-        row = db.one("SELECT value FROM app_settings WHERE key = 'recovery_kit'")
-        if not row:
-            return None
-        offer = json.loads(row["value"])
-        if datetime.fromisoformat(offer["until"]) < datetime.now(timezone.utc):
-            with db.tx() as c:
-                c.execute("DELETE FROM app_settings WHERE key = 'recovery_kit'")
-            return None
-        return offer
-
-    def public_user(user: User) -> dict:
-        offer = _kit_owner()
-        return {**user.public(), "recovery_kit_pending": bool(offer and offer["owner"] == user.username)}
-
-    @app.get("/api/me/recovery-kit")
-    def recovery_kit(user: Annotated[User, Depends(current_user)]):
-        """Setup owner only, once: the company's master key as a Recovery Kit. Gone after it is confirmed saved."""
-        offer = _kit_owner()
-        if not offer or offer["owner"] != user.username:
-            raise HTTPException(410, "The Recovery Kit is no longer available. Kavach shows it only once, at setup.")
-        audit.record(user.username, user.role, "recovery_kit_shown")
-        body = recovery_kit_body(read_master_secret(settings.master_key_file), _company())
-        return Response(json.dumps(body), media_type="application/json",
-                        headers={"Cache-Control": "no-store", "Pragma": "no-cache"})
-
-    @app.post("/api/me/recovery-kit/confirm", status_code=204)
-    def recovery_kit_confirm(body: KitConfirmBody, user: Annotated[User, Depends(current_user)]):
-        offer = _kit_owner()
-        if not offer or offer["owner"] != user.username:
-            raise HTTPException(410, "The Recovery Kit is no longer available.")
-        key_hex = read_master_secret(settings.master_key_file).hex()
-        if not hmac.compare_digest(body.last4.strip().lower().encode(), key_hex[-4:].encode()):
-            raise HTTPException(422, "Those 4 characters don't match the end of your recovery key. Check the saved kit.")
-        with db.tx() as c:
-            c.execute("DELETE FROM app_settings WHERE key = 'recovery_kit'")
-        audit.record(user.username, user.role, "recovery_kit_saved")
-        return Response(status_code=204)
+        return user.public()
 
     @app.post("/api/me/password")
     def change_password(body: PasswordBody, user: Annotated[User, Depends(current_user)]):
@@ -443,7 +395,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                       " WHERE username = ?", (hash_password(body.new_password), user.username))
         fresh = load_user_or_401(user.username)
         audit.record(user.username, user.role, "password_change", detail="other sessions signed out")
-        return {"token": issue_token(fresh, keys.jwt_secret, settings.jwt_ttl_minutes), "user": public_user(fresh)}
+        return {"token": issue_token(fresh, keys.jwt_secret, settings.jwt_ttl_minutes), "user": fresh.public()}
 
     @app.post("/api/me/sign-out-everywhere", status_code=204)
     def sign_out_everywhere(user: Annotated[User, Depends(current_user)]):
