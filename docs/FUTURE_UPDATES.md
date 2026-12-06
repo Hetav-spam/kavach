@@ -33,3 +33,14 @@ listings (Play, App Store), app attestation, HRMS imports (Zoho, greytHR, Keka),
 - Harkeswanen holding any copy of a company's key (ADR-0006).
 - Offline copies of documents in the apps.
 - A local LLM writing answers on CPU servers (too slow; ADR-0010).
+
+## Control plane follow-ups (after PR 30)
+Built in PR 30: sign-up and payment, provisioning, scale-to-zero, lifecycle, AutoPay, nightly encrypted backups,
+staff console (ADR-0016 to ADR-0022). Still to do:
+- In-app banner and read-only messages from the cell agent's `/_cell/status` (after the rename).
+- After-hours permission synced from the app's permission matrix, replacing the email list on the billing page.
+- Cloud AI switch in the app and its Gemini → Ollama fallback; the control plane already writes both settings.
+- Multipart backup upload for servers whose data passes 50 GiB (one PUT is the limit today); backup before sleep.
+- Fleet updates: staged rollout of new image tags with rollback.
+- Alembic migrations for the records database before the first schema change after launch.
+- SMS/WhatsApp reminders next to email; pilot sandbox (shared demo server with fictional data).

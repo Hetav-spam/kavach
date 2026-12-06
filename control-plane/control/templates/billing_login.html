@@ -1,0 +1,23 @@
+{% extends "base.html" %}{% block mainclass %}narrow{% endblock %}
+{% block title %}Billing sign-in{% endblock %}
+{% block body %}
+<h1>Billing</h1>
+{% if error %}<div class="err" role="alert">{{ error }}</div>{% endif %}
+<div class="card">
+{% if step == "email" %}
+  <form method="post" action="/billing/login">
+    <label for="slug">Workspace</label><input id="slug" name="slug" required placeholder="your-company" value="{{ slug }}">
+    <p class="note">The first part of your vault's address, e.g. <i>acme</i> in acme.{{ s.cell_domain }}.</p>
+    <label for="email">Owner or billing email</label><input id="email" name="email" type="email" required value="{{ email }}">
+    <p><button>Email me a code</button></p>
+  </form>
+{% else %}
+  <p>If {{ email }} is the owner or billing contact for <b>{{ slug }}</b>, a 6-digit code is on its way.</p>
+  <form method="post" action="/billing/verify">
+    <input type="hidden" name="slug" value="{{ slug }}"><input type="hidden" name="email" value="{{ email }}">
+    <label for="code">Code</label><input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" required maxlength="6">
+    <p><button>Sign in</button></p>
+  </form>
+{% endif %}
+</div>
+{% endblock %}

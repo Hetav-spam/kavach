@@ -1,0 +1,8 @@
+{% extends "staff_base.html" %}{% block title %}Customers{% endblock %}
+{% block body %}
+<h1>Customers</h1>
+<form method="get" class="row card"><div><input name="q" value="{{ q }}" placeholder="Name, workspace, GSTIN or email" aria-label="Search"></div><div><button>Search</button></div></form>
+<div class="card"><table><tr><th>Company</th><th>Plan</th><th>Employees</th><th>Stage</th><th>Paid until</th><th>Server</th></tr>
+{% for r in rows %}<tr><td><a href="/staff/customers/{{ r.id }}">{{ r.name }}</a><br><span class="note">{{ r.slug }}</span></td><td>{{ PLANS[r.plan].name }}</td><td>{{ r.seats }}</td><td><span class="pill {{ r.stage }}">{{ r.stage }}</span>{% if r.hold %} <span class="pill">hold</span>{% endif %}</td><td>{{ r.period_end|ist('%d %b %Y') }}</td><td>{% if r.server_state %}<span class="pill {{ r.server_state }}">{{ r.server_state }}</span>{% endif %}</td></tr>{% else %}<tr><td colspan="6" class="note">No customers.</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

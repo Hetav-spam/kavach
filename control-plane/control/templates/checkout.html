@@ -1,0 +1,19 @@
+{% extends "base.html" %}{% block mainclass %}narrow{% endblock %}
+{% block title %}{{ title }}{% endblock %}
+{% block body %}
+<h1>{{ title }}</h1>
+<div class="card">
+  <p>{{ comp.name }}</p>
+  <p><b>Rs {{ co.amount|rupees }}</b> <span class="note">including GST</span></p>
+  <p><button id="pay" type="button" data-key="{{ key_id }}" data-order="{{ co.gateway_order_id }}"
+     data-amount="{{ co.amount }}" data-name="{{ s.seller_name }}" data-description="{{ s.product }}"
+     data-email="{{ email }}" data-company="{{ comp.name }}">Pay Rs {{ co.amount|rupees }}</button></p>
+  <form id="done" method="post" action="/checkout/return">
+    <input type="hidden" name="razorpay_order_id"><input type="hidden" name="razorpay_payment_id">
+    <input type="hidden" name="razorpay_signature">
+  </form>
+  <p class="note">Payment is handled by Razorpay. {{ s.seller_name }} never sees your card or UPI PIN.</p>
+</div>
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script src="/static/checkout.js"></script>
+{% endblock %}

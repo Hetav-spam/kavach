@@ -65,8 +65,23 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 - [ ] Update procedure (pull image, migrate, roll back) tested on a staging install
 
 ## 4. Billing
-- [ ] Control plane (production plan §4, §4b): pay first, then provision the company's Oracle server; scale-to-zero with the wake gate; renewal reminders (day −30/−14/−7/−3/−1), grace 7 days, read-only to day 30, server stopped on day 30, deleted on day 90 with a deletion certificate
-- [ ] Oracle Pay As You Go tenancy for Harkeswanen (Mumbai home region, Hyderabad for backups); measure VM wake time (target < 60 s)
+- [x] Control plane built (`control-plane/`, ADR 0016–0021): pay first then provision, renewal reminders −30/−14/−7/−3/−1, grace 7 days, read-only to day 30, stop day 30, delete day 90 with a signed certificate; wake gate; after-hours credits; Always on; staff console
+- [x] Gateway: Razorpay (owner, 6 Dec)
+- [ ] Open the Harkeswanen merchant account (KYC)
+- [ ] Razorpay test-mode run end to end: sign-up → UPI test payment → server ready email → wake → renewal → credit pack; then live keys
+- [ ] Razorpay webhook `/webhooks/razorpay` with `payment.captured`, `order.paid`, `payment.failed` and a secret
+- [ ] Oracle Pay As You Go tenancy: compartment `vaqard-companies`, VCN/subnet (80/443 only), OCI DNS zone `vault.vaqard.vaquah.in` delegated from Hostinger by NS records, provisioner user with the least-privilege policy (runbook control-plane.md §1)
+- [ ] Measure VM wake time on Oracle Mumbai (target < 60 s) and confirm whether reserved public IPs are billed
+- [ ] Control-plane server: deploy compose (web, worker, PostgreSQL, GlitchTip, Caddy), signing key backed up offline, first staff owner with TOTP, nightly encrypted `pg_dump` to Object Storage (Hyderabad) + restore drill
+- [ ] GHCR images published by tagging a release (`release-images.yml`, arm64); packages:read token for company servers
+- [ ] Seller details for GST invoices (legal name, GSTIN, state code, address); SAC 998315 checked by the accountant
+- [ ] Alembic migrations for the records database before the first schema change after launch
+- [ ] App follow-ups after the rename: banner from `/_cell/status`, after-hours permission synced from the permission matrix, cloud-AI admin switch + Gemini → Ollama fallback in the app
+- [x] Nightly encrypted backups of each company server built (ADR 0022; deleted on day 90)
+- [ ] Backup bucket `vaqard-backups` in Hyderabad + policy + `CP_OCI_BACKUP_*` set (runbook control-plane.md §5), then one restore drill on a test company
+- [x] Recovery Kit merged (PR 25, ADR-0006): the owner holds the master key, which a backup restore needs
+- [x] UPI AutoPay renewals built (Razorpay Subscriptions; mandate re-approval when the amount changes; hand renewal cancels the mandate)
+- [ ] Enable Subscriptions on the Razorpay account and add the `subscription.*` webhook events (authenticated, activated, charged, pending, halted, cancelled, completed)
 - [ ] Owner approves the 6 Dec prices (Starter ₹49/₹44 + ₹1,999, Business ₹79/₹69 + ₹2,499, Enterprise ₹119/₹105, Enterprise Plus ₹105/₹95; `costing/oracle_per_install.py`)
 - [ ] Plans and seat limits enforced by the API (Invaq `packages/billing` pattern)
 - [ ] Razorpay checkout + signed webhook (owner, 6 Dec: Razorpay replaces BillDesk); invoices with GST

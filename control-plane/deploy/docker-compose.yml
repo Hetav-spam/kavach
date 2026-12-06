@@ -1,0 +1,74 @@
+# Harkeswanen control plane on its own server (Oracle Always Free Arm is enough to start).
+#   cp deploy/control.env.example deploy/control.env   # fill in, chmod 600
+#   docker compose -f deploy/docker-compose.yml up -d --build
+#   docker compose -f deploy/docker-compose.yml run --rm web python -m control.cli signing-key
+#   docker compose -f deploy/docker-compose.yml run --rm web python -m control.cli create-staff you@harkeswanen.in "Your Name" owner
+# Caddy serves the control plane (CP_DOMAIN) and GlitchTip (GLITCHTIP_DOMAIN) over HTTPS.
+x-control: &control
+  build: ..
+  image: vaqard-control:local
+  env_file: [control.env]
+  depends_on:
+    postgres: {condition: service_healthy}
+  volumes:
+    - ./secrets:/srv/secrets          # signing key (Ed25519) and the OCI API key; back these up offline
+  read_only: true
+  tmpfs: [/tmp]
+  security_opt: ["no-new-privileges:true"]
+  restart: unless-stopped
+
+services:
+  postgres:
+    image: mirror.gcr.io/library/postgres:18
+    environment:
+      POSTGRES_USER: control
+      POSTGRES_PASSWORD_FILE: /run/secrets/pg_password
+      POSTGRES_DB: control
+    volumes:
+      - pg-data:/var/lib/postgresql
+      - ./secrets/pg_password:/run/secrets/pg_password:ro
+      - ./initdb:/docker-entrypoint-initdb.d:ro   # creates the glitchtip database on first start
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U control"]
+      interval: 10s
+      retries: 10
+    restart: unless-stopped
+
+  web:
+    <<: *control
+
+  worker:
+    <<: *control
+    command: ["python", "-m", "control.worker"]
+    healthcheck: {disable: true}
+
+  glitchtip:
+    # Crash reports from the control plane and from every company server (Sentry protocol). ~512 MB RAM.
+    image: docker.io/glitchtip/glitchtip:6
+    depends_on:
+      postgres: {condition: service_healthy}
+    env_file: [glitchtip.env]
+    environment:
+      SERVER_ROLE: all_in_one
+      ENABLE_USER_REGISTRATION: "False"
+      ENABLE_ADMIN: "False"
+      ENABLE_OPENAPI: "False"
+    volumes: ["glitchtip-uploads:/code/uploads"]
+    restart: unless-stopped
+
+  caddy:
+    image: mirror.gcr.io/library/caddy:2
+    depends_on: [web, glitchtip]
+    env_file: [control.env]
+    ports: ["80:80", "443:443", "443:443/udp"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    restart: unless-stopped
+
+volumes:
+  pg-data:
+  glitchtip-uploads:
+  caddy-data:
+  caddy-config:

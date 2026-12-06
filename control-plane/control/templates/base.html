@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>{% block title %}{{ s.product }}{% endblock %} · {{ s.seller_name }}</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="top"><div class="in">
+  <b>{{ s.product }}</b>
+  <nav>{% block nav %}<a href="/signup">Sign up</a><a href="/billing">Billing</a>{% endblock %}</nav>
+  {% block navright %}{% endblock %}
+</div></header>
+<main class="{% block mainclass %}{% endblock %}">
+{% block body %}{% endblock %}
+</main>
+</body>
+</html>

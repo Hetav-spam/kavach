@@ -3,7 +3,7 @@
 Living plan. **Update after every change**: task added, started, finished, decision made.
 Brief: [MASTER_PROMPT.md](MASTER_PROMPT.md) · Log: [chat-log.md](chat-log.md) · Checklist: [FINALE_CHECKLIST.md](FINALE_CHECKLIST.md)
 
-_Last updated: 6 Dec 2026, commercial hardening + production plan_
+_Last updated: 6 Dec 2026, control plane AutoPay + nightly backups_
 
 ## Timeline
 | When | What |
@@ -72,6 +72,12 @@ _Last updated: 6 Dec 2026, commercial hardening + production plan_
 | 8.5 | Commercial rebrand: Kavach is a product of **Harkeswanen** (README, site footer, privacy, terms, disclosure); hackathon history kept as history | Lead | ✅ PR |
 | 8.6 | Invaq features (owner approved all 7, 6 Dec), each behind a flag: `analytics` (in-app action tracking + Insights › Usage), `experiments` (website A/B tests), `contact_sales` (/contact form), `support` (Help and feedback form → support inbox), `email_invites` (invite, forgot-password and upload-request emails), `error_reports` (sentry-sdk → self-hosted GlitchTip, scrubbed), `data_requests` (DPDP export ZIP + erasure); `/api/health/ready` for uptime. Built from the 4 Dec gap review; Invaq repo itself still not reachable | Lead | ✅ PR 21 (14 API tests in `test_ops.py`, 4 web tests in `ops.test.ts`) |
 | 8.7 | Product rename Kavach → **Vaqard** by Harkeswanen (owner, 6 Dec: everything, incl. domain). Done: visible text, emails, watermark, placeholder logos, docs, `VAQARD_*` settings accepted, live server on **vaqard.vaquah.in** (sender no-reply-vaqard@vaquah.in), `kavach` DNS record deleted | Lead | ✅ PR 21; ⏳ python package, `KAVACH_*` names, `@kavach/*` and the GitHub repo rename wait until PRs 22–26 and the native-apps PR merge (coordinator agreed) |
+| 5.2 | Product track like Invaq: store builds (Play, App Store) of the installable app, BillDesk | Lead | ⏳ owner decides on developer accounts |
+| 8.2 | Control plane (`control-plane/`, ADR 0016–0022): pay-first sign-up (Razorpay, UPI), GST invoices, Oracle provisioning per company, cell agent (licence, read-only, activity), scale-to-zero with office hours + 15-min warm-up, wake gate, after-hours credits (per started minute, monthly cap, 20/10/0% alerts, daily summary), Always on, renewal lifecycle (−30…+90, signed deletion certificate), PostgreSQL records DB with append-only ledgers, staff console (TOTP, roles, audit, Excel), self-hosted GlitchTip; UPI AutoPay renewals and nightly encrypted backups (ADR 0007); 58 tests on SQLite + PostgreSQL | Control-plane thread | ✅ PR; waiting on owner: gateway choice, Razorpay + Oracle accounts (OWNER_SETUP_GUIDE.md) |
+| 8.1 | Feature #11: native apps (Capacitor: Android, iOS, iPadOS; Tauri: Windows, macOS, Linux) with screenshot protection per platform; `screen_protect` flag: browser blur/print block, capture-attempt audit, admin "Where documents open"; CI builds all apps (`docs/runbooks/native-apps.md`) | Native apps thread | ✅ PR; Play release + device tests waiting (LAUNCH_CHECKLIST §6) |
+
+## Decisions
+- **6 Dec: control plane is its own package** (`control-plane/`, outside the pnpm workspace, own CI) so the seven open app PRs and the Vaqard rename are untouched. Read-only and activity tracking live in a cell agent in front of the app. Gateway: Razorpay proposed (owner to confirm vs BillDesk/Cashfree), behind one module. After-hours access = owner-managed email list until the app's permission matrix can sync it. Records DB: PostgreSQL with append-only credit ledger, lifecycle log and staff audit. Crash reports: self-hosted GlitchTip 6. Details: docs/adr/.
 | 5.2 | Product track like Invaq: store builds (Play, App Store) of the installable app, Razorpay (replaces BillDesk, owner 6 Dec) | Lead | ⏳ owner decides on developer accounts |
 | 8.1 | Feature #11: native apps (Capacitor: Android, iOS, iPadOS; Tauri: Windows, macOS, Linux) with screenshot protection per platform; `screen_protect` flag: browser blur/print block, capture-attempt audit, admin "Where documents open"; CI builds all apps (`docs/runbooks/native-apps.md`) | Native apps thread | ✅ PR; Play release + device tests waiting (LAUNCH_CHECKLIST §6) |
 
