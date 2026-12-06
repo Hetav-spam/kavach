@@ -1,6 +1,6 @@
 # OWASP Top 10 (2021) review
 
-<!-- doc-log:updated -->_Last updated 2026-12-07 03:35 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
+<!-- doc-log:updated -->_Last updated 2026-12-07 03:52 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
 
 Scope: the API (`apps/api/vaqard`), the web app (`apps/web`), the Docker/Caddy deployment, as on `main` after PRs 21–29
 (6 Dec 2026). Reviewed by reading the code; not a penetration test. A ZAP baseline scan now runs in CI on every change; an external VAPT is still
@@ -31,6 +31,7 @@ Legend: ✅ in place · ⚠️ partial · ❌ open
 <!-- doc-log:start -->
 ## Log
 
+- 2026-12-07 03:52 IST · Close security and ops gaps: malware scan, off-server backups, restore drill, CI scans, staging
 - 2026-12-07 03:35 IST · Docs: time-stamp every md, production-readiness audit, next features
 - 2026-12-07 03:07 IST · Rename code identifiers to Vaqard (package, settings, workspace packages, image, service)
 - 2026-12-06 23:09 IST · Docs: full project doc set for Vaqard (ADRs, data map, OWASP review, owner guide, roadmap, pricing, runbooks)

@@ -1,6 +1,6 @@
 # Security note
 
-<!-- doc-log:updated -->_Last updated 2026-12-07 03:35 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
+<!-- doc-log:updated -->_Last updated 2026-12-07 03:52 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
 
 ## What is encrypted
 - **File contents**: AES-256-GCM, a fresh random 256-bit key (DEK) per file, 96-bit random nonce. The document id is
@@ -71,6 +71,7 @@ and a purge job are available as a switchable feature.
 <!-- doc-log:start -->
 ## Log
 
+- 2026-12-07 03:52 IST · Close security and ops gaps: malware scan, off-server backups, restore drill, CI scans, staging
 - 2026-12-07 03:35 IST · Docs: time-stamp every md, production-readiness audit, next features
 - 2026-12-07 03:07 IST · Rename code identifiers to Vaqard (package, settings, workspace packages, image, service)
 - 2026-12-07 02:48 IST · Recovery kit sealed with an admin passphrase; deterministic vault test

@@ -1,6 +1,6 @@
 # Back up and restore an install
 
-<!-- doc-log:updated -->_Last updated 2026-12-07 03:35 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
+<!-- doc-log:updated -->_Last updated 2026-12-07 03:52 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
 
 What makes an install: the **data volume** (`/data`: `kavach.db` + `vault/*.bin`, all files encrypted) and the
 **master key** (`secrets/master_key`). Either alone is useless: ciphertext without the key can't be read, and the key
@@ -72,6 +72,7 @@ within 8 h; Enterprise at most 1 h and back within 4 h.
 <!-- doc-log:start -->
 ## Log
 
+- 2026-12-07 03:52 IST · Close security and ops gaps: malware scan, off-server backups, restore drill, CI scans, staging
 - 2026-12-07 03:35 IST · Docs: time-stamp every md, production-readiness audit, next features
 - 2026-12-07 03:08 IST · Docs: follow-up for PRs 28, 30 and 31 (control plane, passphrase kit)
 - 2026-12-07 03:07 IST · Rename code identifiers to Vaqard (package, settings, workspace packages, image, service)

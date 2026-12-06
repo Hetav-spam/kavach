@@ -1,6 +1,6 @@
 # Future updates (roadmap)
 
-<!-- doc-log:updated -->_Last updated 2026-12-07 03:35 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
+<!-- doc-log:updated -->_Last updated 2026-12-07 03:52 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
 
 What is planned, in order, and what is deliberately not planned. Source: the commercial production plan (6 Dec 2026)
 and LAUNCH_CHECKLIST. Move an item to [CHANGELOG.md](../CHANGELOG.md) when it merges; record the decision in an ADR.
@@ -65,6 +65,7 @@ staff console (ADR-0016 to ADR-0022). Still to do:
 <!-- doc-log:start -->
 ## Log
 
+- 2026-12-07 03:52 IST · Close security and ops gaps: malware scan, off-server backups, restore drill, CI scans, staging
 - 2026-12-07 03:35 IST · Docs: time-stamp every md, production-readiness audit, next features
 - 2026-12-07 02:10 IST · Control plane: nightly encrypted backups of company servers [skip ci]
 - 2026-12-06 23:41 IST · Docs: sync with merged PRs 22-26, cross-links, Razorpay replaces BillDesk
