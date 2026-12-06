@@ -24,22 +24,25 @@ export interface NavItem {
 export function useNav(): NavItem[] {
   const { can, config, user } = useAuth();
   const f = config?.features;
-  const isAdmin = user?.role === "admin";
   const items: (NavItem | false)[] = [
     { route: "documents", label: "Documents", place: "main" },
     { route: "search", label: "Search", place: "main" },
-    // HR/admin always; an employee only when the admin allows employee uploads (their own record only).
-    (can("doc.upload") || (!!config?.employee_upload && !!user?.employee_id)) && { route: "upload", label: "Upload", place: "main" },
+    // Uploaders and requesters always; anyone else only while HR has an upload request open for them.
+    (can("doc.upload") || can("upload.request") || (user?.open_upload_requests ?? 0) > 0) &&
+      { route: "upload", label: can("doc.upload") || can("upload.request") ? "Upload" : "Requested documents", place: "main" },
     can("audit.read") && { route: "audit", label: "Audit log", place: "main" },
     !!f?.proofs_page && can("audit.read") && { route: "proofs", label: "Security", place: "main" },
     !!f?.access_view && !!user?.employee_id && { route: "access", label: "Who opened my files", place: "main" },
-    can("admin.manage") && { route: "people", label: "People", place: "menu" },
+    can("people.manage") && { route: "people", label: "People", place: "menu" },
+    // Anyone whose level has approval rules asks here; anyone holding an approvable action may approve for lower levels.
+    (!!user?.approvals?.length || ["doc.upload", "doc.view", "doc.download", "doc.retype"].some(can)) &&
+      { route: "approvals", label: "Approvals", place: "menu" },
     !!f?.insider_alerts && can("admin.manage") && { route: "alerts", label: "Alerts and decoys", place: "menu" },
     !!f?.breach_kit && can("admin.manage") && { route: "incidents", label: "Breach kit", place: "menu" },
     !!f?.leak_tracer && can("audit.read") && { route: "trace", label: "Trace a leak", place: "menu" },
-    !!f?.two_person_delete && isAdmin && { route: "deletions", label: "Deletion requests", place: "menu" },
-    !!f?.roles_ui && isAdmin && { route: "roles", label: "Roles", place: "menu" },
-    !!f?.types_ui && isAdmin && { route: "types", label: "Document types", place: "menu" },
+    !!f?.two_person_delete && can("doc.delete") && { route: "deletions", label: "Deletion requests", place: "menu" },
+    (can("roles.manage") || can("people.manage")) && { route: "roles", label: "Roles and permissions", place: "menu" },
+    !!f?.types_ui && can("admin.manage") && { route: "types", label: "Document types", place: "menu" },
     { route: "account", label: "Account and sessions", place: "menu" },
   ];
   return items.filter((x): x is NavItem => !!x);
@@ -49,8 +52,7 @@ const initials = (name: string) =>
   name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "?";
 
 function roleLine(role: string, department?: string | null) {
-  const r = role === "hr" ? "HR" : role.charAt(0).toUpperCase() + role.slice(1);
-  return department ? `${r} · ${department}` : r;
+  return department ? `${role} · ${department}` : role;
 }
 
 /** Top-bar search: Enter opens the Search page with the query; "/" focuses it. */
@@ -111,14 +113,14 @@ function AccountMenu({ route, items, phoneExtra, onGuide }: { route: Route; item
         <span className="avatar" aria-hidden="true">{initials(name)}</span>
         <span className="who">
           <b>{name}</b>
-          <small>{roleLine(user.role, user.department)}</small>
+          <small>{roleLine(user.role_label ?? user.role, user.department)}</small>
         </span>
         <ChevronDown size={14} className="muted" aria-hidden="true" />
       </button>
       {open && (
         <div className="menu" role="menu">
           <div className="menu-who">
-            <span className="strong">{name} <RoleBadge role={user.role} /></span>
+            <span className="strong">{name} <RoleBadge role={user.role_label ?? user.role} /></span>
             <span className="mono small muted">
               {user.username}
               {user.employee_id && <> · {user.employee_id}</>}
@@ -271,9 +273,9 @@ function Shell({ route, children }: { route: Route; children: ReactNode }) {
 export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: ReactNode; actions?: ReactNode }) {
   const { user, config } = useAuth();
   const eyebrow =
-    user?.role === "admin"
+    user?.search_scope === "all"
       ? config?.company || "All departments"
-      : user?.role === "hr" && user.department
+      : user?.search_scope === "dept" && user.department
         ? `${user.department} department`
         : user?.name || user?.username;
   return (

@@ -69,3 +69,13 @@ describe("security pages (insider_alerts, breach_kit, leak_tracer)", () => {
     expect(parseHash("#/decoys")).toBe("documents");
   });
 });
+
+describe("role tiers (company-named roles)", () => {
+  it("goes by what a role can do, not its name", async () => {
+    const { tierOf } = await import("./api");
+    expect(tierOf({ permissions: ["doc.read", "roles.manage"] })).toBe("admin");
+    expect(tierOf({ permissions: ["doc.read", "upload.request"] })).toBe("hr");
+    expect(tierOf({ permissions: ["doc.read", "doc.view"] })).toBe("employee");
+    expect(tierOf(null)).toBe("employee");
+  });
+});

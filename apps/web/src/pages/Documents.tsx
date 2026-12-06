@@ -1,6 +1,6 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
-import { Download, Eye, FileStack, HardDrive, Pencil, RefreshCw, Timer, Trash2, Upload } from "lucide-react";
-import { api, type KDocument } from "../api";
+import { Download, Eye, FileStack, Stamp, HardDrive, Pencil, RefreshCw, Timer, Trash2, Upload } from "lucide-react";
+import { api, tierOf, type KDocument } from "../api";
 import { useAuth } from "../auth";
 import { PageHeader } from "../components/Layout";
 import { BrandCard } from "../components/BrandCard";
@@ -30,13 +30,14 @@ export function Documents() {
   const [busy, setBusy] = useState(false);
 
   const f = config?.features;
-  const isAdmin = user?.role === "admin";
   const { progress } = useProgress();
   const guide = useGuide(user?.username);
-  const isEmployee = user?.role === "employee";
+  const isEmployee = tierOf(user) === "employee";
   const canRetype = can("doc.retype");
   const canProof = can("audit.read");
-  const canDelete = !!f?.two_person_delete && isAdmin;
+  const canDelete = !!f?.two_person_delete && can("doc.delete");
+  const canView = can("doc.view");
+  const canDownload = can("doc.download");
 
   const load = useCallback(async () => {
     try {
@@ -120,12 +121,12 @@ export function Documents() {
       ) : (
         <div style={{ marginBottom: 20 }}>
           <BrandCard
-            eyebrow={isAdmin ? "All departments" : `${user?.department ?? ""} vault`}
+            eyebrow={user?.search_scope === "all" ? "All departments" : `${user?.department ?? ""} vault`}
             title="Documents"
             text={count}
             actions={
               <>
-                {f?.retention && isAdmin && (
+                {f?.retention && can("admin.manage") && (
                   <button className="btn btn-outline-brand" onClick={purge}>
                     <Timer size={16} /> Run retention purge now
                   </button>
@@ -181,9 +182,13 @@ export function Documents() {
                 {shown.map((d) => (
                   <tr key={d.id}>
                     <td className="cell-file">
-                      <button className="link-btn strong" onClick={() => setViewing(d)}>
-                        {filenameParts(d.filename).map((part, i) => <Fragment key={i}>{i > 0 && <wbr />}{part}</Fragment>)}
-                      </button>
+                      {canView ? (
+                        <button className="link-btn strong" onClick={() => setViewing(d)}>
+                          {filenameParts(d.filename).map((part, i) => <Fragment key={i}>{i > 0 && <wbr />}{part}</Fragment>)}
+                        </button>
+                      ) : (
+                        <span className="strong">{filenameParts(d.filename).map((part, i) => <Fragment key={i}>{i > 0 && <wbr />}{part}</Fragment>)}</span>
+                      )}
                       {d.delete_pending && <span className="badge act-warn pending">delete pending</span>}
                       {d.self_submitted && (
                         <span className="badge act-info pending" title="Uploaded by the employee themself, not issued by HR">self-submitted</span>
@@ -209,8 +214,12 @@ export function Documents() {
                     {f?.retention && <td className="nowrap">{d.expires_at ? formatDate(d.expires_at) : <span className="muted">–</span>}</td>}
                     <td className="right">
                       <div className="row-actions">
-                        <button className="btn btn-sm" onClick={() => setViewing(d)} title="View"><Eye size={15} /><span className="btn-label">View</span></button>
-                        <button className="btn btn-sm btn-ghost" onClick={() => download(d)} title="Download" data-tour="btn-download"><Download size={15} /></button>
+                        {canView && <button className="btn btn-sm" onClick={() => setViewing(d)} title="View"><Eye size={15} /><span className="btn-label">View</span></button>}
+                        {canDownload && <button className="btn btn-sm btn-ghost" onClick={() => download(d)} title="Download" data-tour="btn-download"><Download size={15} /></button>}
+                        {!!user?.approvals?.some((a) => a !== "doc.upload" && a !== "doc.search") && (
+                          <a className="btn btn-sm btn-ghost" title="Ask for approval (your level needs it for some actions)"
+                            href={`#/approvals?action=${user.approvals.find((a) => a !== "doc.upload" && a !== "doc.search")}&doc=${encodeURIComponent(d.id)}`}><Stamp size={15} /></a>
+                        )}
                         <CopyLinkButton id={d.id} />
                         {canRetype && (
                           <button className="btn btn-sm btn-ghost" onClick={() => setRetyping(d.id)} title="Change type"><Pencil size={15} /></button>

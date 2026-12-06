@@ -227,6 +227,9 @@ svg { flex-shrink: 0; vertical-align: middle; }
 .table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .table th { text-align: left; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--ink-muted); background: var(--surface); padding: 12px; border-bottom: 1px solid var(--border); }
 .table th.right { text-align: right; }
+.table th.center, .table td.center { text-align: center; }
+.matrix input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--brand, currentColor); }
+.matrix th.eyebrow { background: transparent; padding-top: var(--space-4); }
 .table td { padding: 14px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; color: var(--ink-2); }
 .table th:first-child, .table td:first-child { padding-left: var(--space-5); }
 .table th:last-child, .table td:last-child { padding-right: var(--space-5); }
