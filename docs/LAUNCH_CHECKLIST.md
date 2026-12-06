@@ -59,7 +59,7 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 
 ## 6. Apps
 - [x] Installable app on desktop (Chrome/Edge), Android (Chrome) and iPhone/iPad (Safari Add to Home Screen): manifest scoped to `/app`, install button on sign-in, steps on /download
-- [ ] Store apps, only if wanted: Google Play ($25 once) and Apple App Store ($99/year) developer accounts (owner decides, costs money), then Capacitor or Tauri wrappers around the same web app
+- [ ] Native apps (owner, 6 Dec): Google Play account exists; Apple Developer Program ($99/year) after first revenue, needed for iOS/iPadOS and for notarising the macOS app; Windows code-signing certificate before wide release
 - [ ] Test the install on a real iPhone and Android phone against kavach.vaquah.in
 
 ## Finale change (5 Dec)

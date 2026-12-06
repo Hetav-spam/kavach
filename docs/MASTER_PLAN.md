@@ -84,6 +84,7 @@ _Last updated: 5 Dec 2026, finale change round_
 - **5 Dec: email OTP, truthfully named.** Password plus an emailed code on sign-up and new browsers ("email sign-in
   code"), not "passwordless" and not full MFA. Sender is Kavach's own subdomain (`no-reply@kavach.vaquah.in`), never
   the root vaquah.in, which is used by something else. SMTP is a setting, so each company install can use its own.
+- **6 Dec (owner): downloads become native apps** (Capacitor for Android/iOS/iPadOS, Tauri for macOS/Windows/Linux) with screenshot protection per platform (`docs/research/commercial-features-2026-12.md` #11). Google Play account exists; Apple account after first revenue, so iOS/iPadOS/macOS ship then. Replaces the decision below.
 - **5 Dec: apps = installable web app first.** One codebase, instant updates, ₹0. Store listings need Google Play
   ($25 once) and Apple ($99/year) accounts: owner's call before any wrapper is built.
 - **No paid services.** Base images from `mirror.gcr.io` to avoid Docker Hub pull limits on venue Wi-Fi.

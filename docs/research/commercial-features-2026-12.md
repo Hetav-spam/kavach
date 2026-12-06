@@ -43,20 +43,30 @@ security-first story without opening a new way for data to leave the server.
 | 8 | **Exit mode for leavers** | On exit, the account becomes read-only to the person's own papers (relieving letter, Form 16, payslips) for a set period; HR access narrows; the retention clock starts. | Ex-employees stop emailing HR for old papers; access shrinks on its own. | S | Medium–high |
 | 9 | **Signed policy acknowledgements** | Employees acknowledge policies (POSH, code of conduct); each receipt sits in the audit chain under the ML-DSA checkpoint, so it can't be faked later. Aadhaar eSign as a later paid add-on. | Proof in a dispute. Keka has acks; only Kavach has cryptographic receipts. | S–M | Medium |
 | 10 | **Expiry tracker** | Validity dates on visas, licences, contracts, BGV reports; reminders to HR and the employee. | Table stakes in HRMS; cheap to add. | S | Medium |
-| 11 | **Screenshot block** (owner, 6 Dec) | Screens showing documents can't be captured where the platform allows it; elsewhere Kavach hides content while it is captured and audits the attempt. Needs real app wrappers: today's apps are installable web apps, and no browser lets a page block screenshots. | Stops the easiest leak, a quick screenshot on a phone. | L (Capacitor for Android/iOS, Tauri for desktop; store accounts are the owner's call) | High |
+| 11 | **Screenshot protection** (owner, 6 Dec) | Screens showing documents can't be captured, using the strongest method each platform offers; where a block isn't possible, content goes blank while captured and the attempt is audited. Comes with **native apps on every platform** (owner: no installable web apps for the downloads). | Stops the easiest leak, a quick screenshot. | L (native apps + per-platform protection) | High |
 
-Screenshot block, per platform (checked 6 Dec 2026):
+**Native apps (owner decision, 6 Dec):** the downloads become real apps, not installable web apps. One shared UI
+(the existing React app) inside native shells: **Capacitor** for Android, iOS and iPadOS; **Tauri** for macOS,
+Windows and Linux. Each shell adds native code for capture protection and keeps documents out of the browser cache.
+Developer accounts: Google Play exists (owner). Apple Developer Program ($99/year) after first revenue: until then
+iOS/iPadOS can't ship and the macOS app can't be notarised (Gatekeeper warns), so the Mac build waits too. Windows
+installers should be code-signed later (SmartScreen warns on unsigned ones); Linux ships free (AppImage, .deb).
 
-| Platform | What is possible | Strength |
-|---|---|---|
-| Android app (Capacitor wrapper) | `FLAG_SECURE` on the window: screenshots and screen recordings come out black, blank in the app switcher, hidden from casting ([Capacitor Privacy Screen](https://capacitorjs.com/docs/v8/apis/privacy-screen)) | Real block |
-| iOS / iPadOS app | No public API to block a screenshot. The app can render documents inside a secure layer that shows as blank in screenshots and recordings (the method banking apps use, not an official API), blank the screen while recording or mirroring is on, and log each screenshot to the audit trail | Good, not guaranteed |
-| Windows desktop (Tauri) | `SetWindowDisplayAffinity` exclude-from-capture via Tauri's content protection: the window shows black in screenshots and recordings | Real block for normal tools |
-| macOS desktop (Tauri) | Window sharing type "none" is ignored by ScreenCaptureKit on macOS 15.4+; Apple says there is no public API to prevent capture ([Apple forums](https://developer.apple.com/forums/thread/792152)) | Weak: best effort only |
-| Web app / installable web app | Cannot block. Best effort: blur documents when the tab loses focus, detect the PrintScreen key and log it, block printing. The compulsory watermark and the leak tracer (#3) are the real protection here | Deterrent only |
+Screenshot protection, best method per platform (checked 6 Dec 2026):
 
-No platform stops a second phone photographing the screen, which is why the visible watermark stays compulsory.
-Admin setting: "Documents only open in the protected apps" can turn off document viewing in the browser.
+| Platform | Method | What the user sees in a screenshot or recording | Strength |
+|---|---|---|---|
+| Android phone + tablet | `FLAG_SECURE` on the window ([Capacitor Privacy Screen](https://capacitorjs.com/docs/v8/apis/privacy-screen)); also hides the app-switcher preview and blocks casting to untrusted screens | Black screen; the OS shows "can't take screenshot" | Real block |
+| iPhone + iPad | **Banking-app method:** documents render inside a secure text-entry layer that iOS leaves out of screenshots and recordings (not an official API, so retest on each iOS release); plus blank the screen while recording or mirroring is on, blur in the app switcher, audit every screenshot event | Blank area where the document was | Strong, not guaranteed |
+| Windows | `SetWindowDisplayAffinity` exclude-from-capture (Tauri content protection) | Black or missing window | Real block for normal tools |
+| macOS | No secure-layer method exists on the Mac and window sharing type "none" is ignored by ScreenCaptureKit on macOS 15.4+ ([Apple: no public API](https://developer.apple.com/forums/thread/792152)). Best mix: sharing type "none" (still stops older capture tools), detect running screen-recording apps and blank documents, blur when the window loses focus, audit | Older tools: blank; newer ones: captured, with the watermark | Weak, best effort |
+| Linux | No capture-blocking API (X11 none; Wayland asks the user, it doesn't let apps refuse). Blur on focus loss, audit | Captured, with the watermark | Deterrent only |
+| Web browser | Cannot block. Blur on tab switch, log the PrintScreen key, block printing | Captured, with the watermark | Deterrent only |
+
+No platform stops a second phone photographing the screen, which is why the visible watermark stays compulsory and
+the leak tracer (#3) matters. Admin setting per company: **"Open documents only in protected apps"**, which turns
+off document viewing in the browser (and, if chosen, on macOS and Linux), so strict companies can limit viewing to
+Android, iOS/iPadOS and Windows.
 
 Considered and dropped: WhatsApp upload bot (data through Meta), consent ledger (employment data mostly falls under
 DPDP "legitimate uses", so low value until the Consent Manager rules settle), AI summaries of documents (sends
