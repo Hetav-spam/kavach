@@ -525,7 +525,7 @@ Open **http://localhost:8080**.
 | `admin`, `admin2` | Admin | everything, plus the audit log |
 
 The first start creates `secrets/master_key` (git-ignored) and binds the vault to it. Right after setup the first admin
-downloads it once as a Recovery Kit. **Keep it offline.** Without it the vault cannot be opened, and nobody else has a copy.
+downloads it once as a Recovery Kit sealed with a passphrase they choose (restore with `scripts/open_kit.py`). **Keep it offline, and the passphrase separately.** Without it the vault cannot be opened, and nobody else has a copy.
 
 > **Caution:** `docker compose down -v` deletes the data volume (every document and the audit log). The key stays.
 

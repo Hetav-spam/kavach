@@ -9,6 +9,8 @@ An account with a temporary password gets 403 on every permission route until it
 | Method | Path | Body | Returns |
 |---|---|---|---|
 | POST | `/api/setup` | `{company, name, username, password, employee_id, department, email?, device_id?, setup_code?}` | `{token, user}` (or the `email_otp` answer below); first run only, 409 once any user exists |
+| POST | `/api/recovery-key` | `{passphrase}` (12+ chars) | text kit, master key sealed with the passphrase (Argon2id + AES-256-GCM); admin, until confirmed, then 410. `GET ?shares&threshold` = split kit (`split_recovery`) |
+| POST | `/api/recovery-key/confirm` | `{last_chars}` | last 8 characters of the kit line (share 1 for a split kit) |
 | POST | `/api/auth/login` | `{username, password, device_id?}` | `{token, user}`; 401 wrong/deactivated, 429 locked (5 failures → 15 min) |
 | GET | `/api/me` | – | `user` |
 | POST | `/api/me/password` | `{current_password, new_password}` | `{token, user}`; ends every other session |
