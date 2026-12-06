@@ -1,6 +1,6 @@
 # Runbook: control plane (deploy, operate, recover)
 
-Code: [control-plane/](../../control-plane/README.md). Decisions: [ADR 0001–0006](../adr/README.md).
+Code: [control-plane/](../../control-plane/README.md). Decisions: [ADR 0016–0022](../adr/README.md).
 
 ## 1. One-time Oracle setup (Harkeswanen tenancy, Pay As You Go)
 1. Upgrade the tenancy to Pay As You Go; home region **Mumbai** (ap-mumbai-1). Set a budget alert.
@@ -67,7 +67,7 @@ for `CP_REGISTRY_TOKEN`.
 
 ## 5. Backups and recovery
 
-### Company servers (nightly, ADR 0007)
+### Company servers (nightly, ADR 0022)
 - Setup once: in Hyderabad (`ap-hyderabad-1`) create a private bucket `vaqard-backups` (Standard tier, no public
   access, versioning off) in the `vaqard-companies` compartment. Give the provisioner group:
   `Allow group vaqard-provisioner to manage objects in compartment vaqard-companies where target.bucket.name='vaqard-backups'`

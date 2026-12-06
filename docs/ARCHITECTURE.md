@@ -1,41 +1,63 @@
 # Architecture
 
+Vaqard (formerly Kavach): one install per company, on that company's own server (ADR-0005). Decisions and their reasons
+are in [adr/](adr/README.md); the repo layout is in [MONOREPO_LAYOUT.md](MONOREPO_LAYOUT.md). Diagrams (flow, sequence,
+state, ER) are in the [README](../README.md). State as of `main` + PRs 21–27, 6 Dec 2026.
+
+## One install
 ```
- Browser (React + Vite, hash routes)                         docker compose
- ──────────────────────────────────                          ─────────────────────────────────────────────
- Login · Documents · Upload · Search · Audit ──HTTPS/JSON──▶  kavach (FastAPI + uvicorn, one container)
-                                                              │
-   POST /api/auth/login → JWT ───────────────────────────────▶│ auth.py      Argon2id, JWT HS256
-   every request ────────────────────────────────────────────▶│ require()    ONE role gate (roles table)
-                                                              │
-   UPLOAD  file ─▶ sniff type ─▶ OCR (ocr.py, in memory) ─▶ classify.py (rules → Ollama → "Other")
-                ─▶ crypto.py AES-256-GCM (fresh DEK) ─▶ DEK wrapped by ML-KEM-768 + X25519
-                ─▶ vault/<id>.bin (ciphertext) + SQLite row (wrapped key) + FTS5 row (OCR text)
-   SEARCH  q ─▶ safe FTS5 query ─▶ WHERE MATCH AND <role scope> ─▶ bm25 ─▶ escaped snippet with <mark>
-   OPEN    id ─▶ scope check (403) ─▶ unwrap DEK ─▶ decrypt (GCM tag check, 409 on tamper) ─▶ [watermark] ─▶ bytes
-   AUDIT   every action ─▶ audit_log (append-only triggers, SHA3-256 chain) ─▶ ML-DSA-65 signed checkpoints
-                                                              │
-                                   volume kavach-data:/data ──┤  vault/*.bin, kavach.db (SQLite WAL)
-                                   ./secrets → /run/secrets ──┘  master_key (read-only)
-                                   Ollama Cloud / local Ollama ◀── classify fallback (optional)
+ Browser / native app (React, hash routes; Capacitor or Tauri shell)
+        │ HTTPS (Caddy: Let's Encrypt, HSTS)                      docker compose on one server
+        ▼
+ ┌────────────── caddy ──────────────┐   ┌──────── kavach (FastAPI + uvicorn, read-only root, user 10001) ────────┐
+ │ :80/:443 → kavach:8000            │──▶│ website (/), dashboard (/app), API (/api)                              │
+ └───────────────────────────────────┘   │ require(permission) ─ one gate, role re-read per request               │
+                                         │ vault · search · rag · audit · access · org · otp · ops (flagged)      │
+                                         └──────┬───────────────────────┬────────────────────────┬────────────────┘
+                                                │                       │ private network        │ only if enabled
+                         volume /data ──────────┤                ┌──────┴──────┐        Gemini / Ollama (via llm_guard)
+                         kavach.db (SQLite WAL) │                │ redis       │        SMTP (Resend), GlitchTip
+                         vault/<id>.bin         │                │ password,   │
+                         secrets/ (read-only) ──┘                │ no disk/port│
+                         master_key, redis_password              └─────────────┘
+ keygen (one-shot): creates master_key and redis_password if missing; never overwrites.
 ```
 
-## Why these choices
-| Decision | Reason |
+## Request flows
+- **Upload:** permission + scope (or an open upload request) → sniff type, size cap → OCR in memory (`ocr.py`) →
+  type: rules → AI provider → "Other" (`classify.py`) → AES-256-GCM with a fresh key, key wrapped by ML-KEM-768 + X25519
+  (`crypto.py`) → `vault/<id>.bin` + `documents` row + FTS5 row → audit row. Approval rules may require a ticket first.
+- **Search:** permission (+ approval if the role needs it) → FTS5 `MATCH` with the role scope in the same SQL, bm25,
+  sanitised `<mark>` snippets. Under high load with `rag_search`: Haystack BM25 + embeddings, filters before scoring,
+  relevance gate, sealed per-user Redis cache, answer through `llm_guard.py` → audit row with scope.
+- **Open / download:** scope check (403 + `*_denied` row) → "where documents open" policy (`screen_protect`) → unwrap,
+  decrypt (GCM tag; 409 + `tamper_detected`) → compulsory watermark (+ trace code with `leak_tracer`) → bytes → audit row.
+- **Audit:** every action → append-only `audit_log`, SHA3-256 chain → ML-DSA-65 signed checkpoints on "Seal"; alert
+  rules run after `record()` (`insider_alerts`).
+- **Sign-in:** Argon2id password, lockout, rate limits → email code on new browsers when SMTP is set → JWT HS256 (8 h)
+  held in `sessionStorage`; sessions revoked on password, role or status change.
+
+## Module map (`apps/api/kavach`)
+| Area | Modules |
 |---|---|
-| Python + FastAPI backend | Tesseract and PyMuPDF are first-class in Python; PyMuPDF also does download watermarks. |
-| SQLite + FTS5 | Zero-ops, one file, built-in bm25 ranking and snippets; role filter is a plain SQL condition. |
-| Monorepo (pnpm + Turborepo) | Same layout as our earlier project (Invaq): `apps/*`, `packages/*`, one `turbo run lint typecheck test build`. |
-| One container serving API + web | `docker compose up` is the whole install; no CORS in production. |
-| Hybrid PQC key wrap | NIST-standard ML-KEM-768 with X25519 (same hybrid idea as modern TLS) via `cryptography` 51; no extra native libs. |
-| Feature flags (`KAVACH_FEATURES`) | Extra behaviour can be switched on without touching encryption or audit code. |
+| Core | `main.py` routes and start-up checks (setup code, key fingerprint) · `config.py` settings and flags · `db.py` schema and forward migrations · `asgi.py` |
+| Security (do not touch for features) | `crypto.py` encryption and key derivation · `audit.py` chain and checkpoints |
+| Access | `auth.py` sign-in, JWT, the gate · `access.py` permission matrix and guardrails · `org.py` roles, upload and approval requests · `otp.py` email codes · `ratelimit.py`, `quota.py` |
+| Documents | `vault.py` pipeline, decrypt, crypto-shred · `ocr.py` · `classify.py` · `watermark.py` · `masking.py` (Aadhaar/PAN) |
+| Search | `search.py` FTS5 · `rag.py` load-aware RAG and Redis cache · `llm_guard.py` the only exit to an LLM |
+| Audit tools | `audit_export.py` Excel · `proofs.py` live security proofs · `progress.py` guide checklist |
+| Commercial (flagged) | `ops.py` registers: `analytics.py`, `experiments.py`, `sales.py`, `support.py`, `account_links.py`, `errors.py`, `dsr.py`, `mailer.py` · `alerts.py` · `breach.py` · `leaktrace.py` · `shamir.py` · `capture.py` |
+| Samples | `samples_gen.py`, `samples_loader.py`, `seed.py` (demo data only with `KAVACH_SEED_DEMO=1`) |
 
-## Data model (SQLite)
-`roles(name, search_scope, permissions)` · `employees(employee_id, name, department)` ·
-`users(username, name, password_hash, role, department, employee_id)` · `doc_types(name, keywords)` ·
-`documents(id, filename, mime, size, doc_type, type_source, department, owner_employee_id, is_scan, wrapped_key, cipher_sha3, …, expires_at)` ·
-`docs_fts(doc_id, filename, content)` (FTS5) · `delete_requests(…)` · `audit_log(id, ts, username, role, action, doc_id, doc_name, detail, prev_hash, hash)` ·
-`audit_checkpoints(upto_id, chain_hash, ts, signature)`.
+## Data model (SQLite, one file)
+- **Organisation:** `roles` (rank, label, scope, permissions, approval rules) · `employees` · `users` · `app_settings`
+  (incl. `master_key_id`, recovery state) · `doc_types`.
+- **Documents:** `documents` (wrapped key, cipher hash, owner, department, type, expiry) · `docs_fts` (FTS5) ·
+  `rag_chunks` · `delete_requests` · `upload_requests` · `approval_requests`.
+- **Sign-in:** `login_challenges` · `trusted_devices` · `account_tokens`.
+- **Audit:** `audit_log` (append-only, hash chain) · `audit_checkpoints` (ML-DSA-65).
+- **Flagged features:** `decoys`, `alerts`, `incidents`, `data_requests`, `support_tickets`, `sales_leads`,
+  `usage_events`, `exp_events`, `quota_hits`.
 
 ## Module map (apps/api/kavach)
 `config.py` settings/env · `crypto.py` AES-GCM, hybrid KEM, ML-DSA, key derivation · `vault.py` upload pipeline,
@@ -46,4 +68,6 @@ decrypt, crypto-shred · `ocr.py` extraction/OCR · `classify.py` type rules + O
 ## Control plane (6 Dec 2026)
 Sign-up, payment, provisioning, scale-to-zero, renewals and the staff console live in a separate package,
 [control-plane/](../control-plane/README.md), with a small cell agent on every company server (Caddy → agent → app).
-Decisions: [docs/adr/](adr/README.md). Operations: [runbooks/control-plane.md](runbooks/control-plane.md).
+Decisions: ADR-0011 and ADR-0016 to ADR-0022 ([docs/adr/](adr/README.md)). Operations:
+[runbooks/control-plane.md](runbooks/control-plane.md). It never holds documents, OCR text or keys; nightly backups
+are encrypted on the company server before upload. Still to come: [FUTURE_UPDATES.md](FUTURE_UPDATES.md).

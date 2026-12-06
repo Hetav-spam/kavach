@@ -1,4 +1,4 @@
-# 0003. PostgreSQL records database with append-only ledgers
+# 0018. PostgreSQL records database with append-only ledgers
 
 **Status:** accepted, 6 Dec 2026
 

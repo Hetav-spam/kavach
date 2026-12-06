@@ -1,4 +1,4 @@
-# 0005. Renewal lifecycle: grace 7, read-only to 30, stop 30, delete 90
+# 0020. Renewal lifecycle: grace 7, read-only to 30, stop 30, delete 90
 
 **Status:** accepted, 6 Dec 2026 (owner: shut down after 1 month, delete later, remind on time; plan §4b)
 

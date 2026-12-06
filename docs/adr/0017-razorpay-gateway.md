@@ -1,4 +1,4 @@
-# 0002. Razorpay as the payment gateway
+# 0017. Razorpay as the payment gateway
 
 **Status:** proposed, 6 Dec 2026 (owner's choice pending; BillDesk and Cashfree were the alternatives)
 

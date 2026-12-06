@@ -1,4 +1,4 @@
-# 0001. Control plane is a separate package
+# 0016. Control plane is a separate package
 
 **Status:** accepted, 6 Dec 2026
 

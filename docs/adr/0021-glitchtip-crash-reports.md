@@ -1,4 +1,4 @@
-# 0006. Self-hosted GlitchTip for crash reports
+# 0021. Self-hosted GlitchTip for crash reports
 
 **Status:** accepted, 6 Dec 2026 (plan §4c)
 

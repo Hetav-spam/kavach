@@ -1,4 +1,4 @@
-# 0007. UPI AutoPay renewals and nightly encrypted backups
+# 0022. UPI AutoPay renewals and nightly encrypted backups
 
 **Status:** accepted, 6 Dec 2026 (owner-approved plan; built while the owner was away, gateway Razorpay confirmed 6 Dec)
 
@@ -17,7 +17,7 @@
 ## Backups
 - The company server encrypts its own backup (AES-256-GCM, 4 MiB chunks, key = HKDF-SHA256 of its master key with a
   random salt and the company id). Harkeswanen stores ciphertext it cannot read; the master key is never in a backup,
-  so a restore needs the owner's copy of it (Recovery Kit, app PR 25).
+  so a restore needs the owner's copy of it (Recovery Kit, ADR-0006).
 - SQLite databases are copied with the online backup API (consistent while the app runs); -wal/-shm files are skipped.
 - Upload goes straight to a private Object Storage bucket in Hyderabad (another region than the servers) through a
   write-only pre-authenticated link for that one object, valid 2 hours and deleted once the server reports the size

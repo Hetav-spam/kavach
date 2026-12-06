@@ -1,4 +1,4 @@
-# 0004. Scale-to-zero with office hours, a wake gate and a cell agent
+# 0019. Scale-to-zero with office hours, a wake gate and a cell agent
 
 **Status:** accepted, 6 Dec 2026 (production plan §3b, §3c)
 

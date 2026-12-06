@@ -5,7 +5,7 @@ sleeps outside office hours and wakes through the gate; renewals, reminders, shu
 Harkeswanen staff see customers, revenue, renewals and servers in one console.
 
 It never holds documents, OCR text, employee files or master keys. Design source: the commercial production plan
-(sections 3b, 3c, 4, 4b, 4c, 7) and `docs/research/costing/oracle_per_install.py`. Decisions: `docs/adr/0001`–`0006`.
+(sections 3b, 3c, 4, 4b, 4c, 7) and `docs/research/costing/oracle_per_install.py`. Decisions: `docs/adr/0016`–`0022`.
 
 ```
 control-plane/
@@ -90,6 +90,6 @@ sequenceDiagram
 - Cloud AI is written to a server at provisioning when the company has it on (default off). The app does not yet
   have an AI fallback chain (`KAVACH_AI_FALLBACK` is set but unused until it does).
 - AutoPay needs Subscriptions enabled on the Razorpay account and the `subscription.*` webhook events. A mandate is
-  for one amount; any change asks the owner to approve again (ADR 0007).
+  for one amount; any change asks the owner to approve again (ADR 0022).
 - Backups can only be restored with the company's master key, which Harkeswanen never holds: the owner's Recovery
-  Kit (app PR 25) is what makes a restore possible. Single-PUT upload limits one backup to 50 GiB.
+  Kit (PR 25, ADR-0006) is what makes a restore possible. Single-PUT upload limits one backup to 50 GiB.

@@ -36,7 +36,7 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 ## 2. Data protection and compliance (DPDP Act 2023)
 - [ ] Privacy policy, terms, refund policy, cookie notice pages (Invaq `apps/site` pattern); lawyer review
 - [ ] Data processing agreement template for customer companies (Kavach is their processor)
-- [ ] Data map + retention policy (what, where, how long), as Invaq ADR-0013
+- [ ] Data map + retention policy (what, where, how long), as Invaq ADR-0013: data map written ([compliance/DATA_MAP.md](compliance/DATA_MAP.md)); retention policy page still open
 - [ ] Employee data export and deletion on request (crypto-shred exists; add an export ZIP)
 - [ ] Master key escrow procedure per customer (lost key = lost data): runbook + owner sign-off
 - [ ] Encrypted off-site backups of `/data` (vault + DB) per install; restore drill done once
@@ -64,7 +64,7 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 - [ ] Update procedure (pull image, migrate, roll back) tested on a staging install
 
 ## 4. Billing
-- [x] Control plane built (`control-plane/`, ADR 0001–0006): pay first then provision, renewal reminders −30/−14/−7/−3/−1, grace 7 days, read-only to day 30, stop day 30, delete day 90 with a signed certificate; wake gate; after-hours credits; Always on; staff console
+- [x] Control plane built (`control-plane/`, ADR 0016–0021): pay first then provision, renewal reminders −30/−14/−7/−3/−1, grace 7 days, read-only to day 30, stop day 30, delete day 90 with a signed certificate; wake gate; after-hours credits; Always on; staff console
 - [x] Gateway: Razorpay (owner, 6 Dec)
 - [ ] Open the Harkeswanen merchant account (KYC)
 - [ ] Razorpay test-mode run end to end: sign-up → UPI test payment → server ready email → wake → renewal → credit pack; then live keys
@@ -76,13 +76,14 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 - [ ] Seller details for GST invoices (legal name, GSTIN, state code, address); SAC 998315 checked by the accountant
 - [ ] Alembic migrations for the records database before the first schema change after launch
 - [ ] App follow-ups after the rename: banner from `/_cell/status`, after-hours permission synced from the permission matrix, cloud-AI admin switch + Gemini → Ollama fallback in the app
-- [x] Nightly encrypted backups of each company server built (ADR 0007; deleted on day 90)
+- [x] Nightly encrypted backups of each company server built (ADR 0022; deleted on day 90)
 - [ ] Backup bucket `vaqard-backups` in Hyderabad + policy + `CP_OCI_BACKUP_*` set (runbook control-plane.md §5), then one restore drill on a test company
-- [ ] Recovery Kit (app PR 25) merged before launch: a backup can only be restored with the owner's master key
+- [x] Recovery Kit merged (PR 25, ADR-0006): the owner holds the master key, which a backup restore needs
 - [x] UPI AutoPay renewals built (Razorpay Subscriptions; mandate re-approval when the amount changes; hand renewal cancels the mandate)
 - [ ] Enable Subscriptions on the Razorpay account and add the `subscription.*` webhook events (authenticated, activated, charged, pending, halted, cancelled, completed)
 - [ ] Owner approves the 6 Dec prices (Starter ₹49/₹44 + ₹1,999, Business ₹79/₹69 + ₹2,499, Enterprise ₹119/₹105, Enterprise Plus ₹105/₹95; `costing/oracle_per_install.py`)
 - [ ] Plans and seat limits enforced by the API (Invaq `packages/billing` pattern)
+- [ ] Razorpay checkout + signed webhook (owner, 6 Dec: Razorpay replaces BillDesk); invoices with GST
 - [ ] Trial length and what happens when it ends
 
 ## 5. CI/CD and security
@@ -91,7 +92,7 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 - [x] Dependency audit (`pnpm audit`, `pip-audit`) and gitleaks on every PR; Dependabot weekly
 - [x] Actions pinned to commit SHAs
 - [ ] Turn on Dependabot alerts + security updates: GitHub → Settings → Code security (owner, Hetav-spam account)
-- [ ] OWASP Top 10 review written (`docs/security/`), as Invaq's
+- [x] OWASP Top 10 review written ([security/OWASP_TOP10_REVIEW.md](security/OWASP_TOP10_REVIEW.md)); its open gaps: CSP, admin TOTP, signed images, uptime alerts, malware scan
 - [x] No secrets in terminal output, logs or audit details (demo password server-side only, masked failed-login names, masked IDs in search audit, masked emails, query-free access logs, no 422 echo, key recovery refuses a terminal; `test_no_leaks.py`)
 - [ ] Re-record the demo video with the updated recording tools (terminal now reads the password hidden)
 - [x] Content-Security-Policy on every HTML page (`script-src 'self'`, `object-src 'none'`, `frame-ancestors 'self'`); API responses keep `default-src 'none'`
