@@ -38,7 +38,7 @@
 - Two-factor sign-in: admins (company settings or the role ladder) must add an authenticator app (TOTP, RFC 6238) before they can do anything else; anyone else may opt in. The secret is sealed with AES-256-GCM under a key derived from the master key, codes cannot be reused, backup codes are stored only as keyed hashes, and a reset by a manager above is audited (`2fa_reset`) and ends the person's sessions.
 - Content-Security-Policy on every app page: scripts and styles only from the install itself, no plugins, no framing by other sites.
 - Signed releases: images on ghcr.io are signed with cosign by the release workflow (keyless, GitHub OIDC) and carry an SBOM and provenance; `deploy/update.sh` refuses an image whose signature is not from that workflow on main.
-- Uptime: an hourly check of each install's `/api/health` opens a GitHub issue on failure.
+- Uptime: a free outside monitor checks each install's `/api/health` every 5 minutes and emails the owner on failure.
 
 - Split recovery key (`split_recovery`): the recovery kit can be n Shamir shares over GF(256) (any k rebuild the key, k-1 reveal nothing; coefficients from the OS CSPRNG). Shares carry the key's public fingerprint and a checksum; `scripts/recover_key.py` rebuilds offline and checks the fingerprint before writing. Kavach keeps no share.
 - Insider alerts (`insider_alerts`): rules run after the audit row is written, in a subclass of the audit log, so the table, triggers and hash chain are unchanged; alert emails carry no file names.

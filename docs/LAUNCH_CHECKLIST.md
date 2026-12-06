@@ -49,9 +49,7 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 - [ ] `KAVACH_SEED_DEMO=0`, `KAVACH_FEATURES` chosen per plan, `KAVACH_CORS_ORIGINS` unset (watermark is now always on; email codes switch on by themselves once `KAVACH_SMTP_HOST` and `KAVACH_SMTP_FROM` are set)
 - [ ] Website (`site` flag): owner approves pricing, then set `PRICING.published = true` in `apps/web/src/site/content.ts` (hidden until then), a lawyer reviews Privacy and Terms, and a real security contact address replaces "your Kavach contact or vaquah.in" on the disclosure page
 - [ ] Decide whether `guide` is on for customers (tour, Guide drawer, checklist, vault health); it adds two once-a-day audit entries per user (`verify`, `access_view`)
-- [x] Uptime check: hourly GitHub Actions job (`uptime.yml`) opens an `uptime` issue when `/api/health` fails and closes it on recovery (GitHub emails the repo watchers)
-- [ ] Set the repo variable `UPTIME_URLS` (Settings → Secrets and variables → Actions → Variables) to every install's `https://<host>/api/health`, space-separated (defaults to kavach.vaquah.in); watch the repo so issue emails arrive
-- [ ] Optional: a free external monitor with 5-minute checks (e.g. UptimeRobot) per install, since scheduled Actions can run late
+- [ ] Uptime check per install with a free outside monitor (owner creates the account): UptimeRobot free plan, HTTP(S) monitor on `https://<host>/api/health` every 5 minutes, expect status 200 and keyword `"ok":true`, email alert to the owner. No GitHub Actions minutes used (hourly Action dropped 6 Dec, minutes ran out)
 - [ ] Error reporting (Sentry, PII scrubbed)
 - [x] Signed images: `release.yml` builds on every push to main, pushes `ghcr.io/hetav-spam/kavach` (`:main`, `:sha-…`) with SBOM and provenance, signs with cosign (keyless, GitHub OIDC); `deploy/update.sh` verifies the signature and runs only that digest
 - [ ] Each server: install cosign, `docker login ghcr.io` with a token that can only read packages (owner creates it), then switch updates from `git pull` + `--build` to `sudo sh deploy/update.sh`
