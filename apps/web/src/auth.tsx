@@ -6,8 +6,8 @@ interface AuthState {
   user: User | null;
   config: AppConfig | null;
   ready: boolean;
-  /** Password sign-in. Returns the pending code challenge when the server emailed one (email_otp), else null. */
-  login: (username: string, password: string) => Promise<OtpPending | null>;
+  /** Password sign-in (null = one-click demo account). Returns the pending code challenge when one was sent, else null. */
+  login: (username: string, password: string | null) => Promise<OtpPending | null>;
   /** Finish a sign-in or setup answer: store the session, or return the emailed-code challenge. */
   finish: (res: SignIn) => OtpPending | null;
   /** Store a token + user returned by setup or a password change. */
@@ -17,7 +17,8 @@ interface AuthState {
   refreshConfig: () => Promise<void>;
 }
 
-export type OtpPending = { challenge: string; email: string };
+/** A second sign-in step: an emailed code (email) or an authenticator app code (totp: true). */
+export type OtpPending = { challenge: string; email: string; totp?: boolean };
 
 const Ctx = createContext<AuthState | null>(null);
 
@@ -87,6 +88,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const finish = useCallback(
     (res: SignIn): OtpPending | null => {
       if ("otp_required" in res) return { challenge: res.challenge, email: res.email };
+      if ("totp_required" in res) return { challenge: res.challenge, email: "", totp: true };
       setSession(res.token, res.user);
       return null;
     },
@@ -94,8 +96,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const login = useCallback(
-    async (username: string, password: string) => {
-      const pending = finish(await api.login(username, password));
+    async (username: string, password: string | null) => {
+      const pending = finish(await (password === null ? api.demoLogin(username) : api.login(username, password)));
       if (!pending && !config) void refreshConfig();
       return pending;
     },

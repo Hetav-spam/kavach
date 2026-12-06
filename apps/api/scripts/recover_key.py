@@ -3,7 +3,7 @@
     python scripts/recover_key.py share-1.txt share-3.txt share-5.txt > secrets/master_key
 
 Reads the share line from each file (or from the arguments themselves), checks every checksum, the threshold and the
-key ID, and prints the 64-character key. Nothing is sent anywhere. Run it on the new server, offline if you can.
+key ID, and writes the 64-character key to standard output, which must be redirected to a file (it refuses a terminal). Nothing is sent anywhere. Run it on the new server, offline if you can.
 """
 from __future__ import annotations
 
@@ -35,6 +35,9 @@ def main(args: list[str]) -> int:
         print("The rebuilt key does not match the kit's key ID. Check that the shares are from the same kit.",
               file=sys.stderr)
         return 1
+    if sys.stdout.isatty():  # never paint the master key on a screen, a recording or a terminal scrollback
+        print("Key verified, but not shown. Redirect the output to a file: ... > secrets/master_key", file=sys.stderr)
+        return 3
     print(f"Key ID {expected} verified.", file=sys.stderr)
     print(master.hex())
     return 0

@@ -17,6 +17,7 @@ from urllib.parse import quote
 
 from cryptography.exceptions import InvalidTag
 from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Query, Request, UploadFile
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
@@ -32,6 +33,7 @@ from . import progress as progress_mod
 from . import proofs as proofs_mod
 from . import search as search_mod
 from . import shamir
+from . import totp as totp_mod
 from . import watermark
 from .audit import AuditLog, now_iso
 from .auth import (LOCKOUT_MINUTES, LoginRefused, User, authenticate, can_open, hash_password, issue_token,
@@ -39,11 +41,19 @@ from .auth import (LOCKOUT_MINUTES, LoginRefused, User, authenticate, can_open, 
 from .config import ALL_FEATURES, ALWAYS_ON, MIN_SETUP_CODE, VERSION, Settings, load_settings
 from .crypto import FILE_CIPHER_NAME, KEY_WRAP_NAME, KeyRing, read_master_secret, shannon_entropy
 from .db import Database
+from .masking import mask_ids
 from .ocr import tesseract_available
 from .quota import Quota
 from .ratelimit import RateLimiter
 from .seed import DEMO_LOGINS, DEMO_PASSWORD, seed_config, seed_people
 from .vault import VaultError, crypto_shred, doc_types, open_plaintext, store
+
+# App and website pages: scripts only from this server (no inline script, no eval), no plug-ins, no framing by other
+# sites, and requests only back to this server. Inline style attributes stay allowed for React's style props;
+# blob: is for documents opened in the viewer (decrypted in memory, never on disk).
+PAGE_CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:;"
+            " font-src 'self'; connect-src 'self'; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self';"
+            " object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'")
 
 AUDIT_CHAIN_NAME = "SHA3-256 hash chain, ML-DSA-65 signed checkpoints"
 
@@ -67,6 +77,17 @@ def _doc_json(row) -> dict:
 
 _EMAIL = r"^[^@\s]{1,64}@[^@\s]{1,190}\.[^@\s]{2,}$"
 _DEVICE = Field(default="", max_length=128)
+
+
+def masked_name(text: str) -> str:
+    """'r•••• (9 chars)': enough to spot repeated guesses, too little to rebuild a password typed in the wrong box."""
+    text = text.strip()
+    return f"{text[:1]}•••• ({len(text)} chars)" if text else "?"
+
+
+class DemoLoginBody(BaseModel):
+    username: str = Field(max_length=64)
+    device_id: str = _DEVICE
 
 
 class LoginBody(BaseModel):
@@ -129,6 +150,18 @@ class SetupBody(BaseModel):
     role_label: str = Field(default="Administrator", min_length=2, max_length=60)
     email: str | None = Field(None, pattern=_EMAIL, max_length=254)
     device_id: str = _DEVICE
+
+
+class TotpCodeBody(BaseModel):
+    code: str = Field(min_length=6, max_length=12)  # 6 digits from the app, or a backup code like "k7f3-9q2m"
+
+
+class TotpLoginBody(TotpCodeBody):
+    challenge: str = Field(max_length=1024)
+
+
+class TotpDisableBody(TotpCodeBody):
+    password: str = Field(max_length=256)
 
 
 class PasswordBody(BaseModel):
@@ -227,6 +260,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app = FastAPI(title="Vaqard", version=VERSION, lifespan=lifespan, docs_url="/api/docs", openapi_url="/api/openapi.json")
     app.state.settings, app.state.db, app.state.keys, app.state.audit, app.state.rag = settings, db, keys, audit, rag
     limiter = app.state.limiter = RateLimiter()
+
+    @app.exception_handler(RequestValidationError)
+    async def validation_error(request: Request, exc: RequestValidationError):
+        """422 without echoing what was sent: a too-long password or code must not come back in the response."""
+        return JSONResponse({"detail": [{"loc": e.get("loc"), "msg": e.get("msg"), "type": e.get("type")}
+                                        for e in exc.errors()]}, status_code=422)
     body_cap = (settings.max_upload_mb + 1) * 1024 * 1024  # largest upload plus form overhead
 
     def client_ip(request: Request) -> str:
@@ -277,6 +316,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         resp.headers.setdefault("Cross-Origin-Opener-Policy", "same-origin")
         if request.url.path.startswith("/api/"):
             resp.headers.setdefault("Cache-Control", "no-store")
+        if resp.headers.get("content-type", "").startswith("text/html"):  # files served from the vault set their own
+            resp.headers.setdefault("Content-Security-Policy", PAGE_CSP)
         return resp
 
     # ---- the gate ------------------------------------------------------------------------------------------------
@@ -285,10 +326,19 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             raise HTTPException(401, "Sign in required")
         return user_from_token(db, authorization[7:].strip(), keys.jwt_secret)
 
+    def totp_required(user: User) -> bool:
+        """Company settings or the role ladder (which can grant anything) need an authenticator app."""
+        return settings.admin_2fa and (user.can("admin.manage") or user.can("roles.manage"))
+
+    def needs_2fa_setup(user: User) -> bool:
+        return totp_required(user) and not user.totp_enabled
+
     def require(permission: str) -> Callable[[User], User]:
         def dep(user: Annotated[User, Depends(current_user)]) -> User:
             if user.must_change_password:
                 raise HTTPException(403, "Change your temporary password first")
+            if needs_2fa_setup(user):
+                raise HTTPException(403, "Set up two-factor sign-in first")
             if not user.can(permission):
                 audit.record(user.username, user.role, "denied", detail=f"missing permission {permission}")
                 raise HTTPException(403, "Not allowed for your role")
@@ -309,6 +359,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         """doc.upload for the role's scope, or an employee answering an open upload request for their own record."""
         if user.must_change_password:
             raise HTTPException(403, "Change your temporary password first")
+        if needs_2fa_setup(user):
+            raise HTTPException(403, "Set up two-factor sign-in first")
         if user.can("doc.upload") or org.open_request_count(db, user.employee_id):
             return user
         reason = "no open upload request" if user.employee_id else "missing permission doc.upload"
@@ -379,7 +431,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "recovery_key_pending": recovery_key_pending(),
             "setup_code_required": True,  # no public sign-up: a fresh install opens only with the server's code
             "setup_locked": len(settings.setup_code) < MIN_SETUP_CODE,
-            "demo": {"password": DEMO_PASSWORD, "logins": DEMO_LOGINS} if settings.seed_demo else None,
+            "demo": {"logins": DEMO_LOGINS} if settings.seed_demo else None,  # the password never leaves the server
             "key_wrap": KEY_WRAP_NAME,
             "file_cipher": FILE_CIPHER_NAME,
             "audit_chain": AUDIT_CHAIN_NAME,
@@ -392,18 +444,32 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         try:
             user = authenticate(db, username, body.password)
         except LoginRefused as exc:
-            audit.record(username[:64] or "?", "-", "login_failed", detail=exc.reason)
+            # An unknown name may be a password typed in the wrong box: keep only a hint of it in the audit log.
+            who = username[:64] if exc.reason != "unknown user" else masked_name(username)
+            audit.record(who, "-", "login_failed", detail=exc.reason)
             if exc.locked:
                 raise HTTPException(429, f"Too many failed attempts. Try again in {LOCKOUT_MINUTES} minutes "
                                          "or ask an admin to reset your password.")
             raise HTTPException(401, "Wrong username or password")
         return session_or_code(user, body.device_id)
 
+    @app.post("/api/auth/demo", dependencies=[Depends(ip_limit("login"))])
+    def demo_login(body: DemoLoginBody):
+        """Demo mode only: one-click sign-in for the fictional demo accounts, so the shared password is never shown."""
+        username = body.username.strip().lower()
+        if not settings.seed_demo or username not in {d["username"] for d in DEMO_LOGINS}:
+            raise HTTPException(404, "Not found")
+        try:
+            user = authenticate(db, username, DEMO_PASSWORD)
+        except LoginRefused as exc:
+            audit.record(username, "-", "login_failed", detail=f"demo: {exc.reason}")
+            raise HTTPException(401, "This demo account is not available")
+        return session_or_code(user, body.device_id)
+
     def session_or_code(user: User, device_id: str) -> dict:
         """Issue the session, or (email_otp, browser not yet trusted) email a code and return a challenge."""
         if not settings.on("email_otp") or otp_mod.device_trusted(db, keys.jwt_secret, user, device_id):
-            audit.record(user.username, user.role, "login")
-            return {"token": issue_token(user, keys.jwt_secret, settings.jwt_ttl_minutes), "user": user.public()}
+            return finish_sign_in(user, "password")
         row = db.one("SELECT email FROM users WHERE username = ?", (user.username,))
         if not row or not row["email"]:
             audit.record(user.username, user.role, "login_failed", detail="no email on file for the sign-in code")
@@ -429,9 +495,107 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         except otp_mod.OtpError as exc:
             audit.record(pending["username"] if pending else "?", "-", "login_failed", detail=f"code: {exc.message}")
             raise HTTPException(exc.status, exc.message)
-        user = load_user_or_401(username)
-        audit.record(user.username, user.role, "login", detail="new browser verified by email code")
-        return {"token": issue_token(user, keys.jwt_secret, settings.jwt_ttl_minutes), "user": user.public()}
+        return finish_sign_in(load_user_or_401(username), "email code")
+
+    def finish_sign_in(user: User, via: str) -> dict:
+        """Last step of every sign-in: the session, or a two-factor challenge when the account uses an app."""
+        if user.totp_enabled:
+            audit.record(user.username, user.role, "totp_challenge", detail=f"after {via}")
+            return {"totp_required": True, "challenge": totp_mod.issue_challenge(keys.jwt_secret, user.username,
+                                                                                 user.token_version, via)}
+        audit.record(user.username, user.role, "login", detail="" if via == "password" else
+                     "new browser verified by email code")
+        return session(user)
+
+    def session(user: User) -> dict:
+        return {"token": issue_token(user, keys.jwt_secret, settings.jwt_ttl_minutes), "user": user_json(user)}
+
+    def user_json(user: User) -> dict:
+        return {**user.public(), "totp_required": totp_required(user)}
+
+    def check_second_factor(user: User, code: str) -> str:
+        """Accept an authenticator code (once per 30 s step) or an unused backup code. Returns "app" or "backup"."""
+        row = db.one("SELECT totp_secret, totp_last_step, totp_backup FROM users WHERE username = ?", (user.username,))
+        if not row or not row["totp_secret"]:
+            raise HTTPException(409, "Two-factor sign-in is not set up for this account")
+        throttle("otp", f"totp:{user.username}", user)
+        step = totp_mod.match_step(totp_mod.unseal(keys.jwt_secret, user.username, row["totp_secret"]), code,
+                                   row["totp_last_step"])
+        with db.tx() as c:
+            if step is not None:
+                c.execute("UPDATE users SET totp_last_step = ? WHERE username = ?", (step, user.username))
+                return "app"
+            left = totp_mod.use_backup_code(keys.jwt_secret, row["totp_backup"], code)
+            if left is not None:
+                c.execute("UPDATE users SET totp_backup = ? WHERE username = ?", (left, user.username))
+                return "backup"
+        audit.record(user.username, user.role, "login_failed", detail="two-factor: wrong code")
+        raise HTTPException(401, "That code didn't work. Use the current code from your authenticator app.")
+
+    @app.post("/api/auth/totp", dependencies=[Depends(ip_limit("otp"))])
+    def totp_verify(body: TotpLoginBody):
+        claims = totp_mod.read_challenge(keys.jwt_secret, body.challenge)
+        user = load_user_or_401(claims["sub"]) if claims else None
+        if user is None or claims.get("ver") != user.token_version:
+            raise HTTPException(410, "This sign-in has expired. Enter your password again.")
+        how = check_second_factor(user, body.code)
+        left = ""
+        if how == "backup":
+            n = len(json.loads(db.one("SELECT totp_backup FROM users WHERE username = ?",
+                                      (user.username,))["totp_backup"] or "[]"))
+            left = f"; backup code used, {n} left"
+        audit.record(user.username, user.role, "login", detail=f"two-factor ({how}) after {claims.get('via')}{left}")
+        return session(user)
+
+    # ---- two-factor enrolment -------------------------------------------------------------------------------------
+    @app.post("/api/me/2fa/start")
+    def totp_start(user: Annotated[User, Depends(current_user)]):
+        """Begin enrolment: a new secret (shown once as a QR code and as text) that becomes active after one code."""
+        if user.totp_enabled:
+            raise HTTPException(409, "Two-factor sign-in is already on")
+        throttle("otp", f"totp-start:{user.username}", user)
+        secret = totp_mod.new_secret()
+        with db.tx() as c:
+            c.execute("UPDATE users SET totp_pending = ? WHERE username = ?",
+                      (totp_mod.seal(keys.jwt_secret, user.username, secret), user.username))
+        issuer = f"{_company()} (Vaqard)" if _company() else "Vaqard"
+        uri = totp_mod.otpauth_uri(secret, user.username, issuer)
+        return {"secret": " ".join(secret[i:i + 4] for i in range(0, len(secret), 4)), "uri": uri,
+                "qr": totp_mod.qr_svg_data_uri(uri)}
+
+    @app.post("/api/me/2fa/enable")
+    def totp_enable(body: TotpCodeBody, user: Annotated[User, Depends(current_user)]):
+        row = db.one("SELECT totp_pending FROM users WHERE username = ?", (user.username,))
+        if not row or not row["totp_pending"]:
+            raise HTTPException(409, "Start the set-up again")
+        throttle("otp", f"totp:{user.username}", user)
+        secret = totp_mod.unseal(keys.jwt_secret, user.username, row["totp_pending"])
+        step = totp_mod.match_step(secret, body.code, 0)
+        if step is None:
+            raise HTTPException(422, "That code didn't match. Check the time on your phone and try the newest code.")
+        codes, hashes = totp_mod.new_backup_codes(keys.jwt_secret)
+        with db.tx() as c:  # other sessions end: they were opened without the second factor
+            c.execute("UPDATE users SET totp_secret = totp_pending, totp_pending = NULL, totp_last_step = ?,"
+                      " totp_backup = ?, token_version = token_version + 1 WHERE username = ?",
+                      (step, hashes, user.username))
+        fresh = load_user_or_401(user.username)
+        audit.record(user.username, user.role, "2fa_enable", detail="authenticator app; other sessions signed out")
+        return {**session(fresh), "backup_codes": codes}
+
+    @app.post("/api/me/2fa/disable")
+    def totp_disable(body: TotpDisableBody, user: Annotated[User, Depends(current_user)]):
+        if totp_required(user):
+            raise HTTPException(409, "Admins must keep two-factor sign-in on")
+        try:
+            authenticate(db, user.username, body.password)
+        except LoginRefused:
+            raise HTTPException(422, "Password is wrong")
+        check_second_factor(user, body.code)
+        with db.tx() as c:
+            c.execute("UPDATE users SET totp_secret = NULL, totp_pending = NULL, totp_backup = NULL,"
+                      " totp_last_step = 0, token_version = token_version + 1 WHERE username = ?", (user.username,))
+        audit.record(user.username, user.role, "2fa_disable")
+        return session(load_user_or_401(user.username))
 
     @app.post("/api/auth/otp/resend", status_code=204,
               dependencies=[Depends(feature("email_otp")), Depends(ip_limit("otp"))])
@@ -593,7 +757,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.get("/api/me")
     def me(user: Annotated[User, Depends(current_user)]):
-        return {**user.public(), "open_upload_requests": org.open_request_count(db, user.employee_id)}
+        return {**user_json(user), "open_upload_requests": org.open_request_count(db, user.employee_id)}
 
     @app.post("/api/me/password")
     def change_password(body: PasswordBody, user: Annotated[User, Depends(current_user)]):
@@ -611,7 +775,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                       " WHERE username = ?", (hash_password(body.new_password), user.username))
         fresh = load_user_or_401(user.username)
         audit.record(user.username, user.role, "password_change", detail="other sessions signed out")
-        return {"token": issue_token(fresh, keys.jwt_secret, settings.jwt_ttl_minutes), "user": fresh.public()}
+        return session(fresh)
 
     @app.post("/api/me/sign-out-everywhere", status_code=204)
     def sign_out_everywhere(user: Annotated[User, Depends(current_user)]):
@@ -838,7 +1002,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             if extra and guarded:
                 via += f" outside_scope_terms={guarded}"
             audit.record(user.username, user.role, "search",
-                         detail=f'q="{q[:120]}" scope={user.search_scope} results={len(results)}{via}'
+                         detail=f'q="{mask_ids(q[:120])[0]}" scope={user.search_scope} results={len(results)}{via}'
                                 + (f"; approved ticket #{ticket}" if ticket else ""))
         return {"query": q, "scope": user.search_scope, "total": len(results), "results": results, **extra}
 
@@ -1030,7 +1194,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     _USER_FIELDS = ("SELECT u.username, u.name, u.role, r.label AS role_label, r.rank, u.department, u.employee_id,"
                     " u.active, u.must_change_password, u.locked_until, u.created_at, u.email, u.approvals_override,"
-                    " r.approvals AS role_approvals, r.permissions AS role_permissions FROM users u"
+                    " r.approvals AS role_approvals, r.permissions AS role_permissions, u.totp_secret IS NOT NULL AS totp_enabled"
+                    " FROM users u"
                     " JOIN roles r ON r.name = u.role")
 
     def _user_json(row) -> dict:
@@ -1039,6 +1204,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         override, perms = d.pop("approvals_override"), frozenset(json.loads(d.pop("role_permissions")))
         d["approvals"] = sorted(access.effective_approvals(d.pop("role_approvals"), override, perms))
         d["approvals_own"] = override is not None  # set for this person, not inherited from the role
+        d["totp_enabled"] = bool(d["totp_enabled"])
         return d
 
     def _check_approvals(user: User, role: str, rules: list[str] | None, who: str) -> str | None:
@@ -1180,8 +1346,21 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             problem = access.lockout_problem(c)
             if problem:
                 raise HTTPException(409, problem)
+        shown = {k: (otp_mod.mask_email(v) if k == "email" and v else v) for k, v in changes.items()}
         audit.record(user.username, user.role, "user_update",
-                     detail=f"{username}: " + ", ".join(f"{k}={v}" for k, v in changes.items()))
+                     detail=f"{username}: " + ", ".join(f"{k}={v}" for k, v in shown.items()))
+        return _user_json(db.one(f"{_USER_FIELDS} WHERE u.username = ?", (username,)))
+
+    @app.post("/api/users/{username}/reset-2fa")
+    def reset_2fa(username: str, user: Annotated[User, Depends(require("people.manage"))]):
+        """Lost phone: a manager above them turns the person's two-factor off; they set it up again at next sign-in."""
+        if username == user.username:
+            raise HTTPException(409, "Another admin must reset your two-factor sign-in")
+        _target(user, username, "reset two-factor of")
+        with db.tx() as c:
+            c.execute("UPDATE users SET totp_secret = NULL, totp_pending = NULL, totp_backup = NULL,"
+                            " totp_last_step = 0, token_version = token_version + 1 WHERE username = ?", (username,))
+        audit.record(user.username, user.role, "2fa_reset", detail=f"{username}: two-factor removed, sessions ended")
         return _user_json(db.one(f"{_USER_FIELDS} WHERE u.username = ?", (username,)))
 
     @app.post("/api/users/{username}/reset-password")

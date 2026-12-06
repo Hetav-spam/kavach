@@ -6,6 +6,7 @@ import { PageHeader } from "../components/Layout";
 import { StackedLogo } from "../components/Logo";
 import { useToast } from "../components/Toast";
 import { MyDataCard } from "../components/DataRequests";
+import { TwoFactorCard, TwoFactorSetup } from "../components/TwoFactor";
 
 /** Change password form. `forced` = shown full-screen after an admin set a temporary password. */
 export function PasswordForm({ forced = false }: { forced?: boolean }) {
@@ -66,6 +67,24 @@ export function ForcedPasswordChange() {
   );
 }
 
+/** Admins must turn on two-factor sign-in before they can use Vaqard (KAVACH_ADMIN_2FA, on by default). */
+export function ForcedTwoFactor() {
+  const { logout } = useAuth();
+  return (
+    <div className="login-page">
+      <div className="login-brand"><StackedLogo height={72} /></div>
+      <div className="card stack" style={{ width: "min(440px, 100%)" }}>
+        <div>
+          <h2>Turn on two-factor sign-in</h2>
+          <p className="muted">Your account can manage the whole company, so it needs a second step at sign-in: a code from an authenticator app on your phone.</p>
+        </div>
+        <TwoFactorSetup />
+        <button className="btn btn-ghost btn-block" onClick={logout}><LogOut size={16} /> Sign out</button>
+      </div>
+    </div>
+  );
+}
+
 export function Account() {
   const { user, logout, config } = useAuth();
   const toast = useToast();
@@ -83,6 +102,7 @@ export function Account() {
       <PageHeader title="Account" subtitle={user ? `${user.name} · ${user.username} · ${user.role_label ?? user.role}` : undefined} />
       <div className="grid-2">
         <PasswordForm />
+        <TwoFactorCard />
         <div className="card stack">
           <h3><LogOut size={18} /> Sessions</h3>
           <p className="muted">Lost a phone or signed in on a shared computer? End every session, including this one.</p>

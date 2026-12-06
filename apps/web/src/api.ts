@@ -13,6 +13,9 @@ export interface User {
   permissions: string[];
   search_scope: SearchScope;
   must_change_password?: boolean;
+  totp_enabled?: boolean;
+  /** Admins must use an authenticator app (KAVACH_ADMIN_2FA). */
+  totp_required?: boolean;
   /** The role's display name, as the company named it (e.g. "Head of department"). */
   role_label?: string;
   /** Level on the company's role ladder; higher is more senior. */
@@ -187,7 +190,7 @@ export interface AppConfig {
   setup_locked?: boolean;
   recovery_key_pending?: boolean;
   /** Present only when the server runs in demo mode (fictional data). */
-  demo: { password: string; logins: DemoLogin[] } | null;
+  demo: { logins: DemoLogin[] } | null;
   doc_types: string[];
   departments: string[];
   key_wrap: string;
@@ -316,6 +319,7 @@ export interface Account {
   email?: string | null;
   active: boolean;
   must_change_password: boolean;
+  totp_enabled?: boolean;
   locked_until: string | null;
   created_at: string | null;
   role_label?: string;
@@ -461,7 +465,8 @@ export function deviceId(): string {
 
 export type Session = { token: string; user: User };
 /** Login or setup answer: a session, or (email_otp) a code was emailed to the masked address. */
-export type SignIn = Session | { otp_required: true; challenge: string; email: string };
+export type SignIn = Session | { otp_required: true; challenge: string; email: string } | { totp_required: true; challenge: string };
+export type TotpEnrolment = { secret: string; uri: string; qr: string };
 
 export const tokenStore = {
   get: (): string | null => sessionStorage.getItem(TOKEN_KEY),
@@ -573,8 +578,15 @@ export const api = {
 
   login: (username: string, password: string) =>
     json<SignIn>("/auth/login", post({ username, password, device_id: deviceId() }), { silent: true }),
+  /** Demo mode only: the server signs in a fictional demo account; the shared password never reaches the browser. */
+  demoLogin: (username: string) => json<SignIn>("/auth/demo", post({ username, device_id: deviceId() }), { silent: true }),
   verifyOtp: (challenge: string, code: string) =>
-    json<Session>("/auth/otp", post({ challenge, code, device_id: deviceId() }), { silent: true }),
+    json<SignIn>("/auth/otp", post({ challenge, code, device_id: deviceId() }), { silent: true }),
+  verifyTotp: (challenge: string, code: string) => json<Session>("/auth/totp", post({ challenge, code }), { silent: true }),
+  totpStart: () => json<TotpEnrolment>("/me/2fa/start", post(), { silent: true }),
+  totpEnable: (code: string) => json<Session & { backup_codes: string[] }>("/me/2fa/enable", post({ code }), { silent: true }),
+  totpDisable: (password: string, code: string) => json<Session>("/me/2fa/disable", post({ password, code }), { silent: true }),
+  resetTotp: (username: string) => json<Account>(`/users/${encodeURIComponent(username)}/reset-2fa`, post(), { silent: true }),
   resendOtp: (challenge: string) => json<void>("/auth/otp/resend", post({ challenge }), { silent: true }),
   me: () => json<User>("/me", {}, { silent: true }),
   setup: (body: SetupBody) => json<SignIn>("/setup", post({ ...body, device_id: deviceId() }), { silent: true }),

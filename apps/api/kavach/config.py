@@ -83,6 +83,9 @@ class Settings:
     # Per-IP / per-user rate limits (ratelimit.py). On in every real install via load_settings (KAVACH_RATE_LIMITS=0
     # turns them off); off for Settings built directly in tests, which sign in many times a second.
     rate_limits: bool = False
+    # Admins (admin.manage) must use an authenticator app. On in real installs (KAVACH_ADMIN_2FA=0 turns it off; demo
+    # installs default to off); off for Settings built directly in tests.
+    admin_2fa: bool = False
 
     @property
     def vault_dir(self) -> Path:
@@ -130,4 +133,5 @@ def load_settings() -> Settings:
         smtp_tls=os.environ.get("KAVACH_SMTP_TLS", "starttls").strip().lower(),
         trust_proxy=os.environ.get("KAVACH_TRUST_PROXY", "0") == "1",
         rate_limits=os.environ.get("KAVACH_RATE_LIMITS", "1") != "0",
+        admin_2fa=os.environ.get("KAVACH_ADMIN_2FA", "0" if os.environ.get("KAVACH_SEED_DEMO") == "1" else "1") != "0",
     )

@@ -25,7 +25,7 @@ export function Login() {
     if (!location.hash || location.hash === "#/") location.hash = "#/documents";
   };
 
-  const doLogin = async (u: string, p: string) => {
+  const doLogin = async (u: string, p: string | null) => {
     setBusy(true);
     setError(null);
     try {
@@ -98,7 +98,7 @@ export function Login() {
             <div className="label">Demo login (fictional data)</div>
             <div className="demo-grid">
               {demo.logins.slice(0, 3).map((d) => (
-                <button key={d.username} className="demo-btn" disabled={busy} onClick={() => doLogin(d.username, demo.password)}>
+                <button key={d.username} className="demo-btn" disabled={busy} onClick={() => doLogin(d.username, null)}>
                   {icon(d.label)}
                   <strong>{d.label}</strong>
                   <span className="mono small">{d.username}</span>
@@ -112,14 +112,13 @@ export function Login() {
                 <ul>
                   {demo.logins.slice(3).map((d) => (
                     <li key={d.username}>
-                      <button className="link-btn" disabled={busy} onClick={() => doLogin(d.username, demo.password)}>
+                      <button className="link-btn" disabled={busy} onClick={() => doLogin(d.username, null)}>
                         {d.username}
                       </button>
                       <span className="muted small"> {d.hint}</span>
                     </li>
                   ))}
                 </ul>
-                <p className="muted small">All demo passwords: <span className="mono">{demo.password}</span></p>
               </details>
             )}
           </div>

@@ -29,9 +29,11 @@ docker compose down -v && docker compose up -d   # fresh vault, fresh audit log,
    `docker compose exec kavach python -c "import sqlite3;sqlite3.connect('/data/kavach.db').execute('UPDATE audit_log SET username=\"x\"')"`
    → `audit log is append-only: UPDATE blocked`.
 
-403 from the terminal:
+403 from the terminal. Never type a password into a command line: it shows on screen and recordings, and stays in shell
+history and `ps`. Read it without echo and send it on stdin:
 ```bash
-T=$(curl -s localhost:8080/api/auth/login -H 'content-type: application/json' -d '{"username":"hr.ops","password":"kavach123"}' | python3 -c 'import sys,json;print(json.load(sys.stdin)["token"])')
+read -rsp 'Password for hr.ops: ' PW; echo
+T=$(printf '{"username":"hr.ops","password":"%s"}' "$PW" | curl -s localhost:8080/api/auth/login -H 'content-type: application/json' --data @- | python3 -c 'import sys,json;print(json.load(sys.stdin)["token"])'); unset PW
 curl -i localhost:8080/api/documents/<finance-doc-id>/view -H "Authorization: Bearer $T"   # → 403
 ```
 
