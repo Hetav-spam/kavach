@@ -26,7 +26,7 @@ export function Audit() {
     try {
       const blob = await api.auditExport(action, outcome);
       const day = new Date().toISOString().slice(0, 10);
-      saveBlob(blob, `kavach-audit-${day}${outcome ? `-${outcome}` : ""}${action ? `-${action}` : ""}.xlsx`);
+      saveBlob(blob, `vaqard-audit-${day}${outcome ? `-${outcome}` : ""}${action ? `-${action}` : ""}.xlsx`);
       toast.success("Audit log exported to Excel. The export itself is recorded in the log.");
       void load();
     } catch {

@@ -80,7 +80,7 @@ def build_xlsx(audit: AuditLog, *, action: str | None, outcome: str | None, comp
         ("Rows", str(count)),
         ("Hash chain at export", f"{'intact' if chain.get('ok') else 'BROKEN at #' + str(chain.get('broken_at'))}, "
                                  f"{chain.get('checked', 0)} entries checked ({chain.get('hash_alg', 'SHA3-256')})"),
-        ("Note", "Read-only copy. The live log is append-only and hash-chained; verify it in Kavach, not here."),
+        ("Note", "Read-only copy. The live log is append-only and hash-chained; verify it in Vaqard, not here."),
     ]
     info.column_dimensions["A"].width, info.column_dimensions["B"].width = 24, 90
     for i, (k, v) in enumerate(facts, start=1):

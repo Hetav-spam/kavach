@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "Kavach · Encrypted HR Vault",
-  "short_name": "Kavach",
+  "name": "Vaqard · Encrypted HR Vault",
+  "short_name": "Vaqard",
   "description": "Encrypted HR documents with OCR search, role-based access and a tamper-evident audit log.",
   "start_url": "./",
   "scope": "./",

@@ -82,7 +82,7 @@ export function Alerts() {
     <>
       <PageHeader
         title="Alerts and decoys"
-        subtitle="Kavach watches the audit log for misuse: decoy files, bulk downloads, refusal bursts, after-hours access and pay-file sweeps."
+        subtitle="Vaqard watches the audit log for misuse: decoy files, bulk downloads, refusal bursts, after-hours access and pay-file sweeps."
         actions={<button className="btn btn-ghost" onClick={load} aria-label="Refresh"><RefreshCw size={16} /></button>}
       />
       <div className="stack">
@@ -95,7 +95,7 @@ export function Alerts() {
         {items === null ? (
           <SkeletonRows label="Loading alerts" />
         ) : items.length === 0 ? (
-          <div className="empty"><BellRing size={34} /><p>No alerts. Kavach is watching.</p></div>
+          <div className="empty"><BellRing size={34} /><p>No alerts. Vaqard is watching.</p></div>
         ) : (
           <div className="table-wrap">
             <table className="table">

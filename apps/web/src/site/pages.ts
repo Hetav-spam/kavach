@@ -55,7 +55,7 @@ const roles = () =>
   `<div class="kv-roles">${ROLES.map(([t, items]) => `<div><h3>${t}</h3><ul>${items.map((i) => `<li>${icon("check")}<span>${esc(i)}</span></li>`).join("")}</ul></div>`).join("")}</div>`;
 
 /** The hero's proof card: one file from the fictional sample vault, values as the product shows them. */
-const proofCard = () => `<figure class="kv-proofcard" aria-label="A sample file as Kavach stores it">
+const proofCard = () => `<figure class="kv-proofcard" aria-label="A sample file as Vaqard stores it">
   <div class="kv-proofcard-head"><span class="kv-tile">${icon("lock")}</span><div><b>offer_EMP0142.scan.pdf</b><span>Offer letter · Riya Sharma · EMP0142</span></div><span class="kv-badge kv-badge--success">Encrypted</span></div>
   <dl>
     <dt>Contents</dt><dd>AES-256-GCM, own key</dd>
@@ -92,7 +92,7 @@ function home(): SitePage {
   <div>
     <span class="kv-eyebrow-gold">Encrypted HR document vault</span>
     <h1>HR documents, encrypted and searchable, with proof.</h1>
-    <p class="kv-lead">Kavach locks every offer letter, payslip and scan before it is saved, reads the text so HR can find it in seconds, and records every view in a log nobody can quietly edit.</p>
+    <p class="kv-lead">Vaqard locks every offer letter, payslip and scan before it is saved, reads the text so HR can find it in seconds, and records every view in a log nobody can quietly edit.</p>
     <div class="kv-hero-cta">${btn(SITE.dashboard, "Open dashboard", "on-brand", true)}${btn("/security", "See how it's protected", "outline-brand")}</div>
     <ul class="kv-ticks"><li>${icon("check")}Encrypted before it touches the disk</li><li>${icon("check")}Scanned pages become searchable</li><li>${icon("check")}Every view in a hash-chained log</li></ul>
   </div>
@@ -106,7 +106,7 @@ ${section(`<div class="kv-site-facts">
 ${section(`${head("Features", "Everything an HR vault needs, nothing it shouldn't.", "Built for HR teams who handle offer letters, payslips, appraisals and relieving letters every day.")}
 <div class="kv-features">${FEATURES.slice(0, 6).map(featureCard).join("")}</div>
 <p class="kv-section-foot"><a href="/features">All features, including two-person deletion and retention rules ${icon("arrow")}</a></p>`, "tint")}
-${section(`${head("How it works", "From upload to proof in four steps.", "What happens to a file the moment HR drops it into Kavach.")}
+${section(`${head("How it works", "From upload to proof in four steps.", "What happens to a file the moment HR drops it into Vaqard.")}
 ${steps([
   ["Upload", "HR adds a PDF, Word file, image or phone scan and picks the employee."],
   ["Encrypt", "A fresh AES-256 key encrypts it in memory; the key is wrapped with ML-KEM-768 + X25519."],
@@ -114,9 +114,9 @@ ${steps([
   ["Search and prove", "The right people find it in seconds. Every view lands in the hash-chained audit log."],
 ])}`)}
 ${section(`${head("The dashboard", "Calm on the surface. Precise underneath.", "The dashboard shows each person only what their role can open, with the encryption facts in plain sight.")}
-<figure class="kv-shot"><img src="/site/shot-documents.png" alt="The Kavach Documents page for an admin: the navy vault card with cipher, key wrap and audit-chain facts above the document list" width="1280" height="800" loading="lazy"></figure>`, "tint")}
+<figure class="kv-shot"><img src="/site/shot-documents.png" alt="The Vaqard Documents page for an admin: the navy vault card with cipher, key wrap and audit-chain facts above the document list" width="1280" height="800" loading="lazy"></figure>`, "tint")}
 ${section(`${head("Who sees what", "Three roles. No accidental access.", "The role is checked on the server for every request, every search result and every download.")}${roles()}`)}
-${section(`${head("Security", "Proof, not promises.", "Kavach uses standard, published cryptography from the open-source Python cryptography library, and shows you the facts instead of slogans.")}
+${section(`${head("Security", "Proof, not promises.", "Vaqard uses standard, published cryptography from the open-source Python cryptography library, and shows you the facts instead of slogans.")}
 ${pipeline()}
 <p class="kv-section-foot">${btn("/security", "Read the security details", "outline-brand")}</p>`, "navy")}
 ${section(`${head("Pricing", "One private server per company.", "Each company gets its own server, its own master key and its own backups. Priced per employee, billed monthly or yearly.")}
@@ -127,8 +127,8 @@ ${section(`${head("FAQ", "Questions HR and IT ask first.", "Short, honest answer
 ${ctaBand()}`;
   return {
     path: "/",
-    title: "Kavach · Encrypted HR document vault with proof",
-    description: "Kavach encrypts every HR document with its own key, makes scanned pages searchable, and records every view in a tamper-evident audit log.",
+    title: "Vaqard · Encrypted HR document vault with proof",
+    description: "Vaqard encrypts every HR document with its own key, makes scanned pages searchable, and records every view in a tamper-evident audit log.",
     body,
     head: `<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: FAQ.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) })}</script>`,
   };
@@ -158,7 +158,7 @@ const MATRIX: [string, string, string, string][] = [
 
 function security(): SitePage {
   const body = `
-${innerHero("Security", "How Kavach protects every file.", "The algorithms, where the keys live, who can open what, and how you can check the audit log yourself. No \"military-grade\", just the facts.", [
+${innerHero("Security", "How Vaqard protects every file.", "The algorithms, where the keys live, who can open what, and how you can check the audit log yourself. No \"military-grade\", just the facts.", [
   ["Contents", "AES-256-GCM"], ["Key wrap", "ML-KEM-768 + X25519"], ["Audit hash", "SHA3-256 chain"], ["Checkpoints", "ML-DSA-65"],
 ])}
 ${section(`${head("Encryption at rest", "The plain file never touches the disk.", "From the moment HR uploads a document to the moment someone opens it.")}
@@ -174,14 +174,14 @@ ${section(`${head("Access control", "Who can open what.", "The server checks the
 ).join("")}</tbody></table></div>`, "tint")}
 ${section(`${head("Audit log", "Check the log yourself.", "Every upload, view, download, search, type change and deletion request is an entry. Each entry stores the SHA3-256 hash of the one before, so any edit breaks the chain. Admins can verify the whole chain in one click and seal a checkpoint signed with ML-DSA-65.")}
 <div class="kv-chainsample" aria-label="Sample audit chain"><span class="kv-chainsample-head">Audit chain · Operations (sample)</span><code>#41  view    hr.ops  offer_EMP0142.scan.pdf   prev 3a9e…  hash 7c21…</code><code>#40  search  hr.ops  q="relocation bonus"     prev d04b…  hash 3a9e…</code><code>#39  upload  hr.ops  offer_EMP0142.scan.pdf   prev 91fe…  hash d04b…</code></div>`)}
-${section(`${head("What we don't claim", "Plain limits, stated up front.", "Security pages that promise everything are hard to trust. Here is what Kavach does not do.")}
+${section(`${head("What we don't claim", "Plain limits, stated up front.", "Security pages that promise everything are hard to trust. Here is what Vaqard does not do.")}
 <div class="kv-features">${[
   ["AES itself isn't \"post-quantum\"", "It doesn't need to be: AES-256 is already considered quantum-safe. The post-quantum parts are the key wrap and the checkpoint signatures."],
   ["Admins are trusted", "An admin can open every department. That is why every admin view is logged and deletions need a second person."],
   ["A watermark deters, it doesn't prevent", "A downloaded copy carries the downloader's name and time. It discourages leaks and traces them; it can't stop a photo of a screen."],
 ].map(([t, p]) => `<div class="kv-feature"><h3>${t}</h3><p>${p}</p></div>`).join("")}</div>`, "tint")}
 ${ctaBand(["/#faq", "Read the FAQ"])}`;
-  return { path: "/security", title: "Security", description: "How Kavach encrypts every HR document (AES-256-GCM, ML-KEM-768 + X25519), who can open what, and how to verify the audit log yourself.", body };
+  return { path: "/security", title: "Security", description: "How Vaqard encrypts every HR document (AES-256-GCM, ML-KEM-768 + X25519), who can open what, and how to verify the audit log yourself.", body };
 }
 
 function featuresIndex(): SitePage {
@@ -189,7 +189,7 @@ function featuresIndex(): SitePage {
 ${innerHero("Features", "Everything an HR vault needs.", "Encrypted storage, search inside scans, automatic types, roles and a log nobody can quietly edit.", undefined, btn(SITE.dashboard, "Open dashboard", "on-brand", true))}
 ${section(`<div class="kv-features">${FEATURES.map(featureCard).join("")}</div>`, "tint")}
 ${ctaBand()}`;
-  return { path: "/features", title: "Features", description: "Every Kavach feature: encrypted storage, OCR search, automatic document types, roles, audit log, watermarks, two-person deletion and retention.", body };
+  return { path: "/features", title: "Features", description: "Every Vaqard feature: encrypted storage, OCR search, automatic document types, roles, audit log, watermarks, two-person deletion and retention.", body };
 }
 
 function featurePage(f: Feature): SitePage {
@@ -213,7 +213,8 @@ function pricing(): SitePage {
     ["Watermarks, two-person deletion, retention", "Yes", "Yes", "Yes"],
   ];
   const body = `
-${innerHero("Pricing", "One private server per company.", "Each company gets its own server, its own master key and its own backups. Priced per employee per month, excluding GST.")}
+${innerHero("Pricing", "One private server per company.", "Each company gets its own server, its own master key and its own backups. Priced per employee per month, excluding GST.", undefined,
+  `<a class="kv-btn kv-btn--lg kv-btn--on-brand" href="/contact" data-exp="pricing_cta" data-exp-b="Get a quote for your team">Talk to sales</a>`)}
 ${section(`${PRICING.published ? `<div class="kv-billing" role="group" aria-label="Billing period"><button type="button" class="kv-billing-opt" aria-pressed="true" data-billing="monthly">Monthly</button><button type="button" class="kv-billing-opt" aria-pressed="false" data-billing="yearly">Yearly</button></div>` : ""}
 ${planCards(false)}
 <p class="kv-section-foot">${PRICING.published ? "Prices exclude GST. Yearly prices are per employee per month, billed yearly. Plans are a proposal and may change before launch." : "Per-employee prices are published once the plans are final."}</p>`, "tint")}
@@ -225,28 +226,53 @@ ${section(`${head("FAQ", "Pricing questions.")}${faq([
 ])}`, "tint")}
 ${ctaBand()}`;
   const description = PRICING.published
-    ? `Kavach plans from ${rupees(PRICING.plans[0].monthly)} per employee per month, one private server per company.`
-    : "Kavach plans: one private server per company, priced per employee.";
+    ? `Vaqard plans from ${rupees(PRICING.plans[0].monthly)} per employee per month, one private server per company.`
+    : "Vaqard plans: one private server per company, priced per employee.";
   return { path: "/pricing", title: "Pricing", description, body };
+}
+
+/** Contact sales. The form shows only when the install has KAVACH_FEATURES=contact_sales (site.js checks). */
+function contact(): SitePage {
+  const field = (name: string, label: string, attrs: string) =>
+    `<label class="kv-field"><span>${label}</span><input name="${name}" ${attrs}></label>`;
+  const plans: [string, string][] = [["not_sure", "Not sure yet"], ...PRICING.plans.map((p) => [p.id, `${p.name} (${p.size} employees)`] as [string, string]), ["scale", "Larger than Enterprise"]];
+  const body = `
+${innerHero("Contact sales", "Talk to Harkeswanen.", "Tell us about your company. We reply by email within one working day with a quote for your own Vaqard server.")}
+${section(`<div class="kv-contact">
+<form class="kv-form" data-contact hidden>
+  ${field("name", "Your name", 'required minlength="2" maxlength="80" autocomplete="name"')}
+  ${field("email", "Work email", 'type="email" required maxlength="254" autocomplete="email"')}
+  ${field("company", "Company", 'required minlength="2" maxlength="120" autocomplete="organization"')}
+  ${field("employees", "Number of employees", 'type="number" required min="1" max="5000000" inputmode="numeric"')}
+  ${field("phone", "Phone (optional)", 'type="tel" maxlength="20" autocomplete="tel"')}
+  <label class="kv-field"><span>Plan</span><select name="plan">${plans.map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join("")}</select></label>
+  <label class="kv-field kv-field--wide"><span>Anything we should know? (optional)</span><textarea name="message" rows="4" maxlength="2000"></textarea></label>
+  <label class="kv-hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
+  <div class="kv-field--wide"><button class="kv-btn kv-btn--lg kv-btn--primary" type="submit">Send</button> <span class="kv-form-status" role="status" data-contact-status></span></div>
+  <p class="kv-field--wide kv-form-note">We use these details only to reply to you. See the <a href="/privacy">privacy policy</a>.</p>
+</form>
+<p data-contact-off>To talk about a Vaqard server for your company, contact Harkeswanen through your Vaqard account manager.</p>
+</div>`, "tint")}`;
+  return { path: "/contact", title: "Contact sales", description: "Ask Harkeswanen for a Vaqard quote: one private, encrypted HR document server for your company.", body };
 }
 
 function download(): SitePage {
   const body = `
-${innerHero("Download", "Open Kavach where you work.", "Use Kavach in any modern browser, or in the native apps for Windows, macOS, Linux, Android, iPhone and iPad.")}
+${innerHero("Download", "Open Vaqard where you work.", "Use Vaqard in any modern browser, or in the native apps for Windows, macOS, Linux, Android, iPhone and iPad.")}
 ${section(platforms(), "tint")}
 ${ctaBand()}`;
-  return { path: "/download", title: "Download", description: "Use Kavach in your browser, or in the native apps for desktop, Android, iPhone and iPad.", body };
+  return { path: "/download", title: "Download", description: "Use Vaqard in your browser, or in the native apps for desktop, Android, iPhone and iPad.", body };
 }
 
 function help(): SitePage {
   const body = `
-${innerHero("Help", "How Kavach works.", "The same articles as the Guide inside the dashboard. Press ? in the dashboard to open it.")}
+${innerHero("Help", "How Vaqard works.", "The same articles as the Guide inside the dashboard. Press ? in the dashboard to open it.")}
 ${section(`<div class="kv-help">${ARTICLES.map(
   (a) => `<article id="${a.id}" class="kv-help-article"><h2>${esc(a.title)}</h2><p>${md(a.intro)}</p>${a.points ? `<ul>${a.points.map((p) => `<li>${md(p)}</li>`).join("")}</ul>` : ""}${a.outro ? `<p>${md(a.outro)}</p>` : ""}</article>`,
 ).join("")}</div>`, "tint")}
 ${section(`${head("FAQ", "Questions HR and IT ask first.")}${faq(FAQ)}`)}
 ${ctaBand()}`;
-  return { path: "/help", title: "Help", description: "How Kavach protects files, who can see what, searching scanned documents and proving the audit log.", body };
+  return { path: "/help", title: "Help", description: "How Vaqard protects files, who can see what, searching scanned documents and proving the audit log.", body };
 }
 
 function legal(path: string, title: string, description: string, sections: [string, string[]][]): SitePage {
@@ -257,8 +283,8 @@ ${section(`<div class="kv-prose">${sections.map(([h, ps]) => `<h2>${esc(h)}</h2>
 }
 
 const privacy = () =>
-  legal("/privacy", "Privacy policy", "What Kavach stores, where it is kept, and who can see it.", [
-    ["Who controls the data", ["Each company runs its own Kavach install on its own server. The company is responsible for the documents and accounts in it; Kavach processes them only to provide the service."]],
+  legal("/privacy", "Privacy policy", "What Vaqard stores, where it is kept, and who can see it.", [
+    ["Who controls the data", ["Each company runs its own Vaqard install on its own server. The company is responsible for the documents and accounts in it; Harkeswanen, which makes Vaqard, processes them only to provide the service."]],
     ["What is stored", [
       "Documents uploaded by HR, encrypted with a per-file key, and the text read from them for search.",
       "Accounts: name, username, role, department, employee ID and a password hash (never the password).",
@@ -270,22 +296,22 @@ const privacy = () =>
   ]);
 
 const terms = () =>
-  legal("/terms", "Terms of service", "The basics of using Kavach.", [
-    ["The service", ["Kavach is an encrypted document vault installed per company. Plans and prices are on the pricing page; the company's order form is the agreement that applies."]],
+  legal("/terms", "Terms of service", "The basics of using Vaqard.", [
+    ["The service", ["Vaqard is a product of Harkeswanen: an encrypted document vault installed per company. Plans and prices are on the pricing page; the company's order form is the agreement that applies."]],
     ["Accounts", ["Each person uses their own account. Admins are responsible for adding and removing people and for choosing who has which role."]],
-    ["Acceptable use", ["Use Kavach for your company's HR and employee documents. Do not try to access files your role does not allow; every attempt is logged."]],
+    ["Acceptable use", ["Use Vaqard for your company's HR and employee documents. Do not try to access files your role does not allow; every attempt is logged."]],
     ["Availability and backups", ["Each install has its own server and its own backups."]],
   ]);
 
 const disclosure = () =>
-  legal("/security-disclosure", "Security disclosure", "How to report a security issue in Kavach.", [
-    ["Reporting", ["If you find a vulnerability, report it privately to your Kavach contact or through vaquah.in with steps to reproduce. Please do not access other people's data or disrupt the service while testing."]],
+  legal("/security-disclosure", "Security disclosure", "How to report a security issue in Vaqard.", [
+    ["Reporting", ["If you find a vulnerability, report it privately to Harkeswanen through your Vaqard contact, with steps to reproduce. Please do not access other people's data or disrupt the service while testing."]],
     ["What happens next", ["We confirm receipt, investigate, fix confirmed issues and tell you when the fix is released."]],
-    ["Scope", ["Kavach installs, the dashboard and this website. Social engineering and denial-of-service tests are out of scope."]],
+    ["Scope", ["Vaqard installs, the dashboard and this website. Social engineering and denial-of-service tests are out of scope."]],
   ]);
 
 export function sitePages(): SitePage[] {
-  return [home(), security(), featuresIndex(), ...FEATURES.map(featurePage), pricing(), download(), help(), privacy(), terms(), disclosure()];
+  return [home(), security(), featuresIndex(), ...FEATURES.map(featurePage), pricing(), contact(), download(), help(), privacy(), terms(), disclosure()];
 }
 
 export function notFoundPage(): SitePage {

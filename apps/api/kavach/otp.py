@@ -9,11 +9,10 @@ from __future__ import annotations
 import hashlib
 import hmac
 import secrets
-import smtplib
-import ssl
 from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
 
+from . import mailer
 from .auth import User
 from .config import Settings
 from .db import Database
@@ -58,23 +57,13 @@ def send(settings: Settings, to: str, subject: str, text: str) -> None:
     msg = EmailMessage()
     msg["From"], msg["To"], msg["Subject"] = settings.smtp_from, to, subject
     msg.set_content(text)
-    ctx = ssl.create_default_context()
-    if settings.smtp_tls == "ssl":
-        server: smtplib.SMTP = smtplib.SMTP_SSL(settings.smtp_host, settings.smtp_port, timeout=15, context=ctx)
-    else:
-        server = smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=15)
-    with server:
-        if settings.smtp_tls == "starttls":
-            server.starttls(context=ctx)
-        if settings.smtp_user:
-            server.login(settings.smtp_user, settings.smtp_password)
-        server.send_message(msg)
+    mailer.deliver(settings, msg)
 
 
 def _mail_code(settings: Settings, company: str, email: str, code: str) -> None:
     who = company or "your company"
-    send(settings, email, f"{code} is your Kavach sign-in code",
-         f"Your Kavach sign-in code for {who} is:\n\n    {code}\n\n"
+    send(settings, email, f"{code} is your Vaqard sign-in code",
+         f"Your Vaqard sign-in code for {who} is:\n\n    {code}\n\n"
          f"It expires in {CODE_TTL_MINUTES} minutes. If you did not try to sign in, change your password "
          "and tell your admin: someone knows it.\n")
 
@@ -139,7 +128,7 @@ def verify(db: Database, secret: bytes, challenge: str, code: str, device_id: st
                 c.execute("UPDATE login_challenges SET attempts = attempts + 1 WHERE id = ?", (challenge,))
         if row["attempts"] + 1 >= MAX_ATTEMPTS:
             raise OtpError(429, "Too many wrong codes. Enter your password again.")
-        raise OtpError(401, "Wrong code. Check the latest email from Kavach.")
+        raise OtpError(401, "Wrong code. Check the latest email from Vaqard.")
     with db.tx() as c:
         c.execute("DELETE FROM login_challenges WHERE id = ?", (challenge,))
         version = c.execute("SELECT token_version FROM users WHERE username = ?", (row["username"],)).fetchone()

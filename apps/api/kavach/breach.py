@@ -193,7 +193,7 @@ class BreachKit:
         doc = Document()
         doc.styles["Normal"].font.size = Pt(10)
         doc.add_heading(f"Personal data breach kit: {inc['title']}", 0)
-        doc.add_paragraph(f"{company} · incident #{inc['id']} · drafted by Kavach for {by} at "
+        doc.add_paragraph(f"{company} · incident #{inc['id']} · drafted by Vaqard for {by} at "
                           f"{datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC. DRAFT: review every section before "
                           "sending. Text in [brackets] must be completed by the company.")
 
@@ -218,16 +218,16 @@ class BreachKit:
         doc.add_heading("2. Intimation to the Data Protection Board (without delay)", 1)
         doc.add_paragraph(f"Data Fiduciary: {company}. Contact: {contact}.")
         doc.add_paragraph(f"Description of the breach: {nature} Nature: unauthorised access to or disclosure of "
-                          f"employee documents held in Kavach. Extent: {n_docs} document(s) of {n_people} person(s). "
+                          f"employee documents held in Vaqard. Extent: {n_docs} document(s) of {n_people} person(s). "
                           f"Timing: between {inc['started_at']} and {inc['ended_at']}; became aware at "
-                          f"{inc['discovered_at']}. Location: the company's Kavach server.")
+                          f"{inc['discovered_at']}. Location: the company's Vaqard server.")
         doc.add_paragraph("Likely impact: [identity misuse, financial loss, distress; depends on the document "
                           "types listed in section 6].")
 
         doc.add_heading("3. Detailed report to the Board (within 72 hours)", 1)
         for label, value in (
             ("Events and circumstances leading to the breach", nature + " The timeline in section 5 is taken from "
-             "Kavach's tamper-evident audit log."),
+             "Vaqard's tamper-evident audit log."),
             ("Measures taken or proposed to mitigate the risk", inc["mitigation"] or "[e.g. accounts suspended, "
              "sessions revoked, passwords reset, decoy files planted]"),
             ("Findings regarding the person who caused the breach", inc["findings"] or
@@ -244,7 +244,7 @@ class BreachKit:
         table([["Organisation", company], ["Point of contact", contact],
                ["Type of incident", "Unauthorised access to systems/data; data breach / data leak"],
                ["Time of occurrence", inc["started_at"]], ["Time of detection", inc["discovered_at"]],
-               ["Affected system", "Kavach encrypted HR document vault (one server, India)"],
+               ["Affected system", "Vaqard encrypted HR document vault (one server, India)"],
                ["Information affected", f"{n_docs} employee document(s)"],
                ["Actions taken", inc["mitigation"] or "[actions]"],
                ["Logs", "Kept in the hash-chained audit log; retained ≥ 180 days as the Directions require"]])
@@ -323,5 +323,5 @@ def routes(app: FastAPI, kit: BreachKit, audit: AuditLog, require: Callable, fea
         audit.record(user.username, user.role, "breach_report",
                      detail=f"incident #{incident_id} kit downloaded; timeline sha3={fingerprint[:16]}")
         return Response(content=data, headers={"Content-Disposition":
-                                               f'attachment; filename="kavach-breach-kit-{incident_id}.docx"'},
+                                               f'attachment; filename="vaqard-breach-kit-{incident_id}.docx"'},
                         media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document")
