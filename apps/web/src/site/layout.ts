@@ -43,7 +43,7 @@ export function siteNav(path: string): string {
   return `<div class="kv-stripe" aria-hidden="true"><i></i><i></i><i></i></div>
 <header class="kv-sitenav">
   <div class="kv-wrap">
-    <a href="/" class="kv-site-logo" aria-label="Kavach home"><picture><source srcset="/site/brand/kavach-horizontal-on-dark.svg" media="(prefers-color-scheme: dark)"><img src="/site/brand/kavach-horizontal.svg" alt="Kavach" width="116" height="33"></picture></a>
+    <a href="/" class="kv-site-logo" aria-label="Vaqard home"><picture><source srcset="/site/brand/vaqard-horizontal-on-dark.svg" media="(prefers-color-scheme: dark)"><img src="/site/brand/vaqard-horizontal.svg" alt="Vaqard" width="116" height="33"></picture></a>
     <nav aria-label="Main">
       <div class="kv-navdrop"><button type="button" aria-expanded="false" aria-controls="features-menu"${current(path, "/features")}>Features ${icon("chevron")}</button>${megaMenu()}</div>
       ${links}
@@ -66,11 +66,11 @@ export function siteFooter(): string {
     `<div><h4>${title}</h4><ul>${links.map(([h, l]) => `<li><a href="${h}">${l}</a></li>`).join("")}</ul></div>`;
   return `<footer class="kv-sitefooter">
   <div class="kv-wrap">
-    <div><img src="/site/brand/kavach-horizontal-on-dark.svg" alt="Kavach" width="116" height="33"><p>${esc(SITE.tagline)}</p></div>
+    <div><img src="/site/brand/vaqard-horizontal-on-dark.svg" alt="Vaqard" width="116" height="33"><p>${esc(SITE.tagline)}</p></div>
     ${col("Product", [["/features", "Features"], ["/security", "Security"], ["/pricing", "Pricing"], ["/contact", "Contact sales"], ["/download", "Download"], [SITE.dashboard, "Dashboard"]])}
     ${col("Help", [["/help", "Guide"], ["/help#protected", "How files are protected"], ["/help#who", "Who can see what"], ["/#faq", "FAQ"]])}
     ${col("Legal", [["/privacy", "Privacy policy"], ["/terms", "Terms of service"], ["/security-disclosure", "Security disclosure"]])}
-    <div class="kv-sitefooter-base"><span>© 2026 ${esc(SITE.company)} · Kavach</span><span>Sample data belongs to ${esc(SITE.sampleCompany)}.</span></div>
+    <div class="kv-sitefooter-base"><span>© 2026 ${esc(SITE.company)} · Vaqard</span><span>Sample data belongs to ${esc(SITE.sampleCompany)}.</span></div>
   </div>
 </footer>`;
 }
@@ -87,7 +87,7 @@ const JSON_LD = JSON.stringify({
 
 export function renderPage(p: SitePage): string {
   const url = `${SITE.origin}${p.path === "/" ? "/" : p.path}`;
-  const title = p.path === "/" ? p.title : `${p.title} · Kavach`;
+  const title = p.path === "/" ? p.title : `${p.title} · Vaqard`;
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -97,7 +97,7 @@ export function renderPage(p: SitePage): string {
 <meta name="description" content="${esc(p.description)}">
 ${p.noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="${url}">`}
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Kavach">
+<meta property="og:site_name" content="Vaqard">
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(p.description)}">
 <meta property="og:url" content="${url}">

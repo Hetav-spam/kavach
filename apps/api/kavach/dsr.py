@@ -134,7 +134,7 @@ def register(app: FastAPI, ctx) -> None:
                 "employee": dict(emp), "accounts": accounts, "documents": [dict(d) for d in docs],
                 "documents_not_readable": skipped}, indent=2))
             z.writestr("audit_log.json", json.dumps([dict(e) for e in events], indent=2))
-            z.writestr("README.txt", "Personal data export from Kavach (by Harkeswanen).\n\nemployee.json: the employee "
+            z.writestr("README.txt", "Personal data export from Vaqard (by Harkeswanen).\n\nemployee.json: the employee "
                        "record, accounts and document list.\ndocuments/: every document, decrypted and stamped.\n"
                        "audit_log.json: every logged action by or about this employee.\n")
         with db.tx() as c:
@@ -142,7 +142,7 @@ def register(app: FastAPI, ctx) -> None:
         audit.record(user.username, user.role, "data_export",
                      detail=f"{employee_id}: {len(docs) - len(skipped)} documents, {len(events)} audit entries")
         return Response(buf.getvalue(), media_type="application/zip", headers={
-            "Content-Disposition": f'attachment; filename="kavach-export-{employee_id}.zip"'})
+            "Content-Disposition": f'attachment; filename="vaqard-export-{employee_id}.zip"'})
 
     @app.post("/api/employees/{employee_id}/erase")
     def erase(employee_id: str, body: EraseBody, user: Annotated[User, Depends(ctx.require("admin.manage"))]):
@@ -154,7 +154,7 @@ def register(app: FastAPI, ctx) -> None:
         admins = db.all("SELECT u.employee_id, r.permissions FROM users u JOIN roles r ON r.name = u.role"
                         " WHERE u.active = 1")
         if not any("admin.manage" in json.loads(r["permissions"]) and r["employee_id"] != employee_id for r in admins):
-            raise HTTPException(409, "Kavach needs at least one active admin")
+            raise HTTPException(409, "Vaqard needs at least one active admin")
         ids = [r["id"] for r in db.all("SELECT id FROM documents WHERE owner_employee_id = ?", (employee_id,))]
         for doc_id in ids:
             crypto_shred(db, settings, doc_id)

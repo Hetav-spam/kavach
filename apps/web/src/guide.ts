@@ -29,7 +29,7 @@ export function tourSteps({ role, routes, watermark }: StepContext): TourStep[] 
   const guide: TourStep = {
     target: "btn-guide",
     title: "Find this again",
-    body: "The Guide holds your setup checklist, this tour and short articles on how Kavach works. Press ? to open it.",
+    body: "The Guide holds your setup checklist, this tour and short articles on how Vaqard works. Press ? to open it.",
   };
   if (role === "employee") {
     const steps: (TourStep | false)[] = [
@@ -49,7 +49,7 @@ export function tourSteps({ role, routes, watermark }: StepContext): TourStep[] 
   const admin = role === "admin";
   const steps: (TourStep | false)[] = [
     { target: "nav-documents", title: admin ? "Every department's vault" : "Your department's vault", body: admin ? "All documents across the company. Each one is encrypted with its own key before it is stored." : "The files HR can open for your department. Each one is encrypted with its own key, and every view is logged." },
-    has("upload") && { target: "btn-upload", title: "Every file is locked before it is saved", body: `Upload a PDF, Word file or scan${admin ? " for any department" : ""}. Kavach encrypts it with its own AES-256 key, reads the text and files it under the right employee.` },
+    has("upload") && { target: "btn-upload", title: "Every file is locked before it is saved", body: `Upload a PDF, Word file or scan${admin ? " for any department" : ""}. Vaqard encrypts it with its own AES-256 key, reads the text and files it under the right employee.` },
     { target: "nav-search", title: "Search inside scanned files", body: "Text is read from scans at upload, so search finds words in photos and scanned PDFs too. Results only include files you can open." },
     { target: "brand-facts", title: "Proof, not promises", body: "These facts are live: the cipher, the post-quantum key wrap and the last audit-chain check, straight from the server." },
     !admin && has("audit") && { target: "nav-audit", title: "Every view is recorded", body: "Sign-ins, views, downloads and refusals are chained with SHA3-256. Nobody can edit or delete an entry." },
@@ -63,7 +63,7 @@ export function tourSteps({ role, routes, watermark }: StepContext): TourStep[] 
 /** One tip the first time each main screen opens, after the tour (components/ScreenTip). */
 export const TIPS: Partial<Record<Route, { title: string; body: string }>> = {
   search: { title: "Search reads scanned pages too", body: "Text is read from scans at upload. Try a phrase you remember from a letter, such as \"notice period\"." },
-  upload: { title: "Kavach suggests the type; you can change it", body: "Rules read the text first, then the AI model if one is set up, else the type is Other. Change it on Documents at any time." },
+  upload: { title: "Vaqard suggests the type; you can change it", body: "Rules read the text first, then the AI model if one is set up, else the type is Other. Change it on Documents at any time." },
   audit: { title: "The audit log can't be edited", body: "Each entry carries the hash of the one before it. Verify chain re-checks every link and the signed checkpoints." },
   proofs: { title: "Seal a checkpoint to prove the log later", body: "A checkpoint is an ML-DSA-65 signature over the chain head. Anyone with the public key can check it later." },
   access: { title: "You can see every view of your files", body: "This list covers documents that belong to you, straight from the audit log, including HR and admin views." },

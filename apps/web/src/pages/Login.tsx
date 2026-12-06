@@ -48,10 +48,10 @@ export function Login() {
 
   return (
     <div className="login-split">
-      <section className="login-panel" aria-label="About Kavach">
+      <section className="login-panel" aria-label="About Vaqard">
         <div className="stripe" aria-hidden="true"><i /><i /><i /></div>
         {config?.features.site ? (
-          <a href="/" aria-label="Kavach website"><Wordmark size={34} onDark /></a>
+          <a href="/" aria-label="Vaqard website"><Wordmark size={34} onDark /></a>
         ) : (
           <Wordmark size={34} onDark />
         )}

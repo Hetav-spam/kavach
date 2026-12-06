@@ -187,7 +187,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if task:
             task.cancel()
 
-    app = FastAPI(title="Kavach", version=VERSION, lifespan=lifespan, docs_url="/api/docs", openapi_url="/api/openapi.json")
+    app = FastAPI(title="Vaqard", version=VERSION, lifespan=lifespan, docs_url="/api/docs", openapi_url="/api/openapi.json")
     app.state.settings, app.state.db, app.state.keys, app.state.audit, app.state.rag = settings, db, keys, audit, rag
     if settings.cors_origins:
         app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_headers=["*"],
@@ -359,7 +359,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         pw = hash_password(body.password)
         with db.tx() as c:
             if c.execute("SELECT 1 FROM users LIMIT 1").fetchone():
-                raise HTTPException(409, "Kavach is already set up. Sign in instead.")
+                raise HTTPException(409, "Vaqard is already set up. Sign in instead.")
             c.execute("INSERT OR REPLACE INTO app_settings VALUES ('company', ?)", (body.company.strip(),))
             c.execute("INSERT OR IGNORE INTO employees VALUES (?,?,?)",
                       (body.employee_id, body.name.strip(), body.department.strip()))
@@ -800,7 +800,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 "role" in changes and "admin.manage" not in json.loads(
                     c.execute("SELECT permissions FROM roles WHERE name = ?", (changes["role"],)).fetchone()[0]))
             if demoting and _active_admins(c, username) == 0:
-                raise HTTPException(409, "Kavach needs at least one active admin")
+                raise HTTPException(409, "Vaqard needs at least one active admin")
             if username == user.username and changes.get("active") is False:
                 raise HTTPException(409, "You cannot deactivate your own account")
             if "active" in changes:

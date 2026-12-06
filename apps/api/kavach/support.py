@@ -49,7 +49,7 @@ def register(app: FastAPI, ctx) -> None:
         subject = mask_ids(" ".join(body.subject.split()))[0]
         message = mask_ids(body.message.strip())[0]
         page, client = " ".join(body.page.split()), " ".join(body.client.split())
-        ref = f"KV-{secrets.token_hex(3).upper()}"
+        ref = f"VQ-{secrets.token_hex(3).upper()}"
         with db.tx() as c:
             c.execute("INSERT INTO support_tickets (ref, ts, username, role, kind, subject, message, page, client)"
                       " VALUES (?,?,?,?,?,?,?,?,?)",
@@ -61,12 +61,12 @@ def register(app: FastAPI, ctx) -> None:
         try:
             mailer.send(settings, settings.support_email, f"[{ref}] {KINDS[body.kind]}: {subject}",
                         f"Company: {company}\nFrom: {user.name} ({user.username}, {user.role})\n"
-                        f"Reply to: {email or 'no email on the account'}\nKavach {VERSION}\nPage: {page or '-'}\n"
+                        f"Reply to: {email or 'no email on the account'}\nVaqard {VERSION}\nPage: {page or '-'}\n"
                         f"Browser: {client or '-'}\nFeatures: {', '.join(sorted(settings.features)) or 'none'}\n\n"
                         f"{message}", reply_to=email)
             if email:
                 mailer.send(settings, email, f"We got your message ({ref})",
-                            f"Hi {user.name},\n\nThanks for writing to Kavach support. Your reference is {ref}.\n"
+                            f"Hi {user.name},\n\nThanks for writing to Vaqard support. Your reference is {ref}.\n"
                             f"We reply by email, usually within one working day.\n\nYour message:\n{subject}\n\n{message}")
             emailed = True
             with db.tx() as c:

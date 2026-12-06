@@ -33,7 +33,7 @@ export function InstallApp() {
         await prompt.userChoice;
         setPrompt(null);
       }}>
-        <Download size={16} /> Install the Kavach app
+        <Download size={16} /> Install the Vaqard app
       </button>
     );
   }
@@ -42,7 +42,7 @@ export function InstallApp() {
     <p className="muted small install-app">In Safari, tap Share, then <strong>Add to Home Screen</strong>.</p>
   ) : (
     <button type="button" className="btn btn-ghost btn-block install-app" onClick={() => setShowIos(true)}>
-      <Download size={16} /> Add Kavach to your Home Screen
+      <Download size={16} /> Add Vaqard to your Home Screen
     </button>
   );
 }

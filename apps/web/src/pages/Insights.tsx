@@ -24,7 +24,7 @@ export function Insights() {
   const [tab, setTab] = useState<Tab | null>(tabs[0]?.[0] ?? null);
   return (
     <>
-      <PageHeader title="Insights" subtitle="How Kavach is used here, and requests that need an admin." />
+      <PageHeader title="Insights" subtitle="How Vaqard is used here, and requests that need an admin." />
       {tabs.length > 1 && (
         <div className="seg" role="tablist" aria-label="Insights" style={{ marginBottom: 16 }}>
           {tabs.map(([id, label]) => (
@@ -153,7 +153,7 @@ function DataRequestsAdmin() {
       setBusy(null);
     }
   };
-  const exportZip = (r: DataRequest) => act(r, async () => saveBlob(await ops.exportZip(r.employee_id), `kavach-export-${r.employee_id}.zip`), "Export downloaded. Send it to the employee securely.");
+  const exportZip = (r: DataRequest) => act(r, async () => saveBlob(await ops.exportZip(r.employee_id), `vaqard-export-${r.employee_id}.zip`), "Export downloaded. Send it to the employee securely.");
   const erase = (r: DataRequest) => {
     const typed = prompt(`Erasing ${r.employee_id} shreds all their documents and closes their accounts. It cannot be undone. Check legal retention (payroll, tax) first.\n\nType the employee ID to confirm:`);
     if (typed !== null) void act(r, () => ops.erase(r.employee_id, typed), `${r.employee_id} erased`);

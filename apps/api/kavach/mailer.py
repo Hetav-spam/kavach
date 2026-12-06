@@ -12,7 +12,7 @@ from email.utils import make_msgid
 
 from .config import Settings
 
-FOOTER = "\n--\nKavach, the encrypted HR document vault by Harkeswanen.\n"
+FOOTER = "\n--\nVaqard, the encrypted HR document vault by Harkeswanen.\n"
 
 
 def deliver(settings: Settings, msg: EmailMessage) -> None:
@@ -52,4 +52,4 @@ def upload_request(settings: Settings, to: str, company: str, requested_by: str,
     send(settings, to, f"{company or 'HR'} asked you to upload documents",
          f"{requested_by} from {company or 'your HR team'} asked you to upload: {what}{when}.\n\n"
          f"Sign in to upload them: {app_link(settings, 'upload')}\n\n"
-         "Kavach will never ask for your password by email.")
+         "Vaqard will never ask for your password by email.")

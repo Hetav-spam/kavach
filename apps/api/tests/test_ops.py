@@ -163,7 +163,7 @@ def test_support_ticket_masks_ids_and_mails_support_and_sender(client, outbox):
     body = {"kind": "bug", "subject": "Upload fails", "message": "My PAN ABCPE1234F upload says error 500.",
             "page": "upload", "client": "Firefox 140"}
     r = client.post("/api/support", headers=login(client, "emp.riya"), json=body)
-    assert r.status_code == 201 and re.fullmatch(r"KV-[0-9A-F]{6}", r.json()["ref"]) and r.json()["emailed"]
+    assert r.status_code == 201 and re.fullmatch(r"VQ-[0-9A-F]{6}", r.json()["ref"]) and r.json()["emailed"]
     to_support, to_sender = outbox
     assert to_support["to"] == "support@harkeswanen.example" and to_support["reply_to"] == "riya@orion.example"
     assert "ABCPE1234F" not in to_support["body"] and "XXXXXX234F" in to_support["body"]

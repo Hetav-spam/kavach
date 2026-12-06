@@ -62,8 +62,8 @@ def send(settings: Settings, to: str, subject: str, text: str) -> None:
 
 def _mail_code(settings: Settings, company: str, email: str, code: str) -> None:
     who = company or "your company"
-    send(settings, email, f"{code} is your Kavach sign-in code",
-         f"Your Kavach sign-in code for {who} is:\n\n    {code}\n\n"
+    send(settings, email, f"{code} is your Vaqard sign-in code",
+         f"Your Vaqard sign-in code for {who} is:\n\n    {code}\n\n"
          f"It expires in {CODE_TTL_MINUTES} minutes. If you did not try to sign in, change your password "
          "and tell your admin: someone knows it.\n")
 
@@ -128,7 +128,7 @@ def verify(db: Database, secret: bytes, challenge: str, code: str, device_id: st
                 c.execute("UPDATE login_challenges SET attempts = attempts + 1 WHERE id = ?", (challenge,))
         if row["attempts"] + 1 >= MAX_ATTEMPTS:
             raise OtpError(429, "Too many wrong codes. Enter your password again.")
-        raise OtpError(401, "Wrong code. Check the latest email from Kavach.")
+        raise OtpError(401, "Wrong code. Check the latest email from Vaqard.")
     with db.tx() as c:
         c.execute("DELETE FROM login_challenges WHERE id = ?", (challenge,))
         version = c.execute("SELECT token_version FROM users WHERE username = ?", (row["username"],)).fetchone()

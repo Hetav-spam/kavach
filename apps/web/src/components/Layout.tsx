@@ -245,7 +245,7 @@ function Shell({ route, children }: { route: Route; children: ReactNode }) {
       <div className="stripe" aria-hidden="true"><i /><i /><i /></div>
       <header className="topbar">
         <div className="topbar-inner">
-          <a href="#/documents" className="brand-link" aria-label="Kavach, go to Documents">
+          <a href="#/documents" className="brand-link" aria-label="Vaqard, go to Documents">
             <Wordmark size={28} />
           </a>
           <nav className="topnav" aria-label="Main">

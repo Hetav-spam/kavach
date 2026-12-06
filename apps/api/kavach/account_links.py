@@ -84,8 +84,8 @@ def register(app: FastAPI, ctx) -> None:
         link = mailer.app_link(settings, f"set-password?t={issue(username, 'invite')}")
         company = ctx.company() or "your company"
         try:
-            mailer.send(settings, row["email"], f"You're invited to {company}'s Kavach",
-                        f"Hi {row['name']},\n\n{user.name} added you to Kavach, {company}'s encrypted HR document "
+            mailer.send(settings, row["email"], f"You're invited to {company}'s Vaqard",
+                        f"Hi {row['name']},\n\n{user.name} added you to Vaqard, {company}'s encrypted HR document "
                         f"vault. Your username is {username}.\n\nChoose your password here (the link works once, "
                         f"for 72 hours):\n{link}\n\nIf you weren't expecting this, ignore this email.")
         except Exception:  # noqa: BLE001
@@ -96,8 +96,8 @@ def register(app: FastAPI, ctx) -> None:
 
     def mail_reset(row, link: str) -> None:
         try:
-            mailer.send(settings, row["email"], "Reset your Kavach password",
-                        f"Hi {row['name']},\n\nSomeone asked to reset the Kavach password for {row['username']}.\n"
+            mailer.send(settings, row["email"], "Reset your Vaqard password",
+                        f"Hi {row['name']},\n\nSomeone asked to reset the Vaqard password for {row['username']}.\n"
                         f"Choose a new one here (the link works once, for 30 minutes):\n{link}\n\n"
                         "If it wasn't you, ignore this email: your password stays the same.")
         except Exception:  # noqa: BLE001 - sent after the response, which is the same either way

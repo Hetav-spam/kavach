@@ -46,7 +46,7 @@ export function SetPassword() {
     <div className="login-page">
       <div className="login-brand"><StackedLogo height={72} /></div>
       <div className="card stack" style={{ width: "min(420px, 100%)" }}>
-        <h3><KeyRound size={18} /> {info?.purpose === "invite" ? "Welcome to Kavach" : "Choose a new password"}</h3>
+        <h3><KeyRound size={18} /> {info?.purpose === "invite" ? "Welcome to Vaqard" : "Choose a new password"}</h3>
         {done ? (
           <>
             <p>Your password is saved. Sign in with your username <strong className="mono">{info?.username}</strong>.</p>

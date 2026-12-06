@@ -8,7 +8,7 @@ from PIL import Image, ImageDraw
 
 
 def stamp_text(username: str, when: str) -> str:
-    return f"Kavach · downloaded by {username} · {when} · CONFIDENTIAL"
+    return f"Vaqard · downloaded by {username} · {when} · CONFIDENTIAL"
 
 
 def watermark_pdf(data: bytes, text: str) -> bytes:

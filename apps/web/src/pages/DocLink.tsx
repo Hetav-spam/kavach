@@ -70,7 +70,7 @@ export function DocLink() {
       </p>
       {(forbidden || missing) && (
         <p className="muted small">
-          Kavach wrote this attempt to the audit log: who you are, which link, when, and that it was denied.
+          Vaqard wrote this attempt to the audit log: who you are, which link, when, and that it was denied.
         </p>
       )}
       <p className="mono small muted">Link: #/doc/{id}</p>

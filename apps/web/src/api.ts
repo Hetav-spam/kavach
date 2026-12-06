@@ -1,4 +1,4 @@
-// Typed client for the Kavach HTTP API (see docs/API.md).
+// Typed client for the Vaqard HTTP API (see docs/API.md).
 
 export type SearchScope = "own" | "dept" | "all";
 
@@ -370,7 +370,7 @@ export async function raw(path: string, init: RequestInit = {}, opts: { silent?:
   try {
     res = await fetch(`/api${path}`, { ...init, headers });
   } catch {
-    const err = new ApiError(0, "Cannot reach the Kavach API. Is the server running?");
+    const err = new ApiError(0, "Cannot reach the Vaqard API. Is the server running?");
     if (!opts.silent) listeners.forEach((l) => l(err));
     throw err;
   }
