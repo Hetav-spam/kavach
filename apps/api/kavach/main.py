@@ -2,6 +2,7 @@
 
 import asyncio
 import contextlib
+import hashlib
 import hmac
 import json
 import logging
@@ -11,9 +12,9 @@ from typing import Annotated, Callable
 from urllib.parse import quote
 
 from cryptography.exceptions import InvalidTag
-from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Query, UploadFile
+from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Query, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, Response
+from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -25,10 +26,11 @@ from . import watermark
 from .audit import AuditLog, now_iso
 from .auth import (LOCKOUT_MINUTES, LoginRefused, User, authenticate, can_open, hash_password, issue_token,
                    password_problem, user_from_token, visible_clause)
-from .config import ALL_FEATURES, VERSION, Settings, load_settings
+from .config import ALL_FEATURES, ALWAYS_ON, MIN_SETUP_CODE, VERSION, Settings, load_settings
 from .crypto import FILE_CIPHER_NAME, KEY_WRAP_NAME, KeyRing, read_master_secret, shannon_entropy
 from .db import Database
 from .ocr import tesseract_available
+from .ratelimit import RateLimiter
 from .seed import DEMO_LOGINS, DEMO_PASSWORD, seed_config, seed_people
 from .vault import VaultError, crypto_shred, doc_types, open_plaintext, store
 
@@ -150,11 +152,33 @@ class UserPatch(BaseModel):
     email: str | None = Field(None, pattern=_EMAIL, max_length=254)
 
 
+class RecoveryConfirmBody(BaseModel):
+    last_chars: str = Field(pattern=r"^\s*[0-9a-fA-F]{8}\s*$")  # last 8 characters of the recovery key, typed back
+
+
 class ResetBody(BaseModel):
     temporary_password: str = Field(max_length=256)
 
 
 KNOWN_PERMISSIONS = {"doc.read", "doc.upload", "doc.retype", "audit.read", "doc.delete", "admin.manage"}
+
+
+def master_key_id(jwt_secret: bytes) -> str:
+    """Public fingerprint of the install's master key (derived, one-way): identifies the key, reveals nothing."""
+    return hmac.new(jwt_secret, b"kavach-master-key-id", hashlib.sha3_256).hexdigest()[:24]
+
+
+def _bind_master_key(db: Database, jwt_secret: bytes) -> None:
+    """One install, one company, one master key. The first start records the key's fingerprint; a later start with
+    any other key is refused, so a swapped or second key can never write a vault the real key cannot open."""
+    key_id = master_key_id(jwt_secret)
+    row = db.one("SELECT value FROM app_settings WHERE key = 'master_key_id'")
+    if row is None:
+        with db.tx() as c:
+            c.execute("INSERT INTO app_settings VALUES ('master_key_id', ?)", (key_id,))
+    elif not hmac.compare_digest(row["value"], key_id):
+        raise RuntimeError("This vault was created with a different master key. Start Kavach with the original "
+                           "secrets/master_key (restore it from the offline backup); a new key cannot open this data.")
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -164,6 +188,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     keys = KeyRing(read_master_secret(settings.master_key_file))
     db = Database(settings.db_path)
     audit = AuditLog(db, keys)
+    _bind_master_key(db, keys.jwt_secret)
     seed_config(db)
     if settings.seed_demo and seed_people(db):
         from .samples_loader import load_samples
@@ -173,7 +198,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     if settings.on("rag_search"):  # imported only when on: Haystack is not loaded otherwise
         from .rag import RagSearch
 
-        rag = RagSearch(db, record=lambda actor, role, detail: audit.record(actor, role, "llm_call", detail=detail))
+        rag = RagSearch(db, record=lambda actor, role, detail: audit.record(actor, role, "llm_call", detail=detail),
+                        cache_key=hmac.new(keys.jwt_secret, b"kavach-rag-cache", hashlib.sha256).digest())
 
     @contextlib.asynccontextmanager
     async def lifespan(_: FastAPI):
@@ -186,6 +212,43 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app = FastAPI(title="Kavach", version=VERSION, lifespan=lifespan, docs_url="/api/docs", openapi_url="/api/openapi.json")
     app.state.settings, app.state.db, app.state.keys, app.state.audit, app.state.rag = settings, db, keys, audit, rag
+    limiter = app.state.limiter = RateLimiter()
+    body_cap = (settings.max_upload_mb + 1) * 1024 * 1024  # largest upload plus form overhead
+
+    def client_ip(request: Request) -> str:
+        if settings.trust_proxy:  # Caddy writes the real client address as the last X-Forwarded-For entry
+            fwd = request.headers.get("x-forwarded-for", "").split(",")[-1].strip()
+            if fwd:
+                return fwd[:64]
+        return request.client.host if request.client else "?"
+
+    def throttle(bucket: str, who: str, user: "User | None" = None) -> None:
+        if not settings.rate_limits:
+            return
+        wait = limiter.hit(bucket, who)
+        if wait:
+            if user is not None:
+                audit.record(user.username, user.role, "rate_limited", detail=f"{bucket}: retry in {wait}s")
+            raise HTTPException(429, f"Too many requests. Try again in {wait} seconds.",
+                                headers={"Retry-After": str(wait)})
+
+    def ip_limit(bucket: str) -> Callable[[Request], None]:
+        def dep(request: Request) -> None:
+            throttle(bucket, client_ip(request))
+        return dep
+
+    @app.middleware("http")
+    async def guardrails(request, call_next):
+        if request.url.path.startswith("/api/"):
+            size = request.headers.get("content-length")
+            if size and (not size.isdigit() or int(size) > body_cap):
+                return JSONResponse({"detail": f"Request too large (limit {settings.max_upload_mb} MB)"}, 413)
+            if settings.rate_limits:
+                wait = limiter.hit("api", client_ip(request))
+                if wait:
+                    return JSONResponse({"detail": f"Too many requests. Try again in {wait} seconds."}, 429,
+                                        headers={"Retry-After": str(wait)})
+        return await call_next(request)
     if settings.cors_origins:
         app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_headers=["*"],
                            allow_methods=["*"])
@@ -196,6 +259,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         resp.headers.setdefault("X-Content-Type-Options", "nosniff")
         resp.headers.setdefault("Referrer-Policy", "no-referrer")
         resp.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+        resp.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()")
+        resp.headers.setdefault("Cross-Origin-Opener-Policy", "same-origin")
         if request.url.path.startswith("/api/"):
             resp.headers.setdefault("Cache-Control", "no-store")
         return resp
@@ -215,6 +280,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 raise HTTPException(403, "Not allowed for your role")
             return user
         return dep
+
+    def recovery_key_state() -> str:
+        row = db.one("SELECT value FROM app_settings WHERE key = 'recovery_key'")
+        return row["value"] if row else "pending"
+
+    def recovery_key_pending() -> bool:
+        """After setup, the first admin must download the recovery key and confirm it is stored safely."""
+        if settings.seed_demo or db.one("SELECT 1 FROM users LIMIT 1") is None:
+            return False
+        return recovery_key_state() != "confirmed"
 
     def employee_upload_on() -> bool:
         """Admin setting (off by default): employees may upload documents to their own record."""
@@ -265,13 +340,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.get("/api/config")
     def config():
         return {
-            "features": {f: settings.on(f) for f in ALL_FEATURES},
+            "features": {f: settings.on(f) for f in (*ALL_FEATURES, *ALWAYS_ON)},
             "doc_types": list(doc_types(db)),
             "departments": [r["department"] for r in db.all("SELECT DISTINCT department FROM employees ORDER BY 1")],
             "company": _company(),
             "setup_needed": db.one("SELECT 1 FROM users LIMIT 1") is None,
             "employee_upload": employee_upload_on(),
-            "setup_code_required": bool(settings.setup_code),
+            "recovery_key_pending": recovery_key_pending(),
+            "setup_code_required": True,  # no public sign-up: a fresh install opens only with the server's code
+            "setup_locked": len(settings.setup_code) < MIN_SETUP_CODE,
             "demo": {"password": DEMO_PASSWORD, "logins": DEMO_LOGINS} if settings.seed_demo else None,
             "key_wrap": KEY_WRAP_NAME,
             "file_cipher": FILE_CIPHER_NAME,
@@ -279,7 +356,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "version": VERSION,
         }
 
-    @app.post("/api/auth/login")
+    @app.post("/api/auth/login", dependencies=[Depends(ip_limit("login"))])
     def login(body: LoginBody):
         username = body.username.strip().lower()
         try:
@@ -314,7 +391,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         audit.record(user.username, user.role, "otp_sent", detail="new browser: code emailed")
         return {"otp_required": True, "challenge": challenge, "email": otp_mod.mask_email(row["email"])}
 
-    @app.post("/api/auth/otp", dependencies=[Depends(feature("email_otp"))])
+    @app.post("/api/auth/otp", dependencies=[Depends(feature("email_otp")), Depends(ip_limit("otp"))])
     def otp_verify(body: OtpBody):
         pending = db.one("SELECT username FROM login_challenges WHERE id = ?", (body.challenge,))
         try:
@@ -326,7 +403,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         audit.record(user.username, user.role, "login", detail="new browser verified by email code")
         return {"token": issue_token(user, keys.jwt_secret, settings.jwt_ttl_minutes), "user": user.public()}
 
-    @app.post("/api/auth/otp/resend", status_code=204, dependencies=[Depends(feature("email_otp"))])
+    @app.post("/api/auth/otp/resend", status_code=204,
+              dependencies=[Depends(feature("email_otp")), Depends(ip_limit("otp"))])
     def otp_resend(body: OtpResendBody):
         def email_for(username: str) -> str:
             row = db.one("SELECT email FROM users WHERE username = ? AND active = 1", (username,))
@@ -343,10 +421,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         row = db.one("SELECT value FROM app_settings WHERE key = 'company'")
         return row["value"] if row else ""
 
-    @app.post("/api/setup")
+    @app.post("/api/setup", dependencies=[Depends(ip_limit("setup"))])
     def setup(body: SetupBody):
-        """First run only: create the company and its first admin. Refused once any user exists."""
-        if settings.setup_code and not hmac.compare_digest(body.setup_code.strip().encode(), settings.setup_code.encode()):
+        """First run only: create the company and its first admin. Refused once any user exists.
+        No public sign-up: the setup code is set on the server when the install is provisioned for one company."""
+        if db.one("SELECT 1 FROM users LIMIT 1"):
+            raise HTTPException(409, "Kavach is already set up. Sign in instead.")
+        if len(settings.setup_code) < MIN_SETUP_CODE:
+            raise HTTPException(403, f"Setup is locked. Set KAVACH_SETUP_CODE (at least {MIN_SETUP_CODE} characters)"
+                                     " on the server, restart, and enter it here.")
+        if not hmac.compare_digest(body.setup_code.strip().encode(), settings.setup_code.encode()):
+            audit.record("?", "-", "setup_denied", detail="wrong setup code")
             raise HTTPException(403, "Wrong setup code. Use the KAVACH_SETUP_CODE set on the server.")
         problem = password_problem(body.password, body.username)
         if problem:
@@ -374,6 +459,47 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if user is None:
             raise HTTPException(401, "Account not found or deactivated")
         return user
+
+    # ---- recovery key: shown once, then never again ----------------------------------------------------------------
+    @app.get("/api/recovery-key")
+    def recovery_key(user: Annotated[User, Depends(require("admin.manage"))]):
+        """The install's master key as a recovery kit. Downloadable until an admin confirms it is stored safely;
+        after that Kavach never serves it again (it stays only in the server's secrets/ folder and with the company)."""
+        if not recovery_key_pending():
+            audit.record(user.username, user.role, "denied", detail="recovery key: already confirmed, not shown again")
+            raise HTTPException(410, "The recovery key was already saved and confirmed. Kavach cannot show it again.")
+        hex_key = settings.master_key_file.read_text().strip()
+        company, ts = _company(), now_iso()
+        kit = (f"KAVACH RECOVERY KEY\n===================\n\nCompany:  {company}\nCreated:  {ts}\n"
+               f"Key ID:   {master_key_id(keys.jwt_secret)}\n\nRecovery key (64 characters):\n\n    {hex_key}\n\n"
+               "This key is the only way to decrypt your company's documents. Kavach does not keep a copy and cannot "
+               "recover it, reset it or show it again.\n\n"
+               "Store it offline in at least two safe places (for example a password manager and a sealed printout in "
+               "a safe). Do not email it or keep it on a shared drive.\n\n"
+               "To restore: on a new server, save the 64 characters above as the only line of secrets/master_key, "
+               "restore your /data backup, then start Kavach.\n")
+        with db.tx() as c:
+            c.execute("INSERT OR REPLACE INTO app_settings VALUES ('recovery_key', 'issued')")
+        audit.record(user.username, user.role, "recovery_key_download", detail="recovery kit downloaded")
+        name = f"kavach-recovery-key-{re.sub(r'[^A-Za-z0-9]+', '-', company).strip('-').lower() or 'company'}.txt"
+        return Response(content=kit, media_type="text/plain; charset=utf-8",
+                        headers={"Content-Disposition": f'attachment; filename="{name}"'})
+
+    @app.post("/api/recovery-key/confirm")
+    def recovery_key_confirm(body: RecoveryConfirmBody, user: Annotated[User, Depends(require("admin.manage"))]):
+        if not recovery_key_pending():
+            return {"confirmed": True}
+        throttle("otp", f"recovery:{user.username}", user)
+        if recovery_key_state() != "issued":
+            raise HTTPException(409, "Download the recovery key first")
+        hex_key = settings.master_key_file.read_text().strip().lower()
+        if not hmac.compare_digest(body.last_chars.strip().lower(), hex_key[-8:]):
+            audit.record(user.username, user.role, "recovery_key_confirm", detail="failed: characters did not match")
+            raise HTTPException(422, "Those characters don't match. Open the file you downloaded and type its last 8.")
+        with db.tx() as c:
+            c.execute("INSERT OR REPLACE INTO app_settings VALUES ('recovery_key', 'confirmed')")
+        audit.record(user.username, user.role, "recovery_key_confirm", detail="admin confirmed the key is stored safely")
+        return {"confirmed": True}
 
     @app.get("/api/me")
     def me(user: Annotated[User, Depends(current_user)]):
@@ -422,6 +548,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def upload(user: Annotated[User, Depends(can_upload)], file: UploadFile = File(...),
                      owner_employee_id: str = Form(...), doc_type: str | None = Form(None),
                      expires_at: str | None = Form(None)):
+        throttle("upload", user.username, user)
         self_upload = not user.can("doc.upload")  # an employee, allowed by the admin setting
         if self_upload and owner_employee_id != user.employee_id:
             audit.record(user.username, user.role, "denied",
@@ -473,6 +600,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return _doc_json(db.one(f"{DOC_COLUMNS} WHERE d.id = ?", (doc_id,)))
 
     def _serve(doc_id: str, user: User, action: str) -> Response:
+        throttle("download", user.username, user)
         doc = visible_doc(user, doc_id, action)
         try:
             data, row = open_plaintext(db, keys, settings, doc_id)
@@ -483,11 +611,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             audit.record(user.username, user.role, f"{action}_denied", doc_id, doc["filename"],
                          "denied: ciphertext missing")
             raise HTTPException(410, "Ciphertext missing from the vault")
-        mime, detail = row["mime"], "allowed"
-        if action == "download" and settings.on("watermark"):
-            when = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
-            data, mime = watermark.apply(data, mime, user.username, when)
-            detail = "allowed; watermarked"
+        when = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+        try:  # compulsory: every copy carries who and when; a file that can't be stamped is not sent at all
+            data, mime = watermark.apply(data, row["mime"], user.username, when, action)
+        except watermark.WatermarkError as exc:
+            audit.record(user.username, user.role, f"{action}_denied", doc_id, doc["filename"],
+                         f"denied: watermark failed ({str(exc)[:80]})")
+            raise HTTPException(422, "This file could not be watermarked, so it cannot be opened. Ask HR to re-upload it.")
+        detail = "allowed; watermarked"
         audit.record(user.username, user.role, action, doc_id, doc["filename"], detail)
         disp = "attachment" if action == "download" else "inline"
         filename = doc["filename"] if mime == row["mime"] else doc["filename"].rsplit(".", 1)[0] + ".png"
@@ -516,8 +647,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # ---- search ------------------------------------------------------------------------------------------------
     @app.get("/api/search")
     def search(user: Annotated[User, Depends(require("doc.read"))], q: str = Query("", max_length=200)):
-        q = q.strip()
+        q = " ".join(q.split())  # control characters and runs of whitespace collapse to one space
+        if q:
+            throttle("search", user.username, user)
         extra: dict = {}
+        guarded = 0
         with rag.meter.track("search") if rag else contextlib.nullcontext():
             hits = search_mod.search(db, user, q) if q else []
             if rag and q:
@@ -525,6 +659,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 out = rag.search(user, q) if use else None
                 if out is not None:
                     hits = out["hits"]
+                guarded = (out or {}).get("outside_scope_terms", 0)
                 extra = {"path": "rag" if out is not None else "fts", "cached": bool(out and out["cached"]),
                          "answer": out["answer"] if out else None,
                          "reason": reason if out is not None or not use else f"{reason}; RAG unavailable"}
@@ -541,6 +676,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             extra["answer"] = None  # the answer was built from a file this user may no longer see: never return it
         if q:
             via = f' path={extra["path"]}{" cached" if extra["cached"] else ""}' if extra else ""
+            if extra and guarded:
+                via += f" outside_scope_terms={guarded}"
             audit.record(user.username, user.role, "search",
                          detail=f'q="{q[:120]}" scope={user.search_scope} results={len(results)}{via}')
         return {"query": q, "scope": user.search_scope, "total": len(results), "results": results, **extra}
@@ -753,6 +890,23 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         audit.record(user.username, user.role, "setting_change",
                      detail=f"employee_upload: {'on' if old else 'off'} → {'on' if body.allowed else 'off'}")
         return {"employee_upload": body.allowed}
+
+    @app.post("/api/settings/test-email", dependencies=[Depends(feature("email_otp"))])
+    def test_email(user: Annotated[User, Depends(require("admin.manage"))]):
+        """Admin check that this install's mail settings work: sends one message to the admin's own address."""
+        throttle("otp", f"test-email:{user.username}", user)
+        row = db.one("SELECT email FROM users WHERE username = ?", (user.username,))
+        if not row or not row["email"]:
+            raise HTTPException(422, "Add your own email in People first")
+        try:
+            otp_mod.send(settings, row["email"], "Kavach test email",
+                         f"Mail from Kavach for {_company() or 'your company'} works. Sign-in codes will arrive "
+                         "from this address.\n")
+        except Exception as exc:
+            audit.record(user.username, user.role, "test_email", detail=f"failed: {type(exc).__name__}")
+            raise HTTPException(503, f"Sending failed ({type(exc).__name__}). Check the KAVACH_SMTP_* settings.")
+        audit.record(user.username, user.role, "test_email", detail="sent")
+        return {"sent_to": otp_mod.mask_email(row["email"])}
 
     @app.get("/api/role-names")
     def role_names(user: Annotated[User, Depends(require("admin.manage"))]):

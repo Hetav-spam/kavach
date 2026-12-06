@@ -58,15 +58,19 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: docker compose build
-      - run: docker compose up -d
+      - run: echo "KAVACH_SETUP_CODE=ci-setup-$(openssl rand -hex 8)" > .env && docker compose up -d
       - name: Wait for health, run first-time setup, log in
         run: |
           PW="ci-$(openssl rand -hex 12)"   # throwaway, generated per run (nothing secret-looking in the repo)
           for i in $(seq 1 60); do curl -fs localhost:8080/api/health && break; sleep 3; done
           curl -fs localhost:8080/api/health
+          . ./.env
           curl -fs localhost:8080/api/config | grep -q '"setup_needed":true'
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST localhost:8080/api/setup -H 'content-type: application/json' \
+            -d '{"company":"Evil Co","name":"X Y","username":"evil","password":"'"$PW"'","employee_id":"E9","department":"IT"}')" = 403
           curl -fs -X POST localhost:8080/api/setup -H 'content-type: application/json' \
-            -d '{"company":"CI Co","name":"CI Admin","username":"ci.admin","password":"'"$PW"'","employee_id":"E1","department":"IT"}' | grep -q token
+            -d '{"company":"CI Co","name":"CI Admin","username":"ci.admin","password":"'"$PW"'","employee_id":"E1","department":"IT","setup_code":"'"$KAVACH_SETUP_CODE"'"}' | grep -q token
+          docker compose exec -T redis sh -c 'redis-cli -a "$(cat /run/secrets/redis_password)" --no-auth-warning ping' | grep -q PONG
           curl -fs -X POST localhost:8080/api/auth/login -H 'content-type: application/json' \
             -d '{"username":"ci.admin","password":"'"$PW"'"}' | grep -q token
           test "$(curl -s -o /dev/null -w '%{http_code}' -X POST localhost:8080/api/auth/login -H 'content-type: application/json' -d '{"username":"admin","password":"kavach123"}')" = 401
