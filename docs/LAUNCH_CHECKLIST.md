@@ -146,6 +146,7 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 
 - 2026-12-07 03:52 IST · Close security and ops gaps: malware scan, off-server backups, restore drill, CI scans, staging
 - 2026-12-07 03:46 IST · Approved prices: under-50 Starter, Basic rename, costing re-check, CI private mode (#34)
+- 2026-12-07 03:43 IST · Docs: tick GitHub token and Dependabot owner steps done via Chrome
 - 2026-12-07 03:35 IST · Docs: time-stamp every md, production-readiness audit, next features
 - 2026-12-07 03:30 IST · Website: publish the approved prices with seat minimums; docs follow-up for PR 32
 - 2026-12-07 03:28 IST · Point repo URLs at Hetav-spam/vaqard after the repo rename
