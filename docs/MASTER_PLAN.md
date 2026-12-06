@@ -54,10 +54,12 @@ _Last updated: 5 Dec 2026, finale change round_
 | 7.1 | Final round (judge ask): load-aware search. FTS5 under low load; Haystack RAG (Gemini embeddings + BM25) with Upstash TTL cache under high load, behind `rag_search`. LLM guard harness for every Gemini call (scope, PII, injection, size cap, answer check, audit) | Lead | ✅ PR |
 | 7.2 | **Finale change (judges):** Employee sees own docs, HR sees department; every list/search filtered; direct file links refused; one audit row per view/download, allowed or denied (`view_denied`/`download_denied`, `?outcome=` filter, scope on search rows) | Lead (API) | ✅ 8 tests in `test_access_audit.py` |
 | 7.3 | Final-round change, web: file links `#/doc/<id>` + Copy link, refusal screen, audit Outcome column + filter, `docs/CHANGE_NOTE.md`, `access.test.ts` | Lead (kavach-01) | ✅ on harsh_branch, committed (tsc, vitest 32/32, vite build) |
+| 7.4 | Demo bug (6 Dec): name-only search listed salary files in RAG mode. Relevance gate, out-of-scope name guard, per-install + per-user HMAC cache keys, signed cache values re-checked on read | Lead | ✅ PR; 5 tests in `test_rag.py` |
 | 6.5 | Provisioning runbook, email resets/invites, rate limits, legal pages, export/delete (LAUNCH_CHECKLIST.md) | Lead | ⏳ |
 | 5.2 | Product track like Invaq: store builds (Play, App Store) of the installable app, BillDesk | Lead | ⏳ owner decides on developer accounts |
 
 ## Decisions
+- **6 Dec, RAG cache + relevance:** cache entries are never shared between people (key = HMAC under a per-install key of user + role + scope + visible-file set + index size + masked query); values are signed and re-authorised on read. A file is listed only on a word match or cosine ≥ 0.72 (tunable); a query naming someone outside scope gets word matches only and no AI answer. Upstash is kept as is here (local Redis is another thread).
 - **5 Dec finale change, on by default (owner):** the access audit is the requested core behaviour, so it is not behind a `KAVACH_FEATURES` flag (an exception to the CLAUDE.md rule). Outcome lives in the existing `action`/`detail` fields; the audit table and hash chain are unchanged. Two sessions work on `harsh_branch` only, split by files (API+docs / web).
 - **Backend in Python (FastAPI)**, not TypeScript like Invaq: the deck promises Tesseract + PyMuPDF; Python has the best
   bindings. Monorepo shape, docs and CI style follow Invaq.

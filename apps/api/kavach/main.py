@@ -173,7 +173,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     if settings.on("rag_search"):  # imported only when on: Haystack is not loaded otherwise
         from .rag import RagSearch
 
-        rag = RagSearch(db, record=lambda actor, role, detail: audit.record(actor, role, "llm_call", detail=detail))
+        rag = RagSearch(db, record=lambda actor, role, detail: audit.record(actor, role, "llm_call", detail=detail),
+                        secret=keys.jwt_secret)  # per-install: cache keys and values are HMACs under derived keys
 
     @contextlib.asynccontextmanager
     async def lifespan(_: FastAPI):
@@ -518,6 +519,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def search(user: Annotated[User, Depends(require("doc.read"))], q: str = Query("", max_length=200)):
         q = q.strip()
         extra: dict = {}
+        guarded = 0
         with rag.meter.track("search") if rag else contextlib.nullcontext():
             hits = search_mod.search(db, user, q) if q else []
             if rag and q:
@@ -525,6 +527,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 out = rag.search(user, q) if use else None
                 if out is not None:
                     hits = out["hits"]
+                guarded = (out or {}).get("outside_scope_terms", 0)
                 extra = {"path": "rag" if out is not None else "fts", "cached": bool(out and out["cached"]),
                          "answer": out["answer"] if out else None,
                          "reason": reason if out is not None or not use else f"{reason}; RAG unavailable"}
@@ -541,6 +544,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             extra["answer"] = None  # the answer was built from a file this user may no longer see: never return it
         if q:
             via = f' path={extra["path"]}{" cached" if extra["cached"] else ""}' if extra else ""
+            if extra and guarded:
+                via += f" outside_scope_terms={guarded}"
             audit.record(user.username, user.role, "search",
                          detail=f'q="{q[:120]}" scope={user.search_scope} results={len(results)}{via}')
         return {"query": q, "scope": user.search_scope, "total": len(results), "results": results, **extra}
