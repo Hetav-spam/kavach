@@ -83,6 +83,23 @@ CREATE TABLE IF NOT EXISTS delete_requests (
     decided_at TEXT
 );
 
+-- HR asks one employee to upload documents. Employees can upload only against an open, unexpired request
+-- for their own record; the upload fulfils it.
+CREATE TABLE IF NOT EXISTS upload_requests (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    employee_id TEXT NOT NULL REFERENCES employees(employee_id),
+    doc_type TEXT,                         -- what HR asked for (optional); the upload is filed as this type
+    note TEXT NOT NULL DEFAULT '',
+    requested_by TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open','fulfilled','cancelled')),
+    created_at TEXT NOT NULL,
+    expires_at TEXT NOT NULL,
+    doc_id TEXT,
+    closed_by TEXT,
+    closed_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_upload_requests_emp ON upload_requests(employee_id, status);
+
 -- Email one-time codes (KAVACH_FEATURES=email_otp): a pending sign-in waiting for the code sent to the user's email.
 CREATE TABLE IF NOT EXISTS login_challenges (
     id TEXT PRIMARY KEY,                  -- random, given to the browser; the code itself is stored only as a hash
@@ -160,11 +177,15 @@ class Database:
         "email": "TEXT",                                      # where sign-in codes go (KAVACH_FEATURES=email_otp)
     }
 
+    # The role ladder (access.py): rank orders roles from lowest to highest; label is the name people see.
+    _ROLE_COLUMNS = {"rank": "INTEGER", "label": "TEXT", "description": "TEXT"}
+
     def _migrate(self) -> None:
-        have = {r["name"] for r in self.conn.execute("PRAGMA table_info(users)")}
-        for name, ddl in self._USER_COLUMNS.items():
-            if name not in have:
-                self.conn.execute(f"ALTER TABLE users ADD COLUMN {name} {ddl}")
+        for table, columns in (("users", self._USER_COLUMNS), ("roles", self._ROLE_COLUMNS)):
+            have = {r["name"] for r in self.conn.execute(f"PRAGMA table_info({table})")}
+            for name, ddl in columns.items():
+                if name not in have:
+                    self.conn.execute(f"ALTER TABLE {table} ADD COLUMN {name} {ddl}")
 
     @contextmanager
     def tx(self) -> Iterator[sqlite3.Connection]:

@@ -34,14 +34,49 @@ by email code"), `login_failed`. Needs `KAVACH_SMTP_HOST` and `KAVACH_SMTP_FROM`
 Demo mode only (`KAVACH_SEED_DEMO=1`): users `emp.riya`, `emp.arjun`, `hr.ops`, `hr.fin`, `admin`, `admin2`, password
 `kavach123` (`apps/api/kavach/seed.py`). Production installs have no default accounts.
 
-## People (`admin.manage`)
+## Roles and permissions (company-defined ladder)
+Roles are ordered by `rank`, lowest (employee) to highest. There is no built-in admin: `POST /api/setup` takes
+`role_label` (e.g. "Director") and creates that role at the top with every permission. A fresh install starts with
+Employee < Clerk < HR < Head of department below it (`apps/api/config/roles.json`).
+
+Permissions: `doc.read` (list + search), `doc.view`, `doc.download`, `doc.upload`, `doc.retype`, `doc.delete`,
+`upload.request`, `audit.read`, `audit.export`, `people.manage`, `roles.manage`, `admin.manage` (company settings).
+Rules (`kavach/access.py`): audit/roles/settings need scope `all`; scope `own` only gets read/view/download;
+view/download/retype/delete need `doc.read`; nobody grants a permission they lack or edits a role above their own;
+at least one active account keeps `people.manage` and `roles.manage` (409 otherwise). Older installs are upgraded
+once so every role keeps exactly what it could do before.
+
 | Method | Path | Body | Notes |
 |---|---|---|---|
-| GET | `/api/users` | – | `[{username, name, role, department, employee_id, email, active, must_change_password, locked_until, created_at}]` |
+| GET | `/api/permissions` | – | `[{name, group, description}]` (`roles.manage` or `people.manage`) |
+| GET | `/api/roles` | – | ladder, lowest first: `[{name, label, rank, search_scope, description, permissions, members, assignable, editable}]` |
+| POST | `/api/roles` | `{name, label?, search_scope, permissions[], description?, below?}` | `roles.manage`; placed just below `below` (default: your role); `role_create` |
+| PATCH | `/api/roles/{name}` | any of `{label, search_scope, permissions, description}` | `role_update` detail lists `+perm`/`-perm`; applies on the next request |
+| POST | `/api/roles/order` | `{names: [lowest … highest]}` | roles above yours must not move; `role_order` |
+| DELETE | `/api/roles/{name}` | – | 204; 409 while any account has it; never your own role; `role_delete` |
+
+## Upload requests
+| Method | Path | Body | Notes |
+|---|---|---|---|
+| GET | `/api/upload-requests` | – | `upload.request` holders: requests in scope; others: their own open ones |
+| POST | `/api/upload-requests` | `{employee_id, doc_type?, note?, days 1-30}` | `upload.request`, employee in scope with an active account; `upload_request` |
+| POST | `/api/upload-requests/{id}/cancel` | – | `upload_request_cancel` |
+
+Employees without `doc.upload` upload only with `request_id` (form field) of an open, unexpired request for their own
+record. The request is used up by that upload; the document is `self_submitted` and filed as the requested type.
+`GET /api/me` adds `open_upload_requests`.
+
+## People (`people.manage`)
+A manager gives out and changes only roles below their own level (holders of `roles.manage` also their own level),
+and only in their own department unless their role sees all departments. Nobody changes their own role.
+
+| Method | Path | Body | Notes |
+|---|---|---|---|
+| GET | `/api/users` | – | `[{username, name, role, role_label, rank, department, employee_id, email, active, must_change_password, locked_until, created_at, manageable}]` |
 | POST | `/api/users` | `{username, name, role, department, employee_id?, email?, temporary_password}` | 201; must change at first sign-in; `email` required with `email_otp` |
 | PATCH | `/api/users/{username}` | any of `{name, role, department, employee_id, email, active}` | ends the user's sessions; 409 if it would leave no active admin or deactivate yourself |
 | POST | `/api/users/{username}/reset-password` | `{temporary_password}` | unlocks, ends sessions, must change |
-| GET | `/api/role-names` | – | `[{name}]` |
+| GET | `/api/role-names` | – | roles you may give out: `[{name, label}]` |
 | POST | `/api/employees` | `{employee_id, name, department}` | 201 |
 | PATCH | `/api/employees/{id}` | `{name?, department?}` | a department change moves the employee's documents to that department's HR scope |
 
@@ -77,14 +112,15 @@ Quotes in `q` make a phrase; otherwise all words must match (prefix match on the
 | Method | Path | Returns |
 |---|---|---|
 | GET | `/api/audit?limit=100&offset=0&action=&outcome=allowed\|denied` | `{total, entries: [{id, ts, username, role, action, doc_id, doc_name, detail, prev_hash, hash}]}`. Every file view/download writes one row: `view`/`download` with detail `allowed`, or `view_denied`/`download_denied` with `denied: outside role scope` (403), `denied: no such document` (404) or `denied: ciphertext missing` (410). Search rows: `q="…" scope=own\|dept\|all results=N`. `outcome=allowed` → view+download, `denied` → every `*denied` action |
-| GET | `/api/audit/export.xlsx?action=&outcome=allowed|denied` | Excel file (admin, `audit.read`) with the same filters as `/api/audit`: sheet "Audit log" (#, When, Who, Role, Action, File, Outcome, Detail, Hash; denied rows highlighted; cells always text, never formulas) and "About this export" (filters, row count, chain status at export). Writes an `audit_export` row |
-| POST | `/api/settings/employee-upload` `{allowed: bool}` | Admin (`admin.manage`). Off by default; `GET /api/config` shows `employee_upload`. When on, `POST /api/documents` also accepts an employee uploading to **their own** `owner_employee_id` (any other id → 403 + `denied` row); such documents have `self_submitted: true` and the upload audit detail ends `; self-submitted`. Each change writes a `setting_change` row |
+| GET | `/api/audit/export.xlsx?action=&outcome=allowed|denied` | Excel file (`audit.export`) with the same filters as `/api/audit`: sheet "Audit log" (#, When, Who, Role, Action, File, Outcome, Detail, Hash; denied rows highlighted; cells always text, never formulas) and "About this export" (filters, row count, chain status at export). Writes an `audit_export` row |
 | GET | `/api/audit/verify` | `{ok, checked, broken_at|null, hash_alg: "SHA3-256", checkpoints: [{id, upto_id, ts, signature_alg: "ML-DSA-65", valid}]}` |
 | POST | `/api/audit/seal` | new checkpoint (signs the latest chain hash with ML-DSA-65) |
 
 Actions: `login`, `login_failed`, `upload`, `view`, `download`, `search`, `retype`, `denied`, `delete_request`,
 `delete_approve`, `delete_reject`, `purge`, `seal`, `role_create`, `type_create`, `tamper_detected`, `proofs_run`, `setup`, `user_create`, `user_update`, `password_reset`, `password_change`, `sign_out_all`,
-`employee_create`, `employee_update`. `login_failed` details say why (wrong password, unknown user, locked, deactivated).
+`employee_create`, `employee_update`, `role_update`, `role_order`, `role_delete`, `upload_request`, `upload_request_cancel`.
+A role without `doc.view`/`doc.download` gets 403 and a `view_denied`/`download_denied` row (`denied: role lacks doc.view`);
+its search results carry no snippets. `login_failed` details say why (wrong password, unknown user, locked, deactivated).
 
 A download/view of a file whose ciphertext was modified returns **409** (GCM tag check failed) and logs `tamper_detected`.
 
@@ -93,7 +129,6 @@ A download/view of a file whose ciphertext was modified returns **409** (GCM tag
 |---|---|
 | `two_person_delete` | `POST /api/documents/{id}/delete-request {reason}`, `GET /api/deletions`, `POST /api/deletions/{id}/approve`, `POST /api/deletions/{id}/reject` |
 | `retention` | `POST /api/retention/purge` → `{purged: n}`; `expires_at` on upload |
-| `roles_ui` | `GET /api/roles`, `POST /api/roles {name, search_scope, permissions[]}` |
 | `types_ui` | `GET /api/doc-types`, `POST /api/doc-types {name, keywords[]}` |
 | `watermark` | no new route: downloads get "user · time" stamped on every page |
 | `proofs_page` | `POST /api/proofs/run` (needs `audit.read`) → `{passed, total, ran_at, results: [{name, criterion, passed, evidence}]}`; read-only, logs `proofs_run` |

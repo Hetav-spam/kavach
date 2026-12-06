@@ -113,7 +113,7 @@ export function Search() {
             </div>
           ) : (
             res.results.map((r) => (
-              <button key={r.document.id} className="card result" onClick={() => setViewing(r.document)}>
+              <button key={r.document.id} className="card result" onClick={() => can("doc.view") && setViewing(r.document)}>
                 <div className="result-top">
                   <strong className="result-name">{r.document.filename}</strong>
                   <TypeBadge type={r.document.doc_type} source={r.document.type_source} />

@@ -220,7 +220,7 @@ def test_new_role_and_type_without_code(env):
     h = login(client, "admin")
     r = client.post("/api/roles", json={"name": "manager", "search_scope": "dept",
                                         "permissions": ["doc.read", "doc.retype"]}, headers=h)
-    assert r.status_code == 200
+    assert r.status_code == 201
     r = client.post("/api/doc-types", json={"name": "Medical certificate", "keywords": ["medical certificate", "fit to resume"]}, headers=h)
     assert r.status_code == 200
     up = client.post("/api/documents", data={"owner_employee_id": "EMP0142"},
@@ -232,7 +232,6 @@ def test_flags_off_hide_finale_routes(tmp_path):
     client = TestClient(create_app(_settings(tmp_path)))
     h = login(client, "admin")
     assert client.get("/api/deletions", headers=h).status_code == 404
-    assert client.get("/api/roles", headers=h).status_code == 404
     assert client.post("/api/retention/purge", headers=h).status_code == 404
     assert not any(client.get("/api/config").json()["features"].values())
 

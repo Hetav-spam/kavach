@@ -80,6 +80,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const setSession = useCallback((token: string, u: User) => {
     tokenStore.set(token);
     setUser(u);
+    api.me().then(setUser, () => {}); // adds what only /me carries (open upload requests)
   }, []);
 
   const finish = useCallback(

@@ -11,6 +11,21 @@ export interface User {
   permissions: string[];
   search_scope: SearchScope;
   must_change_password?: boolean;
+  /** The role's display name, as the company named it (e.g. "Head of department"). */
+  role_label?: string;
+  /** Level on the company's role ladder; higher is more senior. */
+  rank?: number;
+  /** Open upload requests HR has sent to this person (from /me only). */
+  open_upload_requests?: number;
+}
+
+/** Which guide and wording a user gets. Roles are named by each company, so this goes by what the role can do. */
+export type Tier = "admin" | "hr" | "employee";
+export function tierOf(u: Pick<User, "permissions"> | null | undefined): Tier {
+  const p = u?.permissions ?? [];
+  if (p.includes("roles.manage")) return "admin";
+  if (p.includes("doc.upload") || p.includes("upload.request")) return "hr";
+  return "employee";
 }
 
 export interface Features {
@@ -100,8 +115,6 @@ export interface AppConfig {
   features: Features;
   company: string;
   setup_needed: boolean;
-  /** Admin setting: employees may upload documents to their own record. */
-  employee_upload?: boolean;
   /** Public install: first-run setup needs the server's KAVACH_SETUP_CODE. */
   setup_code_required?: boolean;
   /** Present only when the server runs in demo mode (fictional data). */
@@ -236,6 +249,10 @@ export interface Account {
   must_change_password: boolean;
   locked_until: string | null;
   created_at: string | null;
+  role_label?: string;
+  rank?: number;
+  /** The signed-in manager may change this account (lower level, same department unless they see all). */
+  manageable?: boolean;
 }
 
 export interface SetupBody {
@@ -246,6 +263,8 @@ export interface SetupBody {
   employee_id: string;
   department: string;
   setup_code?: string;
+  /** Title of the first account's role, created at the top of the ladder (no built-in administrator). */
+  role_label?: string;
   email?: string;
   device_id?: string;
 }
@@ -262,8 +281,38 @@ export interface DeletionRequest {
 
 export interface Role {
   name: string;
+  label?: string;
   search_scope: SearchScope;
   permissions: string[];
+  description?: string;
+  /** Position on the ladder: higher is more senior. */
+  rank?: number;
+  members?: number;
+  /** The signed-in manager may give this role to someone. */
+  assignable?: boolean;
+  /** The signed-in user may edit this role (roles.manage, at or below their level). */
+  editable?: boolean;
+}
+
+export interface Permission {
+  name: string;
+  group: string;
+  description: string;
+}
+
+export interface UploadRequest {
+  id: number;
+  employee_id: string;
+  employee_name: string;
+  department: string;
+  doc_type: string | null;
+  note: string;
+  requested_by: string;
+  status: "open" | "fulfilled" | "cancelled";
+  expired: boolean;
+  created_at: string;
+  expires_at: string;
+  doc_id: string | null;
 }
 
 export interface DocTypeDef {
@@ -276,6 +325,7 @@ export const AUDIT_ACTIONS = [
   "delete_request", "delete_approve", "delete_reject", "purge", "seal", "role_create", "type_create",
   "proofs_run", "tamper_detected", "setup", "user_create", "user_update", "password_reset", "password_change",
   "sign_out_all", "employee_create", "employee_update", "otp_sent", "search_mode", "llm_call", "audit_export", "setting_change",
+  "role_update", "role_order", "role_delete", "upload_request", "upload_request_cancel",
 ] as const;
 
 /** Result of an access to a file, as the change request asks: allowed or denied. Other actions have none. */
@@ -424,7 +474,7 @@ export const api = {
   signOutEverywhere: () => json<void>("/me/sign-out-everywhere", post()),
 
   users: () => json<Account[]>("/users"),
-  createUser: (u: Omit<Account, "active" | "must_change_password" | "locked_until" | "created_at"> & { temporary_password: string }) =>
+  createUser: (u: Pick<Account, "username" | "name" | "role" | "department" | "employee_id" | "email"> & { temporary_password: string }) =>
     json<Account>("/users", post(u), { silent: true }),
   updateUser: (username: string, patch: Partial<Pick<Account, "name" | "role" | "department" | "employee_id" | "email" | "active">>) =>
     json<Account>(`/users/${encodeURIComponent(username)}`, { method: "PATCH", body: JSON.stringify(patch) }, { silent: true }),
@@ -433,7 +483,8 @@ export const api = {
   createEmployee: (e: Employee) => json<Employee>("/employees", post(e), { silent: true }),
   updateEmployee: (id: string, patch: Partial<Pick<Employee, "name" | "department">>) =>
     json<Employee>(`/employees/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(patch) }, { silent: true }),
-  roleNames: async () => (await json<{ name: string }[]>("/role-names")).map((r) => r.name),
+  /** Roles the signed-in manager may give out, lowest first. */
+  roleNames: () => json<{ name: string; label: string }[]>("/role-names"),
 
   documents: () => json<KDocument[]>("/documents"),
   upload: (form: FormData) => json<UploadResult>("/documents", { method: "POST", body: form }),
@@ -451,8 +502,6 @@ export const api = {
   auditVerify: (record = false) => json<AuditVerify>(record ? "/audit/verify?record=true" : "/audit/verify"),
   myProgress: () => json<Progress>("/me/progress", {}, { silent: true }),
   auditSeal: () => json<unknown>("/audit/seal", post()),
-  setEmployeeUpload: (allowed: boolean) =>
-    json<{ employee_upload: boolean }>("/settings/employee-upload", post({ allowed })),
   auditExport: async (action: string, outcome: AuditOutcome | ""): Promise<Blob> =>
     (await raw(`/audit/export.xlsx${qs({ action, outcome })}`)).blob(),
   searchStatus: () => json<SearchStatus>("/search/status", {}, { silent: true }),
@@ -470,7 +519,17 @@ export const api = {
   purge: () => json<{ purged: number }>("/retention/purge", post()),
 
   roles: async () => asList<Role>(await json<unknown>("/roles")),
-  createRole: (r: Role) => json<Role>("/roles", post(r)),
+  permissions: () => json<Permission[]>("/permissions"),
+  createRole: (r: Role & { below?: string }) => json<Role>("/roles", post(r), { silent: true }),
+  updateRole: (name: string, patch: Partial<Pick<Role, "label" | "search_scope" | "permissions" | "description">>) =>
+    json<Role>(`/roles/${encodeURIComponent(name)}`, { method: "PATCH", body: JSON.stringify(patch) }, { silent: true }),
+  orderRoles: (names: string[]) => json<Role[]>("/roles/order", post({ names }), { silent: true }),
+  deleteRole: (name: string) => json<void>(`/roles/${encodeURIComponent(name)}`, { method: "DELETE" }, { silent: true }),
+
+  uploadRequests: () => json<UploadRequest[]>("/upload-requests"),
+  createUploadRequest: (r: { employee_id: string; doc_type?: string | null; note?: string; days?: number }) =>
+    json<UploadRequest>("/upload-requests", post(r), { silent: true }),
+  cancelUploadRequest: (id: number) => json<UploadRequest>(`/upload-requests/${id}/cancel`, post(), { silent: true }),
   docTypes: async () => asList<DocTypeDef>(await json<unknown>("/doc-types")),
   createDocType: (t: DocTypeDef) => json<DocTypeDef>("/doc-types", post(t)),
 };

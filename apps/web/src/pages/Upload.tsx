@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type DragEvent, type FormEvent } from "react";
 import { CheckCircle2, CloudUpload, FileUp, Lock, ScanText, Sparkles, X } from "lucide-react";
-import { api, type Employee, type UploadResult } from "../api";
+import { api, type Employee, type UploadRequest, type UploadResult } from "../api";
 import { useAuth } from "../auth";
 import { PageHeader } from "../components/Layout";
 import { TypeBadge } from "../components/Badges";
-import { formatBytes, sourceLabel } from "../format";
+import { formatBytes, formatDate, sourceLabel } from "../format";
+import { UploadRequests } from "../components/UploadRequests";
 
 const ACCEPT = ".pdf,.png,.jpg,.jpeg,.tiff,.tif,.txt,.docx";
 const ALLOWED = /\.(pdf|png|jpe?g|tiff?|txt|docx)$/i;
@@ -16,9 +17,25 @@ const STEPS = [
 ];
 
 export function Upload() {
+  const { can } = useAuth();
+  if (!can("doc.upload") && can("upload.request")) {
+    // Can ask employees for documents but not upload for them (e.g. a head of department).
+    return (
+      <>
+        <PageHeader title="Upload requests" subtitle="Ask an employee to add a document to their own record." />
+        <UploadRequests />
+      </>
+    );
+  }
+  return <UploadForm />;
+}
+
+function UploadForm() {
   const { config, user, can } = useAuth();
-  // An employee (allowed by the admin setting) uploads only to their own record; the server enforces it too.
+  // Without doc.upload: an employee answering an HR upload request, to their own record only (enforced by the server).
   const selfOnly = !can("doc.upload");
+  const [requests, setRequests] = useState<UploadRequest[] | null>(null);
+  const [reqId, setReqId] = useState<number | null>(null);
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [file, setFile] = useState<File | null>(null);
   const [owner, setOwner] = useState("");
@@ -34,6 +51,13 @@ export function Upload() {
   useEffect(() => {
     if (selfOnly) {
       setOwner(user?.employee_id ?? "");
+      api.uploadRequests().then(
+        (rs) => {
+          setRequests(rs);
+          if (rs.length) setReqId(rs[0].id);
+        },
+        () => setRequests([]),
+      );
       return () => window.clearInterval(timer.current);
     }
     api.employees().then(
@@ -78,12 +102,18 @@ export function Upload() {
     form.append("file", file);
     form.append("owner_employee_id", owner);
     if (docType) form.append("doc_type", docType);
+    if (selfOnly && reqId) form.append("request_id", String(reqId));
     if (config?.features.retention && expires) form.append("expires_at", expires);
     try {
       const res = await api.upload(form);
       window.clearInterval(timer.current);
       setStep(4);
       setResult(res);
+      if (selfOnly) {
+        const left = (requests ?? []).filter((r) => r.id !== reqId);
+        setRequests(left);
+        setReqId(left[0]?.id ?? null);
+      }
       setFile(null);
       if (inputRef.current) inputRef.current.value = "";
     } catch (err) {
@@ -95,14 +125,17 @@ export function Upload() {
 
   const running = step >= 0 && step < 4;
   const c = result?.classification;
+  const request = requests?.find((r) => r.id === reqId);
+  const waiting = selfOnly && requests !== null && requests.length === 0 && !result;
 
   return (
     <>
-      <PageHeader title={selfOnly ? "Submit a document" : "Upload"} subtitle={selfOnly
-        ? "Add a document to your own record, such as an ID or bank proof. It is encrypted before it is stored, marked as submitted by you, and HR for your department can see it."
+      <PageHeader title={selfOnly ? "Requested documents" : "Upload"} subtitle={selfOnly
+        ? "HR asked you for these documents. Each upload goes to your own record, is encrypted before it is stored, and is marked as submitted by you."
         : "Files are classified, OCR-indexed and encrypted with a fresh per-file key before they touch disk."} />
+      {waiting && <div className="card empty"><h3>Nothing requested right now</h3><p className="small">When HR asks you for a document, it appears here.</p></div>}
 
-      <div className="grid-2">
+      {!waiting && <div className="grid-2">
         <form className="card stack" onSubmit={submit}>
           <div
             className={`dropzone ${dragging ? "dragging" : ""} ${file ? "has-file" : ""}`}
@@ -145,10 +178,21 @@ export function Upload() {
           </div>
 
           {selfOnly ? (
-            <div className="field">
-              <span>Owner</span>
-              <div className="input input-static">{user?.name} · {user?.employee_id} (you)</div>
-            </div>
+            <>
+              <label className="field">
+                <span>Request</span>
+                <select className="input" value={reqId ?? ""} onChange={(e) => setReqId(Number(e.target.value) || null)} required>
+                  {(requests ?? []).map((r) => (
+                    <option key={r.id} value={r.id}>{r.doc_type ?? "Any document"} · asked by {r.requested_by} · until {formatDate(r.expires_at)}</option>
+                  ))}
+                </select>
+                {request?.note && <small className="muted">“{request.note}”</small>}
+              </label>
+              <div className="field">
+                <span>Owner</span>
+                <div className="input input-static">{user?.name} · {user?.employee_id} (you)</div>
+              </div>
+            </>
           ) : (
           <label className="field">
             <span>Owner employee</span>
@@ -163,15 +207,15 @@ export function Upload() {
           </label>
           )}
 
-          <label className="field">
+          {!request?.doc_type && <label className="field">
             <span>Document type</span>
             <select className="input" value={docType} onChange={(e) => setDocType(e.target.value)}>
               <option value="">Detect automatically</option>
               {config?.doc_types.map((t) => <option key={t} value={t}>{t}</option>)}
             </select>
-          </label>
+          </label>}
 
-          {config?.features.retention && (
+          {config?.features.retention && !selfOnly && (
             <label className="field">
               <span>Expires on (optional)</span>
               <input className="input" type="date" value={expires} onChange={(e) => setExpires(e.target.value)} />
@@ -180,7 +224,7 @@ export function Upload() {
 
           {error && <div className="callout callout-bad">{error}</div>}
 
-          <button className="btn btn-primary btn-block" disabled={!file || !owner || running}>
+          <button className="btn btn-primary btn-block" disabled={!file || !owner || running || (selfOnly && !reqId)}>
             <Lock size={16} /> {running ? "Encrypting…" : "Encrypt & upload"}
           </button>
         </form>
@@ -251,7 +295,8 @@ export function Upload() {
             </div>
           )}
         </div>
-      </div>
+      </div>}
+      {can("upload.request") && <UploadRequests />}
     </>
   );
 }

@@ -9,6 +9,7 @@ import json
 import os
 from pathlib import Path
 
+from . import access
 from .auth import hash_password
 from .db import Database
 
@@ -66,13 +67,26 @@ SAMPLE_OWNERS = {
 }
 
 
+# Demo only: the fictional company has an administrator role at the top of the ladder.
+DEMO_TOP_ROLE = {"name": "admin", "label": "Administrator", "rank": 100, "search_scope": "all",
+                 "description": "Full access, audit and company settings.", "permissions": sorted(access.KNOWN)}
+
+
+def _insert_role(c, r: dict) -> None:
+    c.execute("INSERT OR IGNORE INTO roles (name, search_scope, permissions, rank, label, description)"
+              " VALUES (?,?,?,?,?,?)", (r["name"], r["search_scope"], json.dumps(sorted(r["permissions"])), r["rank"],
+                                        r["label"], r.get("description", "")))
+
+
 def seed_config(db: Database) -> None:
     roles = json.loads((CONFIG_DIR / "roles.json").read_text())["roles"]
     types = json.loads((CONFIG_DIR / "doc_types.json").read_text())["types"]
     with db.tx() as c:
-        for r in roles:
-            c.execute("INSERT OR IGNORE INTO roles (name, search_scope, permissions) VALUES (?,?,?)",
-                      (r["name"], r["search_scope"], json.dumps(r["permissions"])))
+        fresh = c.execute("SELECT 1 FROM roles LIMIT 1").fetchone() is None
+        if fresh:  # an existing install keeps its own ladder; new template roles are not pushed into it
+            for r in roles:
+                _insert_role(c, r)
+        access.upgrade(c, roles, fresh)
         for t in types:
             c.execute("INSERT OR IGNORE INTO doc_types (name, keywords) VALUES (?,?)",
                       (t["name"], json.dumps([k.lower() for k in t["keywords"]])))
@@ -83,6 +97,7 @@ def seed_people(db: Database) -> bool:
         return False
     pw = hash_password(DEMO_PASSWORD)
     with db.tx() as c:
+        _insert_role(c, DEMO_TOP_ROLE)
         c.execute("INSERT OR IGNORE INTO app_settings VALUES ('company', ?)", (DEMO_COMPANY,))
         c.executemany("INSERT OR IGNORE INTO employees VALUES (?,?,?)", EMPLOYEES)
         for u in USERS:
