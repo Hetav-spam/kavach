@@ -1,6 +1,6 @@
 # 0016. Control plane is a separate package
 
-<!-- doc-log:updated -->_Last updated 2026-12-06 21:21 UTC. Dated history in the Log at the end._<!-- /doc-log:updated -->
+<!-- doc-log:updated -->_Last updated 2026-12-07 03:35 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
 
 **Status:** accepted, 6 Dec 2026
 
@@ -23,5 +23,5 @@ every company server between Caddy and the app. The app (`apps/api`, `apps/web`)
 <!-- doc-log:start -->
 ## Log
 
-- 2026-12-06 21:21 UTC · Merge main (full doc set from PR 28) into the control-plane branch
+- 2026-12-07 03:35 IST · Docs: time-stamp every md, production-readiness audit, next features
 <!-- /doc-log:end -->

@@ -1,6 +1,6 @@
 # 0019. Scale-to-zero with office hours, a wake gate and a cell agent
 
-<!-- doc-log:updated -->_Last updated 2026-12-06 21:21 UTC. Dated history in the Log at the end._<!-- /doc-log:updated -->
+<!-- doc-log:updated -->_Last updated 2026-12-07 03:35 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
 
 **Status:** accepted, 6 Dec 2026 (production plan §3b, §3c)
 
@@ -33,5 +33,5 @@ servers are awake 45% of the month. A company must still be able to work late wh
 <!-- doc-log:start -->
 ## Log
 
-- 2026-12-06 21:21 UTC · Merge main (full doc set from PR 28) into the control-plane branch
+- 2026-12-07 03:35 IST · Docs: time-stamp every md, production-readiness audit, next features
 <!-- /doc-log:end -->

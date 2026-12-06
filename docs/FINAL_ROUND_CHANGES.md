@@ -1,6 +1,6 @@
 # Final-round changes: ready to switch on
 
-<!-- doc-log:updated -->_Last updated 2026-12-06 21:37 UTC. Dated history in the Log at the end._<!-- /doc-log:updated -->
+<!-- doc-log:updated -->_Last updated 2026-12-07 03:35 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
 
 Team-internal. The submitted deck (slide 6) lists the changes the panel is likely to ask for. Each one is already built,
 tested, and **off by default**. Nothing here is claimed in the deck. If the panel asks for one of these, switch it on,
@@ -51,13 +51,14 @@ roughly 30 minutes (schema column + one branch in `visible_clause()` + test).
 <!-- doc-log:start -->
 ## Log
 
-- 2026-12-06 21:37 UTC · Rename code identifiers to Vaqard (package, settings, workspace packages, image, service)
-- 2026-12-06 17:22 UTC · Admin pages for alerts, breach kit, leak tracer and split recovery; docs and checklists
-- 2026-12-06 15:56 UTC · Commercial hardening: one company and key per install, compulsory watermark, local Redis, guardrails
-- 2026-12-06 15:44 UTC · Search: scope RAG cache per install and user, add relevance and out-of-scope guards
-- 2026-12-05 07:18 UTC · Load-aware search: Haystack RAG + Upstash cache under high load, LLM guard harness (#18)
-- 2026-12-05 01:48 UTC · Email sign-in codes, website polish, installable app (#15)
-- 2026-12-05 00:12 UTC · Armour design, guide and public website (#12)
-- 2026-12-04 21:20 UTC · Finale extras behind flags: live security proofs, who opened my file, Aadhaar/PAN masking
-- 2026-12-04 20:48 UTC · Kavach v1: encrypted document vault with OCR search (#1)
+- 2026-12-07 03:35 IST · Docs: time-stamp every md, production-readiness audit, next features
+- 2026-12-07 03:07 IST · Rename code identifiers to Vaqard (package, settings, workspace packages, image, service)
+- 2026-12-06 22:52 IST · Admin pages for alerts, breach kit, leak tracer and split recovery; docs and checklists
+- 2026-12-06 21:26 IST · Commercial hardening: one company and key per install, compulsory watermark, local Redis, guardrails
+- 2026-12-06 21:14 IST · Search: scope RAG cache per install and user, add relevance and out-of-scope guards
+- 2026-12-05 12:48 IST · Load-aware search: Haystack RAG + Upstash cache under high load, LLM guard harness (#18)
+- 2026-12-05 07:18 IST · Email sign-in codes, website polish, installable app (#15)
+- 2026-12-05 05:42 IST · Armour design, guide and public website (#12)
+- 2026-12-05 02:50 IST · Finale extras behind flags: live security proofs, who opened my file, Aadhaar/PAN masking
+- 2026-12-05 02:18 IST · Kavach v1: encrypted document vault with OCR search (#1)
 <!-- /doc-log:end -->

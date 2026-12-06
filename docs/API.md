@@ -1,6 +1,6 @@
 # Vaqard HTTP API (v1)
 
-<!-- doc-log:updated -->_Last updated 2026-12-06 21:37 UTC. Dated history in the Log at the end._<!-- /doc-log:updated -->
+<!-- doc-log:updated -->_Last updated 2026-12-07 03:35 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
 
 All routes are under `/api`. Every route except `POST /api/auth/login`, `POST /api/auth/otp`, `POST /api/auth/otp/resend`, `POST /api/setup`, `GET /api/health` and
 `GET /api/config` needs `Authorization: Bearer <jwt>`. Errors are JSON: `{"detail": "message"}` with
@@ -182,23 +182,24 @@ Always on: `GET /api/health/ready` → 200 `{ok, version, checks: {database, vau
 <!-- doc-log:start -->
 ## Log
 
-- 2026-12-06 21:37 UTC · Rename code identifiers to Vaqard (package, settings, workspace packages, image, service)
-- 2026-12-06 21:18 UTC · Recovery kit sealed with an admin passphrase; deterministic vault test
-- 2026-12-06 21:06 UTC · No secrets on screen or in logs
-- 2026-12-06 17:22 UTC · Native apps with screenshot protection (feature #11)
-- 2026-12-06 17:16 UTC · Vaqard: accept VAQARD_* settings, domain vaqard.vaquah.in, docs renamed
-- 2026-12-06 17:09 UTC · Approval rules: search (off by default) and per-person rules set from above
-- 2026-12-06 17:06 UTC · Commercial features ported from Invaq, each behind a flag
-- 2026-12-06 16:14 UTC · Approval rules per level: actions that need a higher-level approval each time
-- 2026-12-06 16:01 UTC · Drop the Recovery Kit copy: one implementation lives in PR 25
-- 2026-12-06 16:00 UTC · Recovery Kit: master key handed to the setup owner once; plan update (Oracle scale-to-zero, AI stack, lifecycle, prices)
-- 2026-12-06 15:55 UTC · Company-defined roles and permissions, upload requests
-- 2026-12-05 10:11 UTC · Admin switch: allow employees to upload to their own record
-- 2026-12-05 09:52 UTC · Audit page: Export to Excel
-- 2026-12-05 07:40 UTC · Final-round change: role-based access with a per-access audit log
-- 2026-12-05 01:48 UTC · Email sign-in codes, website polish, installable app (#15)
-- 2026-12-05 00:12 UTC · Armour design, guide and public website (#12)
-- 2026-12-04 22:09 UTC · Production accounts, demo-only mode, Invaq CI safety nets
-- 2026-12-04 21:20 UTC · Finale extras behind flags: live security proofs, who opened my file, Aadhaar/PAN masking
-- 2026-12-04 20:48 UTC · Kavach v1: encrypted document vault with OCR search (#1)
+- 2026-12-07 03:35 IST · Docs: time-stamp every md, production-readiness audit, next features
+- 2026-12-07 03:07 IST · Rename code identifiers to Vaqard (package, settings, workspace packages, image, service)
+- 2026-12-07 02:48 IST · Recovery kit sealed with an admin passphrase; deterministic vault test
+- 2026-12-07 02:36 IST · No secrets on screen or in logs
+- 2026-12-06 22:52 IST · Native apps with screenshot protection (feature #11)
+- 2026-12-06 22:46 IST · Vaqard: accept VAQARD_* settings, domain vaqard.vaquah.in, docs renamed
+- 2026-12-06 22:39 IST · Approval rules: search (off by default) and per-person rules set from above
+- 2026-12-06 22:36 IST · Commercial features ported from Invaq, each behind a flag
+- 2026-12-06 21:44 IST · Approval rules per level: actions that need a higher-level approval each time
+- 2026-12-06 21:31 IST · Drop the Recovery Kit copy: one implementation lives in PR 25
+- 2026-12-06 21:30 IST · Recovery Kit: master key handed to the setup owner once; plan update (Oracle scale-to-zero, AI stack, lifecycle, prices)
+- 2026-12-06 21:25 IST · Company-defined roles and permissions, upload requests
+- 2026-12-05 15:41 IST · Admin switch: allow employees to upload to their own record
+- 2026-12-05 15:22 IST · Audit page: Export to Excel
+- 2026-12-05 13:10 IST · Final-round change: role-based access with a per-access audit log
+- 2026-12-05 07:18 IST · Email sign-in codes, website polish, installable app (#15)
+- 2026-12-05 05:42 IST · Armour design, guide and public website (#12)
+- 2026-12-05 03:39 IST · Production accounts, demo-only mode, Invaq CI safety nets
+- 2026-12-05 02:50 IST · Finale extras behind flags: live security proofs, who opened my file, Aadhaar/PAN masking
+- 2026-12-05 02:18 IST · Kavach v1: encrypted document vault with OCR search (#1)
 <!-- /doc-log:end -->

@@ -1,6 +1,6 @@
 # Data map (DPDP Act 2023, DPDP Rules 2025)
 
-<!-- doc-log:updated -->_Last updated 2026-12-06 21:38 UTC. Dated history in the Log at the end._<!-- /doc-log:updated -->
+<!-- doc-log:updated -->_Last updated 2026-12-07 03:35 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
 
 What personal data Vaqard handles, where it lives, who can see it and how long it stays. Not legal advice: a lawyer
 reviews this with the privacy policy and DPA (LAUNCH_CHECKLIST §2). Update it in any PR that adds a field, a store, a
@@ -60,8 +60,9 @@ Ollama (optional), Razorpay (payments, planned), Hostinger (DNS only, no persona
 <!-- doc-log:start -->
 ## Log
 
-- 2026-12-06 21:38 UTC · Docs: follow-up for PRs 28, 30 and 31 (control plane, passphrase kit)
-- 2026-12-06 21:37 UTC · Rename code identifiers to Vaqard (package, settings, workspace packages, image, service)
-- 2026-12-06 18:11 UTC · Docs: sync with merged PRs 22-26, cross-links, Razorpay replaces BillDesk
-- 2026-12-06 17:39 UTC · Docs: full project doc set for Vaqard (ADRs, data map, OWASP review, owner guide, roadmap, pricing, runbooks)
+- 2026-12-07 03:35 IST · Docs: time-stamp every md, production-readiness audit, next features
+- 2026-12-07 03:08 IST · Docs: follow-up for PRs 28, 30 and 31 (control plane, passphrase kit)
+- 2026-12-07 03:07 IST · Rename code identifiers to Vaqard (package, settings, workspace packages, image, service)
+- 2026-12-06 23:41 IST · Docs: sync with merged PRs 22-26, cross-links, Razorpay replaces BillDesk
+- 2026-12-06 23:09 IST · Docs: full project doc set for Vaqard (ADRs, data map, OWASP review, owner guide, roadmap, pricing, runbooks)
 <!-- /doc-log:end -->

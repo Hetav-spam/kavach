@@ -1,6 +1,6 @@
 # Harkeswanen control plane
 
-<!-- doc-log:updated -->_Last updated 2026-12-06 21:37 UTC. Dated history in the Log at the end._<!-- /doc-log:updated -->
+<!-- doc-log:updated -->_Last updated 2026-12-07 03:35 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
 
 The business side of Vaqard: a company signs up and pays, then gets its **own** Oracle Cloud server; the server
 sleeps outside office hours and wakes through the gate; renewals, reminders, shutdown and deletion run on their own;
@@ -99,8 +99,9 @@ sequenceDiagram
 <!-- doc-log:start -->
 ## Log
 
-- 2026-12-06 21:37 UTC · Rename code identifiers to Vaqard (package, settings, workspace packages, image, service)
-- 2026-12-06 21:05 UTC · Control plane: staff set up their authenticator in the browser from an emailed link
-- 2026-12-06 20:40 UTC · Control plane: nightly encrypted backups of company servers [skip ci]
-- 2026-12-06 18:02 UTC · Control plane: pay-first provisioning, scale-to-zero wake gate, renewal lifecycle, staff console
+- 2026-12-07 03:35 IST · Docs: time-stamp every md, production-readiness audit, next features
+- 2026-12-07 03:07 IST · Rename code identifiers to Vaqard (package, settings, workspace packages, image, service)
+- 2026-12-07 02:35 IST · Control plane: staff set up their authenticator in the browser from an emailed link
+- 2026-12-07 02:10 IST · Control plane: nightly encrypted backups of company servers [skip ci]
+- 2026-12-06 23:32 IST · Control plane: pay-first provisioning, scale-to-zero wake gate, renewal lifecycle, staff console
 <!-- /doc-log:end -->

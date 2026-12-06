@@ -1,6 +1,6 @@
 # Master plan
 
-<!-- doc-log:updated -->_Last updated 2026-12-06 22:00 UTC. Dated history in the Log at the end._<!-- /doc-log:updated -->
+<!-- doc-log:updated -->_Last updated 2026-12-07 03:35 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
 
 Living plan. **Update after every change**: task added, started, finished, decision made.
 Brief: [MASTER_PROMPT.md](MASTER_PROMPT.md) · Log: [chat-log.md](chat-log.md) · Checklist: [FINALE_CHECKLIST.md](FINALE_CHECKLIST.md)
@@ -132,44 +132,45 @@ _Last updated: 6 Dec 2026, control plane AutoPay + nightly backups_
 <!-- doc-log:start -->
 ## Log
 
-- 2026-12-06 22:00 UTC · Website: publish the approved prices with seat minimums; docs follow-up for PR 32
-- 2026-12-06 21:38 UTC · Docs: follow-up for PRs 28, 30 and 31 (control plane, passphrase kit)
-- 2026-12-06 21:37 UTC · Rename code identifiers to Vaqard (package, settings, workspace packages, image, service)
-- 2026-12-06 21:18 UTC · Recovery kit sealed with an admin passphrase; deterministic vault test
-- 2026-12-06 21:13 UTC · Website, README diagrams and graphify brought up to date with the commercial release
-- 2026-12-06 21:06 UTC · No secrets on screen or in logs
-- 2026-12-06 21:05 UTC · Control plane: staff set up their authenticator in the browser from an emailed link
-- 2026-12-06 20:40 UTC · Control plane: nightly encrypted backups of company servers [skip ci]
-- 2026-12-06 18:11 UTC · Docs: sync with merged PRs 22-26, cross-links, Razorpay replaces BillDesk
-- 2026-12-06 18:11 UTC · Uptime: drop the hourly Action for a free outside monitor (Actions minutes)
-- 2026-12-06 18:02 UTC · Control plane: pay-first provisioning, scale-to-zero wake gate, renewal lifecycle, staff console
-- 2026-12-06 17:22 UTC · Docs: Vaqard domain live, kavach record removed
-- 2026-12-06 17:22 UTC · Admin pages for alerts, breach kit, leak tracer and split recovery; docs and checklists
-- 2026-12-06 17:22 UTC · Native apps with screenshot protection (feature #11)
-- 2026-12-06 17:09 UTC · Approval rules: search (off by default) and per-person rules set from above
-- 2026-12-06 17:06 UTC · Commercial features ported from Invaq, each behind a flag
-- 2026-12-06 17:02 UTC · Docs: native apps on every platform, best screenshot protection per platform
-- 2026-12-06 16:52 UTC · Docs: add screenshot block to the feature shortlist, per platform
-- 2026-12-06 16:47 UTC · Docs: ranked shortlist of standout commercial features
-- 2026-12-06 16:16 UTC · Email sender: no-reply-kavach@vaquah.in (Resend domain + Hostinger records added)
-- 2026-12-06 16:14 UTC · Approval rules per level: actions that need a higher-level approval each time
-- 2026-12-06 16:01 UTC · Drop the Recovery Kit copy: one implementation lives in PR 25
-- 2026-12-06 16:00 UTC · Recovery Kit: master key handed to the setup owner once; plan update (Oracle scale-to-zero, AI stack, lifecycle, prices)
-- 2026-12-06 15:56 UTC · Commercial hardening: one company and key per install, compulsory watermark, local Redis, guardrails
-- 2026-12-06 15:55 UTC · Company-defined roles and permissions, upload requests
-- 2026-12-06 15:44 UTC · Search: scope RAG cache per install and user, add relevance and out-of-scope guards
-- 2026-12-06 15:43 UTC · Docs: commercial production plan logged; Oracle per-install costing model
-- 2026-12-06 15:40 UTC · Rebrand: Kavach is a product of Harkeswanen
-- 2026-12-05 07:40 UTC · Final-round change: role-based access with a per-access audit log
-- 2026-12-05 07:28 UTC · Docs: finale pitch pack (deck v4, pitch guide, demo video) (#17)
-- 2026-12-05 07:22 UTC · Docs: server updates use a read-only deploy key (#16)
-- 2026-12-05 07:18 UTC · Load-aware search: Haystack RAG + Upstash cache under high load, LLM guard harness (#18)
-- 2026-12-05 01:48 UTC · Email sign-in codes, website polish, installable app (#15)
-- 2026-12-05 00:22 UTC · Deploy kit for kavach.vaquah.in; setup code; prices hidden; new README (#14)
-- 2026-12-05 00:12 UTC · Armour design, guide and public website (#12)
-- 2026-12-04 22:44 UTC · Pricing for one install per company at >= 50% profit after its own server
-- 2026-12-04 22:09 UTC · Production accounts, demo-only mode, Invaq CI safety nets
-- 2026-12-04 21:20 UTC · Finale extras behind flags: live security proofs, who opened my file, Aadhaar/PAN masking
-- 2026-12-04 20:58 UTC · AI provider switch: Gemini for the product, Ollama kept for the finale
-- 2026-12-04 20:48 UTC · Kavach v1: encrypted document vault with OCR search (#1)
+- 2026-12-07 03:35 IST · Docs: time-stamp every md, production-readiness audit, next features
+- 2026-12-07 03:30 IST · Website: publish the approved prices with seat minimums; docs follow-up for PR 32
+- 2026-12-07 03:08 IST · Docs: follow-up for PRs 28, 30 and 31 (control plane, passphrase kit)
+- 2026-12-07 03:07 IST · Rename code identifiers to Vaqard (package, settings, workspace packages, image, service)
+- 2026-12-07 02:48 IST · Recovery kit sealed with an admin passphrase; deterministic vault test
+- 2026-12-07 02:43 IST · Website, README diagrams and graphify brought up to date with the commercial release
+- 2026-12-07 02:36 IST · No secrets on screen or in logs
+- 2026-12-07 02:35 IST · Control plane: staff set up their authenticator in the browser from an emailed link
+- 2026-12-07 02:10 IST · Control plane: nightly encrypted backups of company servers [skip ci]
+- 2026-12-06 23:41 IST · Docs: sync with merged PRs 22-26, cross-links, Razorpay replaces BillDesk
+- 2026-12-06 23:41 IST · Uptime: drop the hourly Action for a free outside monitor (Actions minutes)
+- 2026-12-06 23:32 IST · Control plane: pay-first provisioning, scale-to-zero wake gate, renewal lifecycle, staff console
+- 2026-12-06 22:52 IST · Docs: Vaqard domain live, kavach record removed
+- 2026-12-06 22:52 IST · Admin pages for alerts, breach kit, leak tracer and split recovery; docs and checklists
+- 2026-12-06 22:52 IST · Native apps with screenshot protection (feature #11)
+- 2026-12-06 22:39 IST · Approval rules: search (off by default) and per-person rules set from above
+- 2026-12-06 22:36 IST · Commercial features ported from Invaq, each behind a flag
+- 2026-12-06 22:32 IST · Docs: native apps on every platform, best screenshot protection per platform
+- 2026-12-06 22:22 IST · Docs: add screenshot block to the feature shortlist, per platform
+- 2026-12-06 22:17 IST · Docs: ranked shortlist of standout commercial features
+- 2026-12-06 21:46 IST · Email sender: no-reply-kavach@vaquah.in (Resend domain + Hostinger records added)
+- 2026-12-06 21:44 IST · Approval rules per level: actions that need a higher-level approval each time
+- 2026-12-06 21:31 IST · Drop the Recovery Kit copy: one implementation lives in PR 25
+- 2026-12-06 21:30 IST · Recovery Kit: master key handed to the setup owner once; plan update (Oracle scale-to-zero, AI stack, lifecycle, prices)
+- 2026-12-06 21:26 IST · Commercial hardening: one company and key per install, compulsory watermark, local Redis, guardrails
+- 2026-12-06 21:25 IST · Company-defined roles and permissions, upload requests
+- 2026-12-06 21:14 IST · Search: scope RAG cache per install and user, add relevance and out-of-scope guards
+- 2026-12-06 21:13 IST · Docs: commercial production plan logged; Oracle per-install costing model
+- 2026-12-06 21:10 IST · Rebrand: Kavach is a product of Harkeswanen
+- 2026-12-05 13:10 IST · Final-round change: role-based access with a per-access audit log
+- 2026-12-05 12:58 IST · Docs: finale pitch pack (deck v4, pitch guide, demo video) (#17)
+- 2026-12-05 12:52 IST · Docs: server updates use a read-only deploy key (#16)
+- 2026-12-05 12:48 IST · Load-aware search: Haystack RAG + Upstash cache under high load, LLM guard harness (#18)
+- 2026-12-05 07:18 IST · Email sign-in codes, website polish, installable app (#15)
+- 2026-12-05 05:52 IST · Deploy kit for kavach.vaquah.in; setup code; prices hidden; new README (#14)
+- 2026-12-05 05:42 IST · Armour design, guide and public website (#12)
+- 2026-12-05 04:14 IST · Pricing for one install per company at >= 50% profit after its own server
+- 2026-12-05 03:39 IST · Production accounts, demo-only mode, Invaq CI safety nets
+- 2026-12-05 02:50 IST · Finale extras behind flags: live security proofs, who opened my file, Aadhaar/PAN masking
+- 2026-12-05 02:28 IST · AI provider switch: Gemini for the product, Ollama kept for the finale
+- 2026-12-05 02:18 IST · Kavach v1: encrypted document vault with OCR search (#1)
 <!-- /doc-log:end -->

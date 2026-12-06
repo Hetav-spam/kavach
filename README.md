@@ -575,7 +575,7 @@ encrypted backups. It never holds documents, OCR text or keys. Runbook: [docs/ru
 ```bash
 # API (Python 3.12+, Tesseract: brew install tesseract / apt install tesseract-ocr)
 
-<!-- doc-log:updated -->_Last updated 2026-12-06 21:38 UTC. Dated history in the Log at the end._<!-- /doc-log:updated -->
+<!-- doc-log:updated -->_Last updated 2026-12-07 03:35 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
 
 cd apps/api && python3 -m venv .venv && . .venv/bin/activate && pip install -r requirements-dev.txt
 python scripts/init_secrets.py && uvicorn vaqard.asgi:app --reload --port 8000
@@ -625,21 +625,22 @@ fictional.
 <!-- doc-log:start -->
 ## Log
 
-- 2026-12-06 21:38 UTC · Docs: follow-up for PRs 28, 30 and 31 (control plane, passphrase kit)
-- 2026-12-06 21:37 UTC · Rename code identifiers to Vaqard (package, settings, workspace packages, image, service)
-- 2026-12-06 21:13 UTC · Website, README diagrams and graphify brought up to date with the commercial release
-- 2026-12-06 21:06 UTC · No secrets on screen or in logs
-- 2026-12-06 18:11 UTC · Docs: sync with merged PRs 22-26, cross-links, Razorpay replaces BillDesk
-- 2026-12-06 17:22 UTC · Admin pages for alerts, breach kit, leak tracer and split recovery; docs and checklists
-- 2026-12-06 17:22 UTC · Native apps with screenshot protection (feature #11)
-- 2026-12-06 17:16 UTC · Vaqard: accept VAQARD_* settings, domain vaqard.vaquah.in, docs renamed
-- 2026-12-06 15:44 UTC · Search: scope RAG cache per install and user, add relevance and out-of-scope guards
-- 2026-12-06 15:40 UTC · Rebrand: Kavach is a product of Harkeswanen
-- 2026-12-05 09:24 UTC · README: architecture, flow, sequence, state, class, object and ER diagrams
-- 2026-12-05 07:18 UTC · Load-aware search: Haystack RAG + Upstash cache under high load, LLM guard harness (#18)
-- 2026-12-05 01:48 UTC · Email sign-in codes, website polish, installable app (#15)
-- 2026-12-05 00:22 UTC · Deploy kit for kavach.vaquah.in; setup code; prices hidden; new README (#14)
-- 2026-12-04 20:58 UTC · AI provider switch: Gemini for the product, Ollama kept for the finale
-- 2026-12-04 20:48 UTC · Kavach v1: encrypted document vault with OCR search (#1)
-- 2026-12-04 19:44 UTC · Initial commit
+- 2026-12-07 03:35 IST · Docs: time-stamp every md, production-readiness audit, next features
+- 2026-12-07 03:08 IST · Docs: follow-up for PRs 28, 30 and 31 (control plane, passphrase kit)
+- 2026-12-07 03:07 IST · Rename code identifiers to Vaqard (package, settings, workspace packages, image, service)
+- 2026-12-07 02:43 IST · Website, README diagrams and graphify brought up to date with the commercial release
+- 2026-12-07 02:36 IST · No secrets on screen or in logs
+- 2026-12-06 23:41 IST · Docs: sync with merged PRs 22-26, cross-links, Razorpay replaces BillDesk
+- 2026-12-06 22:52 IST · Admin pages for alerts, breach kit, leak tracer and split recovery; docs and checklists
+- 2026-12-06 22:52 IST · Native apps with screenshot protection (feature #11)
+- 2026-12-06 22:46 IST · Vaqard: accept VAQARD_* settings, domain vaqard.vaquah.in, docs renamed
+- 2026-12-06 21:14 IST · Search: scope RAG cache per install and user, add relevance and out-of-scope guards
+- 2026-12-06 21:10 IST · Rebrand: Kavach is a product of Harkeswanen
+- 2026-12-05 14:54 IST · README: architecture, flow, sequence, state, class, object and ER diagrams
+- 2026-12-05 12:48 IST · Load-aware search: Haystack RAG + Upstash cache under high load, LLM guard harness (#18)
+- 2026-12-05 07:18 IST · Email sign-in codes, website polish, installable app (#15)
+- 2026-12-05 05:52 IST · Deploy kit for kavach.vaquah.in; setup code; prices hidden; new README (#14)
+- 2026-12-05 02:28 IST · AI provider switch: Gemini for the product, Ollama kept for the finale
+- 2026-12-05 02:18 IST · Kavach v1: encrypted document vault with OCR search (#1)
+- 2026-12-05 01:14 IST · Initial commit
 <!-- /doc-log:end -->

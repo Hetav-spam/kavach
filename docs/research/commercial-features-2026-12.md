@@ -1,6 +1,6 @@
 # Standout features for commercial Kavach (6 Dec 2026)
 
-<!-- doc-log:updated -->_Last updated 2026-12-06 17:02 UTC. Dated history in the Log at the end._<!-- /doc-log:updated -->
+<!-- doc-log:updated -->_Last updated 2026-12-07 03:35 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
 
 Owner question (6 Dec): "did you brainstorm about other out of the box features we should implement?"
 Scope: features **not** already built, flagged, or planned elsewhere. Excluded on purpose:
@@ -91,7 +91,8 @@ traces and reports misuse"**, that no Indian HRMS or global vault tells. Then 5 
 <!-- doc-log:start -->
 ## Log
 
-- 2026-12-06 17:02 UTC · Docs: native apps on every platform, best screenshot protection per platform
-- 2026-12-06 16:52 UTC · Docs: add screenshot block to the feature shortlist, per platform
-- 2026-12-06 16:47 UTC · Docs: ranked shortlist of standout commercial features
+- 2026-12-07 03:35 IST · Docs: time-stamp every md, production-readiness audit, next features
+- 2026-12-06 22:32 IST · Docs: native apps on every platform, best screenshot protection per platform
+- 2026-12-06 22:22 IST · Docs: add screenshot block to the feature shortlist, per platform
+- 2026-12-06 22:17 IST · Docs: ranked shortlist of standout commercial features
 <!-- /doc-log:end -->

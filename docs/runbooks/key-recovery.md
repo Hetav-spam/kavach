@@ -1,6 +1,6 @@
 # Master key: Recovery Kit, split shares and wrong-key starts
 
-<!-- doc-log:updated -->_Last updated 2026-12-06 21:38 UTC. Dated history in the Log at the end._<!-- /doc-log:updated -->
+<!-- doc-log:updated -->_Last updated 2026-12-07 03:35 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
 
 Background: [ADR-0006](../adr/0006-recovery-kit-harkeswanen-holds-no-key.md). One 32-byte master secret per install,
 in `secrets/master_key`, created by `keygen` on first start and never overwritten. All file keys, signing keys and the
@@ -35,6 +35,7 @@ re-upload, which the company must approve.
 <!-- doc-log:start -->
 ## Log
 
-- 2026-12-06 21:38 UTC · Docs: follow-up for PRs 28, 30 and 31 (control plane, passphrase kit)
-- 2026-12-06 17:39 UTC · Docs: full project doc set for Vaqard (ADRs, data map, OWASP review, owner guide, roadmap, pricing, runbooks)
+- 2026-12-07 03:35 IST · Docs: time-stamp every md, production-readiness audit, next features
+- 2026-12-07 03:08 IST · Docs: follow-up for PRs 28, 30 and 31 (control plane, passphrase kit)
+- 2026-12-06 23:09 IST · Docs: full project doc set for Vaqard (ADRs, data map, OWASP review, owner guide, roadmap, pricing, runbooks)
 <!-- /doc-log:end -->
