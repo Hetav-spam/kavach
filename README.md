@@ -64,17 +64,430 @@ Read the full model and its limits in [docs/SECURITY_NOTE.md](docs/SECURITY_NOTE
 
 ```mermaid
 flowchart LR
-  B[Browser<br>website + dashboard] -->|HTTPS| C[Caddy]
-  C --> A[FastAPI<br>one role gate]
-  A --> O[OCR + type detection]
-  A --> V[(Vault<br>ciphertext only)]
-  A --> D[(SQLite<br>metadata, FTS5, audit chain)]
-  K[[Master key<br>Docker secret]] -.-> A
-  A -.->|optional| G[Gemini / Ollama]
+  subgraph Client["People"]
+    E([Employee]):::person
+    H([HR]):::person
+    AD([Admin]):::person
+  end
+  subgraph Server["One server per company (Docker)"]
+    C["Caddy<br>HTTPS, Lets Encrypt"]
+    subgraph App["kavach container (read-only)"]
+      W[React web app<br>+ public website]
+      A[FastAPI API<br>one role gate]
+      O[OCR<br>Tesseract + PyMuPDF]
+      CL[Type detection<br>rules, then AI]
+      S[Search<br>FTS5 or RAG]
+      AU[Audit log<br>SHA3-256 chain]
+    end
+    V[(Vault<br>ciphertext only)]
+    D[(SQLite<br>metadata, FTS5, audit)]
+    K[[Master key<br>Docker secret, read-only]]
+  end
+  G[Gemini / Ollama<br>optional, guarded]
+  R[(Upstash cache<br>optional)]
+
+  E & H & AD -->|HTTPS| C --> W
+  W -->|JSON + token| A
+  A --> O & CL & S & AU
+  A -->|AES-256-GCM| V
+  A --> D
+  K -.->|unwraps file keys| A
+  CL -.->|masked text| G
+  S -.->|masked, scoped| G
+  S -.-> R
+  classDef person fill:#1564C0,color:#fff,stroke:#0E4F9C
 ```
 
 One install per company: one container image (API plus the built web app), one data volume and one master key.
 Details in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## How it works, in diagrams
+
+### Who sees what (role-based access)
+Every list, search result and file link goes through the same rule, decided on the server for each request.
+
+```mermaid
+flowchart LR
+  subgraph Roles
+    EMP[Employee<br>scope: own]
+    HR[HR<br>scope: department]
+    ADM[Admin<br>scope: all]
+  end
+  EMP -->|sees| OWN[Only their own documents]
+  HR -->|sees| DEPT[Every document in their department<br>+ their own]
+  ADM -->|sees| ALL[All documents<br>+ audit log, people, deletions]
+  OWN & DEPT & ALL --> GATE{{"visible_clause()<br>one SQL rule for list, search and open"}}
+```
+
+### Uploading a document
+The file is read, typed and encrypted in memory; only ciphertext ever touches the disk.
+
+```mermaid
+flowchart TD
+  U([HR or Admin uploads a file]) --> P{Allowed to upload<br>for this employee?}
+  P -- no --> X[403 + audit row: denied]
+  P -- yes --> SN[Check real file type]
+  SN --> OCR[Extract text in memory<br>PDF text or Tesseract OCR for scans]
+  OCR --> M[Mask Aadhaar / PAN<br>in the search index]
+  M --> T{Type rules match?}
+  T -- yes --> TY[Type from keyword rules]
+  T -- no --> AI[Ask AI with masked text] --> TY
+  TY --> ENC[Fresh 256-bit key per file<br>AES-256-GCM encrypt]
+  ENC --> WR[Wrap file key with<br>ML-KEM-768 + X25519]
+  WR --> ST[(Vault: ciphertext<br>SQLite: wrapped key, metadata, index)]
+  ST --> AL[Audit row: upload]
+```
+
+### Opening a file: allowed or denied
+One request, one audit row: who, which file, when, and the outcome.
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor User
+  participant Web as Web app
+  participant API as FastAPI role gate
+  participant DB as SQLite
+  participant Vault
+  participant Audit as Audit log
+  User->>Web: Open a file link
+  Web->>API: GET /api/documents/id/view (token)
+  API->>DB: Re-read role, check scope for this file
+  alt File is inside the user's scope
+    API->>Vault: Read ciphertext
+    API->>API: Unwrap key, decrypt in memory, check GCM tag
+    API->>Audit: view, allowed
+    API-->>Web: 200 + file
+    Web-->>User: Shows the document
+  else Someone else's file
+    API->>Audit: view_denied, denied: outside role scope
+    API-->>Web: 403
+    Web-->>User: Access refused screen
+  else Unknown or forged link
+    API->>Audit: view_denied, denied: no such document
+    API-->>Web: 404
+    Web-->>User: No such document
+  end
+```
+
+### Searching: full-text or RAG, always role-filtered
+Under normal load the built-in index answers; under high load (or when an admin sets it) RAG answers, with a short cache.
+
+```mermaid
+flowchart TD
+  Q([User searches]) --> F[Role filter first:<br>only files this user may open]
+  F --> L{Server load high<br>or admin set Always RAG?}
+  L -- no --> FTS[SQLite FTS5 + bm25<br>highlighted snippets]
+  L -- yes --> C{In cache for this<br>exact scope?}
+  C -- yes --> HIT[Cached result]
+  C -- no --> RAG[Haystack: Gemini embeddings + BM25<br>on allowed files only]
+  RAG --> GU[LLM guard: mask IDs, strip injection,<br>cap context, check answer]
+  GU --> ANS[Results + one-line AI answer]
+  FTS & HIT & ANS --> RE[Re-check every hit against the role gate]
+  RE --> AR[Audit row: search, scope, result count, path]
+  AR --> OUT([Results shown])
+```
+
+### Tamper-evident audit log
+Each row stores the hash of the row before it, so changing or deleting any row breaks the chain; checkpoints are signed.
+
+```mermaid
+flowchart LR
+  R1["Row 1: login<br>hash h1"] --> R2["Row 2: upload<br>prev h1, hash h2"] --> R3["Row 3: view, allowed<br>prev h2, hash h3"] --> R4["Row 4: view_denied<br>prev h3, hash h4"]
+  R4 --> CP{{"Checkpoint<br>ML-DSA-65 signature over h4"}}
+  DBT[Database triggers<br>block UPDATE and DELETE] -.-> R1 & R2 & R3 & R4
+  VER[Verify chain<br>recompute every SHA3-256 link] -.-> CP
+```
+
+### Two-person deletion
+No single admin can destroy a document; the file key is shredded only after a second admin approves.
+
+```mermaid
+stateDiagram-v2
+  [*] --> Stored
+  Stored --> Pending: Admin A requests delete, with reason
+  Pending --> Stored: Admin B rejects
+  Pending --> Pending: Admin A tries to approve own request, refused 409
+  Pending --> Shredded: Admin B approves
+  Shredded --> [*]
+  note right of Shredded
+    Ciphertext and wrapped key are destroyed.
+    Audit rows stay: request, approve, purge.
+  end note
+```
+
+### Class diagram
+
+The main backend classes, their key fields and methods, and how they use or contain each other (wiring as done in `main.py`).
+
+```mermaid
+classDiagram
+    class Settings {
+        +Path data_dir
+        +Path master_key_file
+        +frozenset features
+        +int jwt_ttl_minutes
+        +db_path() Path
+        +on(feature) bool
+    }
+    class Database {
+        +Connection conn
+        +RLock lock
+        +tx() Connection
+        +one(sql, params) Row
+        +all(sql, params) list
+    }
+    class KeyRing {
+        +bytes jwt_secret
+        +wrap(dek, doc_id) WrappedKey
+        +unwrap(wk, doc_id) bytes
+        +sign(message) bytes
+        +verify(signature, message) bool
+    }
+    class WrappedKey {
+        +bytes eph_pub
+        +bytes kem_ct
+        +bytes nonce
+        +bytes wrapped
+        +to_bytes() bytes
+    }
+    class AuditLog {
+        +Database db
+        +KeyRing keys
+        +record(username, role, action, doc_id, doc_name, detail) int
+        +list(limit, offset, action, outcome) tuple
+        +verify() dict
+        +seal() dict
+    }
+    class User {
+        +str username
+        +str role
+        +str department
+        +str employee_id
+        +str search_scope
+        +frozenset permissions
+        +can(permission) bool
+    }
+    class Classification {
+        +str doc_type
+        +str source
+        +float confidence
+        +list matched
+    }
+    class Stored {
+        +str doc_id
+        +Classification classification
+        +dict masked
+    }
+    class RagSearch {
+        +Database db
+        +RagConfig cfg
+        +LlmGuard guard
+        +LoadMeter meter
+        +TTLCache cache
+        +search(user, q) dict
+        +index_doc(doc_id) int
+        +should_use() tuple
+    }
+    class LoadMeter {
+        +track(kind)
+        +snapshot() dict
+        +high(cfg) tuple
+    }
+    class TTLCache {
+        +str backend
+        +get(key) dict
+        +set(key, value, ttl)
+    }
+    class LlmGuard {
+        +record
+        +int max_chunks
+        +int max_chars
+        +embed(texts, task, actor, role, purpose) list
+        +prepare(chunks, allowed, rep) list
+        +check_answer(answer, sent, outside, rep) str
+        +answer(query, chunks, allowed, outside) str
+    }
+
+    Settings ..> Database : db_path
+    Settings ..> KeyRing : master_key_file
+    KeyRing ..> WrappedKey : wraps per-file key
+    AuditLog --> Database : appends rows
+    AuditLog --> KeyRing : signs checkpoints
+    Stored *-- Classification
+    RagSearch --> Database : rag_chunks
+    RagSearch *-- LlmGuard : guard
+    RagSearch *-- LoadMeter : meter
+    RagSearch *-- TTLCache : cache
+    RagSearch ..> User : scopes search
+    LlmGuard ..> AuditLog : record callback
+```
+
+### Object diagram
+
+A snapshot during the demo: who holds which role, which documents each user may open, and the audit entries written when HR opened a file and an employee was refused.
+
+```mermaid
+classDiagram
+    class employee["employee : Role"] {
+        name = employee
+        search_scope = own
+    }
+    class hr["hr : Role"] {
+        name = hr
+        search_scope = dept
+    }
+    class riya["emp.riya : User"] {
+        role = employee
+        search_scope = own
+        department = Operations
+        employee_id = EMP0142
+    }
+    class hrops["hr.ops : User"] {
+        role = hr
+        search_scope = dept
+        department = Operations
+        employee_id = EMP0301
+    }
+    class offer["offer : Document"] {
+        filename = offer_EMP0142.scan.pdf
+        doc_type = Offer letter
+        department = Operations
+        owner_employee_id = EMP0142
+        is_scan = true
+    }
+    class appraisal["appraisal : Document"] {
+        filename = appraisal_EMP0118_2026.scan.pdf
+        department = Operations
+        owner_employee_id = EMP0118
+    }
+    class entry1["entry1 : AuditEntry"] {
+        username = hr.ops
+        action = view
+        doc_name = offer_EMP0142.scan.pdf
+        detail = allowed
+    }
+    class entry2["entry2 : AuditEntry"] {
+        username = emp.riya
+        action = view_denied
+        doc_name = appraisal_EMP0118_2026.scan.pdf
+        detail = "denied: outside role scope"
+    }
+
+    riya --> employee : has role
+    hrops --> hr : has role
+    riya ..> offer : can open (own)
+    riya ..> appraisal : refused (403)
+    hrops ..> offer : can open (dept)
+    hrops ..> appraisal : can open (dept)
+    entry1 --> offer : about
+    entry2 --> appraisal : about
+```
+
+### Data model (ER)
+
+The SQLite tables created in `db.py` (plus `rag_chunks` from `rag.py`), their key columns, and how they reference each other; dashed lines are logical links with no SQL foreign key.
+
+```mermaid
+erDiagram
+    roles {
+        text name PK
+        text search_scope "own, dept or all"
+        text permissions "JSON array"
+    }
+    employees {
+        text employee_id PK
+        text name
+        text department
+    }
+    users {
+        text username PK
+        text name
+        text password_hash
+        text role FK
+        text department
+        text employee_id FK
+    }
+    doc_types {
+        text name PK
+        text keywords "JSON array"
+    }
+    documents {
+        text id PK
+        text filename
+        text doc_type FK
+        text department
+        text owner_employee_id FK
+        int is_scan
+        blob wrapped_key "ML-KEM-768 plus X25519"
+        text cipher_sha3
+        text uploaded_by
+        text created_at
+    }
+    docs_fts {
+        text doc_id FK
+        text filename
+        text content "FTS5 index"
+    }
+    rag_chunks {
+        text doc_id PK
+        int chunk_no PK
+        text content
+        blob embedding
+    }
+    delete_requests {
+        int id PK
+        text doc_id FK
+        text requested_by
+        text reason
+        text status "pending, approved or rejected"
+        text decided_by
+    }
+    audit_log {
+        int id PK
+        text ts
+        text username
+        text role
+        text action
+        text doc_id FK
+        text detail
+        text prev_hash
+        text hash "SHA3-256 chain"
+    }
+    audit_checkpoints {
+        int id PK
+        int upto_id FK
+        text chain_hash
+        blob signature "ML-DSA-65"
+    }
+    login_challenges {
+        text id PK
+        text username FK
+        text code_hash
+        text expires_at
+    }
+    trusted_devices {
+        text username PK
+        text device_hash PK
+        int token_version
+    }
+    app_settings {
+        text key PK
+        text value
+    }
+
+    roles ||--o{ users : "granted to"
+    employees |o--o| users : "logs in as"
+    employees ||--o{ documents : owns
+    doc_types ||..o{ documents : classifies
+    documents ||..|| docs_fts : "indexed in"
+    documents ||..o{ rag_chunks : "chunked into"
+    documents ||..o{ delete_requests : "subject of"
+    documents |o..o{ audit_log : about
+    audit_log ||..o{ audit_checkpoints : "sealed by"
+    users ||..o{ login_challenges : "signs in via"
+    users ||..o{ trusted_devices : trusts
+```
 
 ## Quick start
 

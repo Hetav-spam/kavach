@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { FileSearch, Search as SearchIcon, ShieldCheck } from "lucide-react";
+import { FileSearch, Search as SearchIcon, ShieldCheck, Sparkles } from "lucide-react";
 import { api, type KDocument, type SearchResponse } from "../api";
+import { SearchEngine } from "../components/SearchEngine";
 import { useAuth } from "../auth";
 import { PageHeader } from "../components/Layout";
 import { ScanBadge, TypeBadge } from "../components/Badges";
@@ -11,7 +12,8 @@ import { scopeLabel } from "../format";
 const EXAMPLES = ["relocation bonus", "\"notice period\"", "salary revision", "passport"];
 
 export function Search() {
-  const { user } = useAuth();
+  const { user, config, can } = useAuth();
+  const [searches, setSearches] = useState(0); // refreshes the engine status after each search
   const [q, setQ] = useState(() => new URLSearchParams(location.hash.split("?")[1] ?? "").get("q") ?? "");
   const [res, setRes] = useState<SearchResponse | null>(null);
   const [busy, setBusy] = useState(false);
@@ -33,6 +35,7 @@ export function Search() {
       /* toast shown */
     } finally {
       setBusy(false);
+      setSearches((n) => n + 1);
     }
   };
 
@@ -42,10 +45,20 @@ export function Search() {
   };
 
   const scope = res?.scope ?? user?.search_scope ?? "own";
+  const rag = !!config?.features.rag_search;
+  const pathLabel = !res?.path
+    ? null
+    : res.path === "fts"
+      ? "Full-text (FTS5)"
+      : `RAG · ${res.reason?.startsWith("mode=always") ? "set by admin" : "high load"}${res.cached ? " · cached" : ""}`;
 
   return (
     <>
-      <PageHeader title="Search" subtitle="Full-text search across OCR’d content. Role filtering happens in the database before ranking." />
+      <PageHeader title="Search" subtitle={rag
+        ? "Searches inside OCR’d content: full-text normally, RAG (Haystack + Gemini) under high load. Your role filter runs before ranking."
+        : "Full-text search across OCR’d content. Role filtering happens in the database before ranking."} />
+
+      {rag && can("admin.manage") && <SearchEngine refreshKey={searches} />}
 
       <form className="searchbar" onSubmit={submit}>
         <SearchIcon size={22} />
@@ -79,13 +92,19 @@ export function Search() {
         <div className="stack">
           <div className="muted small">
             {res.total} result{res.total === 1 ? "" : "s"} for <strong>{res.query}</strong>
-            {res.path && (
-              <span className="chip" title={res.reason} style={{ marginLeft: 8 }}>
-                {res.path === "rag" ? `High load: RAG${res.cached ? " · cached" : ""}` : "Full-text (FTS5)"}
-              </span>
+            {pathLabel && (
+              <span className={`chip path-chip${res.path === "rag" ? " is-rag" : ""}`} title={res.reason}>{pathLabel}</span>
             )}
           </div>
-          {res.answer && <div className="card small">{res.answer}</div>}
+          {res.answer && (
+            <div className="card answer" role="note">
+              <Sparkles size={18} />
+              <div>
+                <div className="small label">AI answer · from the {res.total} file{res.total === 1 ? "" : "s"} you can open</div>
+                <p>{res.answer}</p>
+              </div>
+            </div>
+          )}
           {res.results.length === 0 ? (
             <div className="card empty">
               <FileSearch size={36} />

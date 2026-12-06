@@ -100,6 +100,8 @@ export interface AppConfig {
   features: Features;
   company: string;
   setup_needed: boolean;
+  /** Admin setting: employees may upload documents to their own record. */
+  employee_upload?: boolean;
   /** Public install: first-run setup needs the server's KAVACH_SETUP_CODE. */
   setup_code_required?: boolean;
   /** Present only when the server runs in demo mode (fictional data). */
@@ -130,6 +132,8 @@ export interface KDocument {
   created_at: string;
   expires_at: string | null;
   delete_pending: boolean;
+  /** Uploaded by the document's owner (employee self-submission), not issued by HR. */
+  self_submitted?: boolean;
 }
 
 export interface Classification {
@@ -165,6 +169,20 @@ export interface SearchResponse {
   cached?: boolean;
   answer?: string | null;
   reason?: string;
+}
+
+/** KAVACH_FEATURES=rag_search: which engine answers searches, and why (admin). */
+export type SearchMode = "auto" | "always" | "off";
+export interface SearchStatus {
+  mode: SearchMode;
+  path_now: "fts" | "rag";
+  reason: string;
+  load: { ocr: number; search: number };
+  thresholds: { ocr_in_progress: number; concurrent_searches: number };
+  gemini: boolean;
+  cache: string;
+  cache_ttl_seconds: number;
+  indexed_documents: number;
 }
 
 export interface Employee {
@@ -257,7 +275,7 @@ export const AUDIT_ACTIONS = [
   "login", "login_failed", "upload", "view", "download", "search", "view_denied", "download_denied", "retype", "denied",
   "delete_request", "delete_approve", "delete_reject", "purge", "seal", "role_create", "type_create",
   "proofs_run", "tamper_detected", "setup", "user_create", "user_update", "password_reset", "password_change",
-  "sign_out_all", "employee_create", "employee_update", "otp_sent", "search_mode",
+  "sign_out_all", "employee_create", "employee_update", "otp_sent", "search_mode", "llm_call", "audit_export", "setting_change",
 ] as const;
 
 /** Result of an access to a file, as the change request asks: allowed or denied. Other actions have none. */
@@ -433,6 +451,12 @@ export const api = {
   auditVerify: (record = false) => json<AuditVerify>(record ? "/audit/verify?record=true" : "/audit/verify"),
   myProgress: () => json<Progress>("/me/progress", {}, { silent: true }),
   auditSeal: () => json<unknown>("/audit/seal", post()),
+  setEmployeeUpload: (allowed: boolean) =>
+    json<{ employee_upload: boolean }>("/settings/employee-upload", post({ allowed })),
+  auditExport: async (action: string, outcome: AuditOutcome | ""): Promise<Blob> =>
+    (await raw(`/audit/export.xlsx${qs({ action, outcome })}`)).blob(),
+  searchStatus: () => json<SearchStatus>("/search/status", {}, { silent: true }),
+  setSearchMode: (mode: SearchMode) => json<SearchStatus>("/search/mode", post({ mode })),
 
   deleteRequest: (id: string, reason: string) => json<unknown>(`/documents/${id}/delete-request`, post({ reason })),
   deletions: async () => asList<DeletionRequest>(await json<unknown>("/deletions")),

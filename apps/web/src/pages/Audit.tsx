@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
-import { ChevronLeft, ChevronRight, Link2, Lock, RefreshCw, ShieldAlert, ShieldCheck, Stamp, XCircle } from "lucide-react";
+import { ChevronLeft, ChevronRight, FileSpreadsheet, Link2, Lock, RefreshCw, ShieldAlert, ShieldCheck, Stamp, XCircle } from "lucide-react";
 import { AUDIT_ACTIONS, api, auditOutcome, type AuditOutcome, type AuditPage, type AuditVerify } from "../api";
 import { PageHeader } from "../components/Layout";
 import { ActionBadge, OutcomeBadge } from "../components/Badges";
 import { useToast } from "../components/Toast";
 import { formatDate, shortHash } from "../format";
 import { SkeletonRows } from "../components/Skeleton";
+import { saveBlob } from "../components/download";
 
 const LIMIT = 50;
 
@@ -18,6 +19,22 @@ export function Audit() {
   const [verify, setVerify] = useState<AuditVerify | null>(null);
   const [verifying, setVerifying] = useState(false);
   const [sealing, setSealing] = useState(false);
+  const [exporting, setExporting] = useState(false);
+
+  const exportExcel = async () => {
+    setExporting(true);
+    try {
+      const blob = await api.auditExport(action, outcome);
+      const day = new Date().toISOString().slice(0, 10);
+      saveBlob(blob, `kavach-audit-${day}${outcome ? `-${outcome}` : ""}${action ? `-${action}` : ""}.xlsx`);
+      toast.success("Audit log exported to Excel. The export itself is recorded in the log.");
+      void load();
+    } catch {
+      /* toast shown */
+    } finally {
+      setExporting(false);
+    }
+  };
 
   const load = useCallback(async () => {
     try {
@@ -124,6 +141,10 @@ export function Audit() {
             <option value="denied">Denied attempts</option>
           </select>
           <span className="muted small grow">{from}–{to} of {total}</span>
+          <button className="btn btn-sm" onClick={exportExcel} disabled={exporting || total === 0}
+            title="Download the entries matching these filters as an Excel file">
+            <FileSpreadsheet size={15} /> {exporting ? "Exporting…" : "Export to Excel"}
+          </button>
           <button className="btn btn-ghost" onClick={load} title="Refresh"><RefreshCw size={16} /></button>
           <button className="btn btn-sm" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - LIMIT))}>
             <ChevronLeft size={15} /> Newer

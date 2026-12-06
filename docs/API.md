@@ -77,6 +77,8 @@ Quotes in `q` make a phrase; otherwise all words must match (prefix match on the
 | Method | Path | Returns |
 |---|---|---|
 | GET | `/api/audit?limit=100&offset=0&action=&outcome=allowed\|denied` | `{total, entries: [{id, ts, username, role, action, doc_id, doc_name, detail, prev_hash, hash}]}`. Every file view/download writes one row: `view`/`download` with detail `allowed`, or `view_denied`/`download_denied` with `denied: outside role scope` (403), `denied: no such document` (404) or `denied: ciphertext missing` (410). Search rows: `q="…" scope=own\|dept\|all results=N`. `outcome=allowed` → view+download, `denied` → every `*denied` action |
+| GET | `/api/audit/export.xlsx?action=&outcome=allowed|denied` | Excel file (admin, `audit.read`) with the same filters as `/api/audit`: sheet "Audit log" (#, When, Who, Role, Action, File, Outcome, Detail, Hash; denied rows highlighted; cells always text, never formulas) and "About this export" (filters, row count, chain status at export). Writes an `audit_export` row |
+| POST | `/api/settings/employee-upload` `{allowed: bool}` | Admin (`admin.manage`). Off by default; `GET /api/config` shows `employee_upload`. When on, `POST /api/documents` also accepts an employee uploading to **their own** `owner_employee_id` (any other id → 403 + `denied` row); such documents have `self_submitted: true` and the upload audit detail ends `; self-submitted`. Each change writes a `setting_change` row |
 | GET | `/api/audit/verify` | `{ok, checked, broken_at|null, hash_alg: "SHA3-256", checkpoints: [{id, upto_id, ts, signature_alg: "ML-DSA-65", valid}]}` |
 | POST | `/api/audit/seal` | new checkpoint (signs the latest chain hash with ML-DSA-65) |
 

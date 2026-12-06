@@ -16,7 +16,9 @@ const STEPS = [
 ];
 
 export function Upload() {
-  const { config } = useAuth();
+  const { config, user, can } = useAuth();
+  // An employee (allowed by the admin setting) uploads only to their own record; the server enforces it too.
+  const selfOnly = !can("doc.upload");
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [file, setFile] = useState<File | null>(null);
   const [owner, setOwner] = useState("");
@@ -30,6 +32,10 @@ export function Upload() {
   const timer = useRef<number | undefined>(undefined);
 
   useEffect(() => {
+    if (selfOnly) {
+      setOwner(user?.employee_id ?? "");
+      return () => window.clearInterval(timer.current);
+    }
     api.employees().then(
       (es) => {
         setEmployees(es);
@@ -92,7 +98,9 @@ export function Upload() {
 
   return (
     <>
-      <PageHeader title="Upload" subtitle="Files are classified, OCR-indexed and encrypted with a fresh per-file key before they touch disk." />
+      <PageHeader title={selfOnly ? "Submit a document" : "Upload"} subtitle={selfOnly
+        ? "Add a document to your own record, such as an ID or bank proof. It is encrypted before it is stored, marked as submitted by you, and HR for your department can see it."
+        : "Files are classified, OCR-indexed and encrypted with a fresh per-file key before they touch disk."} />
 
       <div className="grid-2">
         <form className="card stack" onSubmit={submit}>
@@ -136,6 +144,12 @@ export function Upload() {
             )}
           </div>
 
+          {selfOnly ? (
+            <div className="field">
+              <span>Owner</span>
+              <div className="input input-static">{user?.name} · {user?.employee_id} (you)</div>
+            </div>
+          ) : (
           <label className="field">
             <span>Owner employee</span>
             <select className="input" value={owner} onChange={(e) => setOwner(e.target.value)} required>
@@ -147,6 +161,7 @@ export function Upload() {
               ))}
             </select>
           </label>
+          )}
 
           <label className="field">
             <span>Document type</span>
