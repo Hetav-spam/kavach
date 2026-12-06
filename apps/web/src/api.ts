@@ -1,4 +1,6 @@
 // Typed client for the Kavach HTTP API (see docs/API.md).
+import { nativePlatform, serverBase } from "./native";
+import type { CaptureKind, ProtectedViewing } from "./protect";
 
 export type SearchScope = "own" | "dept" | "all";
 
@@ -48,6 +50,8 @@ export interface Features {
   breach_kit?: boolean;
   leak_tracer?: boolean;
   split_recovery?: boolean;
+  /** Screenshot protection: blur and audit in the browser, protected viewing setting. Native apps always protect. */
+  screen_protect?: boolean;
 }
 
 export interface InsiderAlert {
@@ -168,6 +172,8 @@ export interface AppConfig {
   features: Features;
   company: string;
   setup_needed: boolean;
+  /** Admin setting (screen_protect): where documents may open. Null when the feature is off. */
+  protected_viewing?: ProtectedViewing | null;
   /** Public install: first-run setup needs the server's KAVACH_SETUP_CODE. */
   setup_code_required?: boolean;
   setup_locked?: boolean;
@@ -415,7 +421,7 @@ export const AUDIT_ACTIONS = [
   "login", "login_failed", "upload", "view", "download", "search", "view_denied", "download_denied", "retype", "denied",
   "delete_request", "delete_approve", "delete_reject", "purge", "seal", "role_create", "type_create",
   "proofs_run", "tamper_detected", "setup", "user_create", "user_update", "password_reset", "password_change",
-  "sign_out_all", "employee_create", "employee_update", "otp_sent", "search_mode", "llm_call", "audit_export", "setting_change",
+  "sign_out_all", "employee_create", "employee_update", "otp_sent", "search_mode", "llm_call", "audit_export", "setting_change", "capture_attempt",
   "role_update", "role_order", "role_delete", "upload_request", "upload_request_cancel",
   "approval_request", "approval_approve", "approval_reject",
 ] as const;
@@ -499,9 +505,11 @@ async function raw(path: string, init: RequestInit = {}, opts: { silent?: boolea
   const token = tokenStore.get();
   if (token) headers.set("Authorization", `Bearer ${token}`);
   if (init.body && typeof init.body === "string") headers.set("Content-Type", "application/json");
+  const app = nativePlatform();
+  if (app) headers.set("X-Kavach-Client", app); // the server tells the apps apart by Origin; this splits macOS/Linux
   let res: Response;
   try {
-    res = await fetch(`/api${path}`, { ...init, headers });
+    res = await fetch(`${serverBase()}/api${path}`, { ...init, headers });
   } catch {
     const err = new ApiError(0, "Cannot reach the Kavach API. Is the server running?");
     if (!opts.silent) listeners.forEach((l) => l(err));
@@ -618,6 +626,11 @@ export const api = {
   traceCode: (code: string) => json<TraceResult>(`/leaks/trace${qs({ code })}`, {}, { silent: true }),
   confirmRecoveryKey: (last_chars: string) =>
     json<{ confirmed: boolean }>("/recovery-key/confirm", post({ last_chars }), { silent: true }),
+  setProtectedViewing: (mode: ProtectedViewing) =>
+    json<{ protected_viewing: ProtectedViewing }>("/settings/protected-viewing", post({ mode })),
+  /** Fire-and-forget audit of a capture attempt (screen_protect). Never shows an error. */
+  reportCapture: (kind: CaptureKind, doc_id: string | null, detail = "") =>
+    raw("/capture-events", post({ kind, doc_id, detail: detail.slice(0, 80) }), { silent: true }).catch(() => undefined),
   auditExport: async (action: string, outcome: AuditOutcome | ""): Promise<Blob> =>
     (await raw(`/audit/export.xlsx${qs({ action, outcome })}`)).blob(),
   searchStatus: () => json<SearchStatus>("/search/status", {}, { silent: true }),
