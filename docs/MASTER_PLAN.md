@@ -58,6 +58,9 @@ _Last updated: 6 Dec 2026, commercial hardening_
 | 8.1 | Commercial hardening (Harsh, 6 Dec): one company + one master key per install (setup code required, key fingerprint bound at first start), one-time recovery key download + confirm, compulsory watermark on every view/download and type, Upstash → local Redis (private, encrypted values), email codes on when SMTP is set + admin test email, rate limits + body cap + headers (14 tests in `test_commercial.py`) | Lead | ✅ PR |
 | 8.3 | Commercial roles (owner, 6 Dec): company-defined ladder (rank), no built-in admin (setup names the top role), permission matrix (doc.read/view/download/upload/retype/delete, upload.request, audit.read/export, people/roles/admin.manage) with guardrails, upload requests (employee uploads only when HR asks), people.manage by level + department | Lead | ✅ PR |
 | 8.4 | Approval rules per level (owner, 6 Dec): actions a role holds can need a higher-level approval each time (Clerk uploads by default); Approvals page; set only from above. Also search (off by default) and per-person rules set at registration | Lead | ✅ PR 24 |
+| 8.5 | Commercial feature shortlist (`docs/research/commercial-features-2026-12.md`): 11 ranked ideas (incl. screenshot block) beyond the built flags and the 7 Invaq ports | Lead | ✅ researched; owner picks what to build |
+| 8.6 | Commercial features 1-4 (owner picked 1-4 + 11): decoy files + insider alerts (`insider_alerts`), 72-hour breach kit (`breach_kit`), leak tracer (`leak_tracer`), split recovery key (`split_recovery`); API + admin pages, 30 tests; built on PR 25 | Lead | ✅ PR 26 |
+| 8.7 | Feature 11: native apps (Capacitor/Tauri) with screenshot protection per platform | Separate thread | 🔄 |
 | 6.5 | Provisioning runbook, email resets/invites, rate limits, legal pages, export/delete (LAUNCH_CHECKLIST.md) | Lead | ⏳ |
 | 5.2 | Product track like Invaq: store builds (Play, App Store) of the installable app, BillDesk | Lead | ⏳ owner decides on developer accounts |
 
@@ -91,6 +94,7 @@ _Last updated: 6 Dec 2026, commercial hardening_
 - **5 Dec: email OTP, truthfully named.** Password plus an emailed code on sign-up and new browsers ("email sign-in
   code"), not "passwordless" and not full MFA. Sender changed by the owner on 6 Dec to `no-reply-kavach@vaquah.in` (root domain in Resend, only Resend's DKIM/`send`/`rsend` records; root mail untouched). Was: Kavach's own subdomain, never
   the root vaquah.in, which is used by something else. SMTP is a setting, so each company install can use its own.
+- **6 Dec (owner): downloads become native apps** (Capacitor for Android/iOS/iPadOS, Tauri for macOS/Windows/Linux) with screenshot protection per platform (`docs/research/commercial-features-2026-12.md` #11). Google Play account exists; Apple account after first revenue, so iOS/iPadOS/macOS ship then. Replaces the decision below.
 - **5 Dec: apps = installable web app first.** One codebase, instant updates, ₹0. Store listings need Google Play
   ($25 once) and Apple ($99/year) accounts: owner's call before any wrapper is built.
 - **No paid services.** Base images from `mirror.gcr.io` to avoid Docker Hub pull limits on venue Wi-Fi.

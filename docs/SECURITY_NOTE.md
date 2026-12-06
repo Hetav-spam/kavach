@@ -36,6 +36,11 @@
 - Rate limits (per IP: login, codes, setup, every API call; per user: upload, search, view/download), audited as `rate_limited`; requests above the upload cap are refused before they are read.
 - RAG cache in the install's own Redis: private Docker network, password from `secrets/`, no published port, no disk writes, values sealed with AES-256-GCM (key derived from the master key). Upstash is no longer used.
 
+- Split recovery key (`split_recovery`): the recovery kit can be n Shamir shares over GF(256) (any k rebuild the key, k-1 reveal nothing; coefficients from the OS CSPRNG). Shares carry the key's public fingerprint and a checksum; `scripts/recover_key.py` rebuilds offline and checks the fingerprint before writing. Kavach keeps no share.
+- Insider alerts (`insider_alerts`): rules run after the audit row is written, in a subclass of the audit log, so the table, triggers and hash chain are unchanged; alert emails carry no file names.
+- Leak tracer (`leak_tracer`): each copy's trace code sits in its audit row, so the copy → person link is covered by the chain. Hidden marks survive metadata stripping and cropping the stamp band; they do not survive retyping the text or a re-encoded photo, which is why the visible `ref` code is printed too.
+- Breach kit (`breach_kit`): reads the audit log only; the Word file is a draft for the company (the Data Fiduciary) to review and send.
+
 ## What is not protected yet (honest gaps)
 - OCR text in the search index is stored in plain form inside SQLite. File names, types and sizes are visible to anyone
   with the database file.
