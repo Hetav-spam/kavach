@@ -81,9 +81,15 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 - [ ] Load-test the high-load thresholds (`KAVACH_RAG_OCR_BUSY`, `KAVACH_RAG_SEARCH_BUSY`) on the real server size
 
 ## 6. Apps
-- [x] Installable app on desktop (Chrome/Edge), Android (Chrome) and iPhone/iPad (Safari Add to Home Screen): manifest scoped to `/app`, install button on sign-in, steps on /download
-- [ ] Native apps (owner, 6 Dec): Google Play account exists; Apple Developer Program ($99/year) after first revenue, needed for iOS/iPadOS and for notarising the macOS app; Windows code-signing certificate before wide release
-- [ ] Test the install on a real iPhone and Android phone against kavach.vaquah.in
+- [x] ~~Installable web app~~ replaced by native apps (owner, 6 Dec): Capacitor (Android, iPhone, iPad) and Tauri (Windows, macOS, Linux) around the same web app, ID `com.vaqard.app`, screenshot protection per platform ([runbook](runbooks/native-apps.md)); the in-app "Install" button is gone
+- [x] CI builds every app on each change to `apps/mobile` or `apps/desktop` (`Native apps` workflow: APK, iOS simulator build, Windows/macOS/Linux installers, all unsigned)
+- [ ] Android release: create the Play upload key (owner keeps it, never in git), signed AAB, Play Console listing for `com.vaqard.app` (privacy policy URL, data safety form: no data collected by the app itself), internal testing track first
+- [ ] Real-device checks before each release (runbook "Test on real devices"): Android and Windows captures black; iOS secure layer still blank on the newest iOS
+- [ ] Where users download the desktop installers (GitHub Releases is private; a public download page on the website or the company's own server); then update /download
+- [ ] Windows code-signing certificate (SmartScreen warns on unsigned installers)
+- [ ] Apple Developer account (after revenue): sign and ship iPhone/iPad to the App Store, notarise the Mac app
+- [ ] `screen_protect` on in production once the apps are in users' hands; companies choose "Where documents open" on the People page
+- [ ] Optional later: app attestation (Play Integrity, App Attest) so "apps only" can't be faked by a script with a stolen token
 
 ## Finale change (5 Dec)
 - [ ] Deploy the access-audit change to kavach.vaquah.in (needs SSH to the Oracle VM: git pull + `docker compose up -d --build`)
