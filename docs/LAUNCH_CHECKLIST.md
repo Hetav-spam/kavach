@@ -52,7 +52,7 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 - [x] Provisioning runbook: [docs/runbooks/deploy.md](runbooks/deploy.md) (Oracle Always Free, Caddy HTTPS, Hostinger A record, setup code)
 - [x] vaqard.vaquah.in live (5 Dec): Oracle Always Free server, `vaqard` A record at Hostinger, Caddy HTTPS (Let's Encrypt, HSTS)
 - [ ] First admin created at /app with the setup code (owner)
-- [ ] GitHub token `REPLACE_WITH_READ_ONLY_TOKEN` deleted on GitHub (a copy is in the instance user-data and `/opt/kavach-bootstrap.sh`, delete that file too); updates now use the read-only deploy key (added 5 Dec)
+- [x] GitHub token `REPLACE_WITH_READ_ONLY_TOKEN` deleted on GitHub (6 Dec, via Chrome; still to do: delete `/opt/kavach-bootstrap.sh` on the server, a copy is in the instance user-data and `/opt/kavach-bootstrap.sh`, delete that file too); updates now use the read-only deploy key (added 5 Dec)
 - [ ] Server master key `/opt/kavach/secrets/master_key` backed up offline (owner)
 - [ ] Reserve the public IP in Oracle (it is ephemeral now: a stop/start can change it, then the A record must change)
 - [ ] `VAQARD_SEED_DEMO=0`, `VAQARD_FEATURES` chosen per plan, `VAQARD_CORS_ORIGINS` unset (watermark is now always on; email codes switch on by themselves once `VAQARD_SMTP_HOST` and `VAQARD_SMTP_FROM` are set)
@@ -92,7 +92,7 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 - [x] CodeQL (Python, TypeScript, Actions), weekly + every PR
 - [x] Dependency audit (`pnpm audit`, `pip-audit`) and gitleaks on every PR; Dependabot weekly
 - [x] Actions pinned to commit SHAs
-- [ ] Turn on Dependabot alerts + security updates: GitHub → Settings → Code security (owner, Hetav-spam account)
+- [x] Turn on Dependabot alerts + security updates: GitHub → Settings → Code security (6 Dec, via Chrome; malware alerts on too)
 - [x] OWASP Top 10 review written ([security/OWASP_TOP10_REVIEW.md](security/OWASP_TOP10_REVIEW.md)); its open gaps: CSP, admin TOTP, signed images, uptime alerts, malware scan
 - [x] No secrets in terminal output, logs or audit details (demo password server-side only, masked failed-login names, masked IDs in search audit, masked emails, query-free access logs, no 422 echo, key recovery refuses a terminal; `test_no_leaks.py`)
 - [ ] Re-record the demo video with the updated recording tools (terminal now reads the password hidden)
