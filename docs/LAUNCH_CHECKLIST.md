@@ -56,7 +56,7 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 - [ ] Server master key `/opt/kavach/secrets/master_key` backed up offline (owner)
 - [ ] Reserve the public IP in Oracle (it is ephemeral now: a stop/start can change it, then the A record must change)
 - [ ] `VAQARD_SEED_DEMO=0`, `VAQARD_FEATURES` chosen per plan, `VAQARD_CORS_ORIGINS` unset (watermark is now always on; email codes switch on by themselves once `VAQARD_SMTP_HOST` and `VAQARD_SMTP_FROM` are set)
-- [ ] Website (`site` flag): owner approves pricing, then set `PRICING.published = true` in `apps/web/src/site/content.ts` (hidden until then), a lawyer reviews Privacy and Terms, and a real security contact address replaces "your Kavach contact or vaquah.in" on the disclosure page
+- [ ] Website (`site` flag): prices approved and published (6 Dec: Starter, Basic, Business, Enterprise, Enterprise Plus with seat minimums); still open: a lawyer reviews Privacy and Terms, and a real security contact address replaces "your Kavach contact or vaquah.in" on the disclosure page
 - [ ] Decide whether `guide` is on for customers (tour, Guide drawer, checklist, vault health); it adds two once-a-day audit entries per user (`verify`, `access_view`)
 - [ ] Uptime check per install with a free outside monitor (owner creates the account): UptimeRobot free plan, HTTP(S) monitor on `https://<host>/api/health` every 5 minutes, expect status 200 and keyword `"ok":true`, email alert to the owner. No GitHub Actions minutes used (hourly Action dropped 6 Dec, minutes ran out)
 - [ ] Error reporting (Sentry, PII scrubbed)

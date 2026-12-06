@@ -1,11 +1,17 @@
 # Changelog
 
 One entry per merged pull request, newest first. Format loosely follows Keep a Changelog. Dates are IST.
-Flags are `KAVACH_FEATURES` names (off by default unless marked **on**).
+Flags are `VAQARD_FEATURES` names (`KAVACH_FEATURES` before #32; old names still work), off by default unless marked **on**.
 
 ## Unreleased (open PRs)
+- Website shows the approved prices: Starter (new, under 50, billed for at least 10) ₹169/₹149 + ₹2,199, Basic
+  (was Starter) ₹49/₹44 + ₹1,999, Business ₹79/₹69 + ₹2,499, Enterprise ₹119/₹105, Enterprise Plus ₹105/₹95, each with
+  its seat minimum; compare table for all five plans; contact form uses `small` for Starter.
 
 ## 2026-12-07: control plane, passphrase kit, docs
+- **#32 Identifiers renamed to Vaqard** (ADR-0023): package `apps/api/vaqard`, `VAQARD_*` settings (old `KAVACH_*`
+  still read), `@vaqard/*` packages, Compose service `vaqard`, image `ghcr.io/hetav-spam/vaqard`. Encryption labels, the
+  data volume, `/data/kavach.db` and `/opt/kavach` keep their names on purpose.
 - **#31 Passphrase-sealed recovery kit (on).** The single-file kit is the master key sealed with an admin passphrase
   (12+ characters; Argon2id then AES-256-GCM, key ID as associated data), sent by `POST /api/recovery-key`; offline
   restore with `scripts/open_kit.py`. Deterministic stored-file test.
