@@ -1,5 +1,7 @@
 # Pricing (current proposal)
 
+<!-- doc-log:updated -->_Last updated 2026-12-07 03:46 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
+
 **Status: approved by the owner on 6 Dec (21:47); the website shows them once `PRICING.published` is flipped** (`PRICING.published` in
 `apps/web/src/site/content.ts`). Ex-GST, billed per employee plus a monthly server fee. Target: **50–60% profit after
 every cost, AI included** (owner, 6 Dec). Re-reviewed 6 Dec with every Harkeswanen cost: each customer earns ≥ 60% in the
@@ -49,3 +51,11 @@ the first month is refundable within 14 days.
 - Research and competitors: [research/pricing-2026-12.md](research/pricing-2026-12.md).
 
 Update this page in the PR that changes any price, server size, AI model or cost assumption.
+
+<!-- doc-log:start -->
+## Log
+
+- 2026-12-07 03:46 IST · Approved prices: under-50 Starter, Basic rename, costing re-check, CI private mode (#34)
+- 2026-12-07 03:35 IST · Docs: time-stamp every md, production-readiness audit, next features
+- 2026-12-06 23:09 IST · Docs: full project doc set for Vaqard (ADRs, data map, OWASP review, owner guide, roadmap, pricing, runbooks)
+<!-- /doc-log:end -->
