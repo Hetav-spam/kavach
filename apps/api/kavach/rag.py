@@ -5,7 +5,8 @@ High load: search switches to a RAG path built on Haystack:
     Gemini query embedding ─┐
                             ├─ reciprocal-rank fusion ─ top documents (+ optional one-line Gemini answer)
     BM25 over chunks ───────┘
-with results cached in Upstash Redis (REST API) for a short TTL, so repeated queries under load cost one HTTP GET.
+with results cached in the install's own Redis (a private container, no public port) for a short TTL, so repeated
+queries under load cost one local GET. Cached values are encrypted (AES-256-GCM, key derived from the master key).
 
 "High load" (configurable, see RagConfig): uploads being OCR'd right now >= KAVACH_RAG_OCR_BUSY (default 2), OR
 searches running right now >= KAVACH_RAG_SEARCH_BUSY (default 8). One uvicorn process, so in-process counters are exact.
@@ -15,8 +16,8 @@ Safety rules (same as the rest of Kavach):
   for listing, opening and FTS search) and is passed to the retrievers as a filter, so nothing outside scope is ranked.
 - Cache keys are an HMAC (per-install secret) over install + user + role + scope + the exact visible-file set + index
   version, so nothing is ever shared between users, roles or installs; values hold only ids, scores, masked snippets
-  and the guarded answer, are HMAC-signed, and every hit is re-authorised against the user's current scope on read
-  (a tampered, stale or foreign entry is a cache miss, never a result).
+  and the guarded answer, are sealed in Redis (AES-256-GCM, bound to the key: a tampered or foreign entry is a miss),
+  and every hit is re-authorised against the user's current scope on read.
 - Relevance gate: a file is listed only if it matches a query word (BM25) or is semantically close
   (KAVACH_RAG_MIN_SIMILARITY). Dense retrieval alone always returns *something*, which used to list a user's own
   salary slip for a query that only named another employee.
@@ -25,7 +26,7 @@ Safety rules (same as the rest of Kavach):
 - Every Gemini call goes through llm_guard.LlmGuard: scope re-check, PII masking (Aadhaar, PAN, phone, email, bank
   account), prompt-injection stripping, a context cap, an answer check, and an `llm_call` audit row with no raw text.
   Chunks are stored in rag_chunks already masked, whether or not the id_masking flag is on.
-- No key, no Upstash, a Gemini error or an empty index: fall back to FTS5. Search never fails because of this path.
+- No key, no Redis, a Gemini error or an empty index: fall back to FTS5. Search never fails because of this path.
 """
 from __future__ import annotations
 
@@ -43,7 +44,7 @@ from dataclasses import dataclass
 
 os.environ.setdefault("HAYSTACK_TELEMETRY_ENABLED", "False")  # never send usage data from a vault
 
-import httpx  # noqa: E402  (Upstash REST)
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM  # noqa: E402
 from haystack import Document, Pipeline, component  # noqa: E402
 from haystack.components.joiners import DocumentJoiner  # noqa: E402
 from haystack.components.retrievers.in_memory import InMemoryBM25Retriever, InMemoryEmbeddingRetriever  # noqa: E402
@@ -79,7 +80,7 @@ class RagConfig:
     mode: str = "auto"            # auto: switch on load | always: RAG for every search (demo) | off: FTS only
     ocr_busy: int = 2             # uploads in OCR at once that count as high load
     search_busy: int = 8          # concurrent searches that count as high load
-    cache_ttl: int = 300          # seconds a cached result lives in Upstash
+    cache_ttl: int = 300          # seconds a cached result lives in Redis
     top_k: int = 25
     answer: bool = True           # one-line Gemini answer from the masked top chunks
     embed_model: str = "gemini-embedding-001"
@@ -134,58 +135,62 @@ class LoadMeter:
 
 # ---- cache -----------------------------------------------------------------------------------------------------------
 class TTLCache:
-    """Upstash Redis over its REST API when UPSTASH_REDIS_REST_URL/TOKEN are set; else a small in-process TTL map."""
+    """Local Redis when KAVACH_REDIS_URL is set (the `redis` service in docker-compose); else an in-process TTL map.
 
-    def __init__(self, secret: bytes = b""):
-        self._secret = secret or os.urandom(32)  # signs every value: a forged or foreign entry is a miss
-        self.url = os.environ.get("UPSTASH_REDIS_REST_URL", "").rstrip("/")
-        self.token = os.environ.get("UPSTASH_REDIS_REST_TOKEN", "")
-        self.backend = "upstash" if self.url and self.token else "memory"
+    Redis runs next to Kavach on a private network with a password and no published port. Values are sealed with
+    AES-256-GCM (key derived from the master key, bound to the cache key) so even a Redis dump reveals nothing.
+    """
+
+    def __init__(self, seal_key: bytes | None = None, client=None):
+        self.url = os.environ.get("KAVACH_REDIS_URL", "").strip()
+        self._redis = client
+        if self._redis is None and self.url:
+            import redis  # only when configured
+
+            pw_file = os.environ.get("KAVACH_REDIS_PASSWORD_FILE", "")
+            password = open(pw_file).read().strip() if pw_file and os.path.exists(pw_file) else None
+            self._redis = redis.Redis.from_url(self.url, password=password, socket_timeout=1.0,
+                                               socket_connect_timeout=1.0, decode_responses=False)
+        self.backend = "redis" if self._redis is not None else "memory"
+        self._aead = AESGCM(seal_key or os.urandom(32))
         self._mem: dict[str, tuple[float, str]] = {}
         self._lock = threading.Lock()
 
-    def _cmd(self, *args) -> object:
-        r = httpx.post(self.url, json=list(args), headers={"Authorization": f"Bearer {self.token}"}, timeout=2.0)
-        r.raise_for_status()
-        return r.json().get("result")
+    def _seal(self, key: str, raw: str) -> bytes:
+        nonce = os.urandom(12)
+        return nonce + self._aead.encrypt(nonce, raw.encode(), key.encode())
+
+    def _open(self, key: str, blob: bytes) -> str:
+        return self._aead.decrypt(blob[:12], blob[12:], key.encode()).decode()
 
     def get(self, key: str) -> dict | None:
         try:
-            if self.backend == "upstash":
-                raw = self._cmd("GET", key)
+            if self.backend == "redis":
+                blob = self._redis.get(key)
+                raw = self._open(key, blob) if blob else None
             else:
                 with self._lock:
                     exp, raw = self._mem.get(key, (0.0, None))
                     if exp < time.monotonic():
                         self._mem.pop(key, None)
                         raw = None
-            if not isinstance(raw, str):
-                return None
-            sig, _, body = raw.partition(".")
-            if not hmac.compare_digest(sig, self._sign(body)):
-                log.warning("cache entry failed its signature check; ignored")
-                return None
-            return json.loads(body)
-        except Exception as exc:  # cache down = cache miss
-            log.warning("cache get failed: %s", exc)
+            return json.loads(raw) if isinstance(raw, str) else None
+        except Exception as exc:  # cache down or value not ours = cache miss
+            log.warning("cache get failed: %s", type(exc).__name__)
             return None
 
-    def _sign(self, body: str) -> str:
-        return hmac.new(self._secret, body.encode(), hashlib.sha256).hexdigest()
-
     def set(self, key: str, value: dict, ttl: int) -> None:
-        body = json.dumps(value, separators=(",", ":"))
-        raw = f"{self._sign(body)}.{body}"
+        raw = json.dumps(value, separators=(",", ":"))
         try:
-            if self.backend == "upstash":
-                self._cmd("SET", key, raw, "EX", ttl)
+            if self.backend == "redis":
+                self._redis.set(key, self._seal(key, raw), ex=ttl)
             else:
                 with self._lock:
                     if len(self._mem) > 2000:
                         self._mem.clear()
                     self._mem[key] = (time.monotonic() + ttl, raw)
         except Exception as exc:
-            log.warning("cache set failed: %s", exc)
+            log.warning("cache set failed: %s", type(exc).__name__)
 
 
 # ---- Gemini, only through the guard harness (llm_guard.py) -----------------------------------------------------------
@@ -237,16 +242,14 @@ def _snippet(content: str, query: str) -> str:
 
 
 class RagSearch:
-    def __init__(self, db: Database, record=None, cfg: RagConfig | None = None, secret: bytes = b""):
-        """record(actor, role, detail) writes an `llm_call` audit row for every Gemini call (via LlmGuard).
-        secret: per-install key material; cache keys and values are HMACs under keys derived from it."""
+    def __init__(self, db: Database, record=None, cfg: RagConfig | None = None, cache_key: bytes | None = None):
+        """record(actor, role, detail) writes an `llm_call` audit row for every Gemini call (via LlmGuard)."""
         self.db, self.cfg = db, cfg or RagConfig.from_env()
-        secret = secret or os.urandom(32)
-        self._key_secret = hmac.new(secret, b"kavach rag cache key", hashlib.sha256).digest()
+        cache_key = cache_key or os.urandom(32)  # per install (derived from the master key in main.py)
+        self._key_secret = hmac.new(cache_key, b"kavach rag cache key name", hashlib.sha256).digest()
         self.guard = LlmGuard(record or (lambda *a: None), embed_model=self.cfg.embed_model,
                               embed_dim=self.cfg.embed_dim, gen_model=self.cfg.gen_model, timeout=self.cfg.timeout)
-        self.meter = LoadMeter()
-        self.cache = TTLCache(hmac.new(secret, b"kavach rag cache value", hashlib.sha256).digest())
+        self.meter, self.cache = LoadMeter(), TTLCache(cache_key)
         self.store = InMemoryDocumentStore(embedding_similarity_function="cosine")
         self._lock = threading.RLock()
         with db.tx() as c:

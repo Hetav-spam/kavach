@@ -23,7 +23,10 @@ Leave every other record as it is. Caddy gets the Let's Encrypt certificate once
 
 ## 3. Finish
 1. Open https://kavach.vaquah.in (website) and https://kavach.vaquah.in/app (dashboard setup).
-2. Enter the setup code, create the company and the first admin. Setup is refused after that.
+2. Enter the setup code, create the company and the first admin. Setup is refused after that, and refused entirely
+   while `KAVACH_SETUP_CODE` is unset or shorter than 12 characters (no public sign-up).
+   The admin is then asked to download the **recovery key** and type back its last 8 characters; Kavach never shows
+   it again after that. Give the company that step, do not do it for them.
 3. Delete the GitHub token on GitHub. Back up `/opt/kavach/secrets/master_key` somewhere offline: without it the
    vault cannot be decrypted. Copy it with `scp` from a machine you trust; never paste it into chat or email.
 
