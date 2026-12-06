@@ -41,7 +41,7 @@ function TotpStep({ pending, onDone, onBack }: { pending: OtpPending; onDone: ()
         <h2>Two-factor sign-in</h2>
         <p className="muted">
           {backup ? "Enter one of the backup codes you saved when you set up two-factor sign-in. Each works once."
-                  : "Open your authenticator app and enter the 6-digit code for Kavach."}
+                  : "Open your authenticator app and enter the 6-digit code for Vaqard."}
         </p>
       </div>
       <label className="field">

@@ -21,8 +21,8 @@ export function RecoveryKey() {
   const download = async () => {
     setError(null);
     try {
-      if (split) saveBlob(await api.recoveryKey({ shares, threshold }), "kavach-recovery-shares.zip");
-      else saveBlob(await api.recoveryKey(), "kavach-recovery-key.txt");
+      if (split) saveBlob(await api.recoveryKey({ shares, threshold }), "vaqard-recovery-shares.zip");
+      else saveBlob(await api.recoveryKey(), "vaqard-recovery-key.txt");
       setDownloaded(true);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Could not download the recovery key.");
@@ -56,7 +56,7 @@ export function RecoveryKey() {
         </div>
         <div className="callout callout-bad" role="note">
           <ShieldAlert size={16} />
-          <span><b>Kavach cannot recover this key.</b> We don't keep a copy, and after you confirm, it can never be
+          <span><b>Vaqard cannot recover this key.</b> We don't keep a copy, and after you confirm, it can never be
           downloaded or shown again. If it is lost, encrypted documents cannot be restored.</span>
         </div>
         {canSplit && (

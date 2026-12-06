@@ -7,11 +7,25 @@ from pathlib import Path
 
 VERSION = "1.0.0"
 
+# Product renamed to Vaqard (6 Dec 2026): VAQARD_* settings are accepted and win over the older KAVACH_* names,
+# which keep working so existing servers need no change. The code reads KAVACH_* until the identifier rename.
+def _accept_vaqard_names(env=os.environ) -> None:
+    for key, value in list(env.items()):
+        if key.startswith("VAQARD_"):
+            env["KAVACH_" + key[len("VAQARD_"):]] = value
+
+
+_accept_vaqard_names()
+
 # roles_ui no longer gates anything (the Roles page is on for roles.manage); kept so existing values still parse.
 ALL_FEATURES = ("retention", "two_person_delete", "roles_ui", "types_ui", "proofs_page", "access_view",
                 "id_masking", "guide", "site", "email_otp", "rag_search", "insider_alerts", "breach_kit", "leak_tracer",
-                "split_recovery", "screen_protect")
-NEEDS_SETUP = frozenset({"email_otp"})  # need extra settings (SMTP), so "all" leaves them out unless named
+                "split_recovery", "screen_protect",
+                # Commercial release (6 Dec, ported from Invaq): see ops.py and docs/API.md.
+                "analytics", "experiments", "contact_sales", "support", "email_invites", "error_reports",
+                "data_requests")
+# Need extra settings (SMTP, inboxes, DSN), so "all" leaves them out unless named.
+NEEDS_SETUP = frozenset({"email_otp", "contact_sales", "support", "email_invites", "error_reports"})
 # Now always on (commercial release, 6 Dec): still accepted in KAVACH_FEATURES so old .env files keep working.
 ALWAYS_ON = frozenset({"watermark"})
 MIN_SETUP_CODE = 12
@@ -47,6 +61,14 @@ class Settings:
     seed_demo: bool
     max_upload_mb: int = 20
     cors_origins: list[str] = field(default_factory=list)
+    # Where links in emails point (invites, password resets), e.g. https://hr.example.com. No trailing slash.
+    public_url: str = ""
+    # Inboxes: in-app help and bug reports (support), website contact-sales form (contact_sales).
+    support_email: str = ""
+    sales_email: str = ""
+    # Crash and error reports (error_reports): a Sentry-protocol DSN, e.g. a self-hosted GlitchTip project.
+    sentry_dsn: str = ""
+    environment: str = "production"
     # Public installs: first-run setup also needs this code, so nobody else can claim a fresh server first.
     setup_code: str = ""
     # Outgoing mail for sign-in codes (KAVACH_FEATURES=email_otp). Any SMTP server works; each company sets its own.
@@ -97,6 +119,11 @@ def load_settings() -> Settings:
         seed_demo=os.environ.get("KAVACH_SEED_DEMO", "0") == "1",  # fictional data + demo logins; off in production
         max_upload_mb=int(os.environ.get("KAVACH_MAX_UPLOAD_MB", "20")),
         cors_origins=[o for o in os.environ.get("KAVACH_CORS_ORIGINS", "").split(",") if o],
+        public_url=os.environ.get("KAVACH_PUBLIC_URL", "").strip().rstrip("/"),
+        support_email=os.environ.get("KAVACH_SUPPORT_EMAIL", "").strip(),
+        sales_email=os.environ.get("KAVACH_SALES_EMAIL", "").strip(),
+        sentry_dsn=os.environ.get("KAVACH_SENTRY_DSN", "").strip(),
+        environment=os.environ.get("KAVACH_ENV", "production").strip() or "production",
         setup_code=os.environ.get("KAVACH_SETUP_CODE", "").strip(),
         smtp_host=smtp_host,
         smtp_port=int(os.environ.get("KAVACH_SMTP_PORT", "587")),

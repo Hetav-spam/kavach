@@ -1,4 +1,4 @@
-// Typed client for the Kavach HTTP API (see docs/API.md).
+// Typed client for the Vaqard HTTP API (see docs/API.md).
 import { nativePlatform, serverBase } from "./native";
 import type { CaptureKind, ProtectedViewing } from "./protect";
 
@@ -55,6 +55,14 @@ export interface Features {
   split_recovery?: boolean;
   /** Screenshot protection: blur and audit in the browser, protected viewing setting. Native apps always protect. */
   screen_protect?: boolean;
+  /** Commercial features (ops.ts): each off unless the install turns it on. */
+  analytics?: boolean;
+  experiments?: boolean;
+  contact_sales?: boolean;
+  support?: boolean;
+  email_invites?: boolean;
+  error_reports?: boolean;
+  data_requests?: boolean;
 }
 
 export interface InsiderAlert {
@@ -426,6 +434,7 @@ export const AUDIT_ACTIONS = [
   "delete_request", "delete_approve", "delete_reject", "purge", "seal", "role_create", "type_create",
   "proofs_run", "tamper_detected", "setup", "user_create", "user_update", "password_reset", "password_change",
   "sign_out_all", "employee_create", "employee_update", "otp_sent", "search_mode", "llm_call", "audit_export", "setting_change", "capture_attempt",
+  "analytics_view", "support_ticket", "invite_sent", "reset_requested", "data_request", "data_export", "data_erase",
   "role_update", "role_order", "role_delete", "upload_request", "upload_request_cancel",
   "approval_request", "approval_approve", "approval_reject",
 ] as const;
@@ -505,7 +514,7 @@ export function qs(params: Record<string, string | number | null | undefined>): 
   return s ? `?${s}` : "";
 }
 
-async function raw(path: string, init: RequestInit = {}, opts: { silent?: boolean } = {}): Promise<Response> {
+export async function raw(path: string, init: RequestInit = {}, opts: { silent?: boolean } = {}): Promise<Response> {
   const headers = new Headers(init.headers);
   const token = tokenStore.get();
   if (token) headers.set("Authorization", `Bearer ${token}`);
@@ -516,7 +525,7 @@ async function raw(path: string, init: RequestInit = {}, opts: { silent?: boolea
   try {
     res = await fetch(`${serverBase()}/api${path}`, { ...init, headers });
   } catch {
-    const err = new ApiError(0, "Cannot reach the Kavach API. Is the server running?");
+    const err = new ApiError(0, "Cannot reach the Vaqard API. Is the server running?");
     if (!opts.silent) listeners.forEach((l) => l(err));
     throw err;
   }
@@ -541,13 +550,13 @@ export const PROGRESS_EVENT = "kavach:progress";
 const COUNTS_FOR_PROGRESS = (method: string, path: string) =>
   method !== "GET" ? !path.startsWith("/auth/") : /^\/(audit\/verify\?record|my-access|search|documents\/[^/]+\/(view|download))/.test(path);
 
-async function json<T>(path: string, init: RequestInit = {}, opts: { silent?: boolean } = {}): Promise<T> {
+export async function json<T>(path: string, init: RequestInit = {}, opts: { silent?: boolean } = {}): Promise<T> {
   const res = await raw(path, init, opts);
   if (res.status === 204) return undefined as T;
   return (await res.json()) as T;
 }
 
-const post = (body?: unknown): RequestInit => ({
+export const post = (body?: unknown): RequestInit => ({
   method: "POST",
   body: body === undefined ? undefined : JSON.stringify(body),
 });

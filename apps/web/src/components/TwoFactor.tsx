@@ -46,7 +46,7 @@ export function TwoFactorSetup({ onDone }: { onDone?: () => void }) {
   };
 
   if (codes) {
-    const text = `Kavach backup codes (each works once)\n\n${codes.join("\n")}\n`;
+    const text = `Vaqard backup codes (each works once)\n\n${codes.join("\n")}\n`;
     return (
       <div className="stack">
         <h3><ShieldCheck size={18} /> Save your backup codes</h3>
@@ -55,7 +55,7 @@ export function TwoFactorSetup({ onDone }: { onDone?: () => void }) {
           {codes.map((c) => <li key={c}>{c}</li>)}
         </ul>
         <div className="grid-2">
-          <button type="button" className="btn" onClick={() => saveBlob(new Blob([text], { type: "text/plain" }), "kavach-backup-codes.txt")}><Download size={16} /> Download</button>
+          <button type="button" className="btn" onClick={() => saveBlob(new Blob([text], { type: "text/plain" }), "vaqard-backup-codes.txt")}><Download size={16} /> Download</button>
           <button type="button" className="btn" onClick={() => void navigator.clipboard?.writeText(text)}><Copy size={16} /> Copy</button>
         </div>
         <label className="check">

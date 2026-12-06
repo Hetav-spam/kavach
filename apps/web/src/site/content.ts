@@ -5,8 +5,10 @@
 import type { IconName } from "./icons";
 
 export const SITE = {
-  name: "Kavach",
-  origin: "https://kavach.vaquah.in",
+  name: "Vaqard",
+  /** The company that builds and sells Vaqard (owner, 6 Dec 2026). */
+  company: "Harkeswanen",
+  origin: "https://vaqard.vaquah.in",
   tagline: "Encrypted HR document vault with OCR search, role-based access and a tamper-evident audit log.",
   dashboard: "/app",
   signIn: "/app/login",
@@ -167,7 +169,7 @@ export const featureBySlug = (slug: string) => FEATURES.find((f) => f.slug === s
 export const FAQ: [string, string][] = [
   ["Where are the encryption keys kept?", "Each file has its own AES-256 key. That key is stored only in wrapped form, sealed with ML-KEM-768 + X25519 under the vault's master key. The master key lives in a Docker secret on your server and never enters the database."],
   ["Can HR see every employee's files?", "No. HR staff see only their own department, employees see only their own files, and admins see everything. The server checks the role on every request, and every view is logged."],
-  ["What does \"post-quantum\" mean here?", "AES-256 is already considered safe against quantum computers. The part that changes is key exchange and signatures, so Kavach wraps file keys with ML-KEM-768 (paired with X25519) and signs audit checkpoints with ML-DSA-65, both NIST standards."],
+  ["What does \"post-quantum\" mean here?", "AES-256 is already considered safe against quantum computers. The part that changes is key exchange and signatures, so Vaqard wraps file keys with ML-KEM-768 (paired with X25519) and signs audit checkpoints with ML-DSA-65, both NIST standards."],
   ["Can someone quietly edit the audit log?", "Each entry includes the SHA3-256 hash of the entry before it, so changing or deleting one breaks the chain. Verify chain recomputes every link, and signed checkpoints prove what the log looked like at a point in time."],
   ["Does it work with scanned paper documents?", "Yes. Scans and phone photos are read with Tesseract OCR at upload, so a phrase from inside a scanned letter is searchable straight away."],
   ["Where is our data stored?", "Each company gets its own server with its own master key and backups. Nothing is shared between companies."],

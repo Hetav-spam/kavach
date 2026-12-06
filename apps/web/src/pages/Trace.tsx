@@ -34,7 +34,7 @@ export function Trace() {
     <>
       <PageHeader
         title="Trace a leak"
-        subtitle="Every copy that leaves Kavach carries its own trace code: printed in the stamp (ref XXXX-XXXX) and hidden in the file."
+        subtitle="Every copy that leaves Vaqard carries its own trace code: printed in the stamp (ref XXXX-XXXX) and hidden in the file."
       />
       <div className="stack">
       <div className="card stack">
@@ -61,7 +61,7 @@ export function Trace() {
               <p className="muted">Audit chain {result.chain_ok ? "verified intact, so this record has not been edited." : "is BROKEN: treat this record with care."}</p>
             </>
           ) : (
-            <p>No Kavach trace code was found{result.candidates.length ? ` that matches a copy (codes seen: ${result.candidates.map((c) => c.code).join(", ")})` : ""}. The copy may not come from Kavach, or the stamp and hidden marks were removed.</p>
+            <p>No Vaqard trace code was found{result.candidates.length ? ` that matches a copy (codes seen: ${result.candidates.map((c) => c.code).join(", ")})` : ""}. The copy may not come from Vaqard, or the stamp and hidden marks were removed.</p>
           )}
         </div>
       )}

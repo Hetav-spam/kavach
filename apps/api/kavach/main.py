@@ -9,6 +9,7 @@ import json
 import logging
 import re
 import sqlite3
+import threading
 import zipfile
 from datetime import date, datetime, timedelta, timezone
 from typing import Annotated, Callable
@@ -21,6 +22,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from . import mailer, ops
 from . import alerts as alerts_mod
 from . import breach as breach_mod
 from . import leaktrace
@@ -39,6 +41,7 @@ from .config import ALL_FEATURES, ALWAYS_ON, MIN_SETUP_CODE, VERSION, Settings, 
 from .crypto import FILE_CIPHER_NAME, KEY_WRAP_NAME, KeyRing, read_master_secret, shannon_entropy
 from .db import Database
 from .ocr import tesseract_available
+from .quota import Quota
 from .ratelimit import RateLimiter
 from .seed import DEMO_LOGINS, DEMO_PASSWORD, seed_config, seed_people
 from .vault import VaultError, crypto_shred, doc_types, open_plaintext, store
@@ -207,7 +210,7 @@ def _bind_master_key(db: Database, jwt_secret: bytes) -> None:
         with db.tx() as c:
             c.execute("INSERT INTO app_settings VALUES ('master_key_id', ?)", (key_id,))
     elif not hmac.compare_digest(row["value"], key_id):
-        raise RuntimeError("This vault was created with a different master key. Start Kavach with the original "
+        raise RuntimeError("This vault was created with a different master key. Start Vaqard with the original "
                            "secrets/master_key (restore it from the offline backup); a new key cannot open this data.")
 
 
@@ -215,6 +218,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or load_settings()
     if settings.on("email_otp") and not (settings.smtp_host and settings.smtp_from):
         raise RuntimeError("KAVACH_FEATURES=email_otp needs KAVACH_SMTP_HOST and KAVACH_SMTP_FROM")
+    ops.check_setup(settings)
     keys = KeyRing(read_master_secret(settings.master_key_file))
     db = Database(settings.db_path)
     audit = (alerts_mod.WatchedAuditLog if settings.on("insider_alerts") else AuditLog)(db, keys)
@@ -240,7 +244,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if task:
             task.cancel()
 
-    app = FastAPI(title="Kavach", version=VERSION, lifespan=lifespan, docs_url="/api/docs", openapi_url="/api/openapi.json")
+    app = FastAPI(title="Vaqard", version=VERSION, lifespan=lifespan, docs_url="/api/docs", openapi_url="/api/openapi.json")
     app.state.settings, app.state.db, app.state.keys, app.state.audit, app.state.rag = settings, db, keys, audit, rag
     limiter = app.state.limiter = RateLimiter()
     body_cap = (settings.max_upload_mb + 1) * 1024 * 1024  # largest upload plus form overhead
@@ -351,7 +355,25 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 raise HTTPException(404, "Not found")
         return dep
 
-    org.mount(app, db, audit, require, current_user, lambda: doc_types(db))
+    def email_upload_request(req: dict) -> None:
+        """email_invites: tell the employee by email (in the background, so a slow SMTP server never blocks HR)."""
+        if not settings.on("email_invites"):
+            return
+        emails = [r["email"] for r in db.all("SELECT email FROM users WHERE employee_id = ? AND active = 1"
+                                             " AND email IS NOT NULL", (req["employee_id"],))]
+        what = req["doc_type"] or "the documents HR needs"
+        if req["note"]:
+            what += f" ({req['note']})"
+
+        def run() -> None:
+            for to in emails:
+                try:
+                    mailer.upload_request(settings, to, _company(), req["requested_by"], what, req["expires_at"][:10])
+                except Exception:  # noqa: BLE001 - the request stands; the employee still sees it in the app
+                    log.warning("upload request email to an employee failed")
+        threading.Thread(target=run, daemon=True).start()
+
+    org.mount(app, db, audit, require, current_user, lambda: doc_types(db), email_upload_request)
     require_any = app.state.require_any
 
     def visible_doc(user: User, doc_id: str, access: str | None = None) -> dict:
@@ -502,7 +524,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         with db.tx() as c:
             c.execute("UPDATE users SET totp_pending = ? WHERE username = ?",
                       (totp_mod.seal(keys.jwt_secret, user.username, secret), user.username))
-        issuer = f"{_company()} (Kavach)" if _company() else "Kavach"
+        issuer = f"{_company()} (Vaqard)" if _company() else "Vaqard"
         uri = totp_mod.otpauth_uri(secret, user.username, issuer)
         return {"secret": " ".join(secret[i:i + 4] for i in range(0, len(secret), 4)), "uri": uri,
                 "qr": totp_mod.qr_svg_data_uri(uri)}
@@ -561,9 +583,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     alerts = None
     if settings.on("insider_alerts"):
-        mailer = ((lambda to, subject, text: [otp_mod.send(settings, t, subject, text) for t in to])
-                  if settings.smtp_host and settings.smtp_from else None)
-        alerts = alerts_mod.Alerts(db, audit.record, mailer, _company)
+        alert_mail = ((lambda to, subject, text: [otp_mod.send(settings, t, subject, text) for t in to])
+                      if settings.smtp_host and settings.smtp_from else None)
+        alerts = alerts_mod.Alerts(db, audit.record, alert_mail, _company)
         audit.watcher = alerts
         alerts_mod.routes(app, alerts, audit, require, feature)
 
@@ -578,7 +600,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         """First run only: create the company and its first admin. Refused once any user exists.
         No public sign-up: the setup code is set on the server when the install is provisioned for one company."""
         if db.one("SELECT 1 FROM users LIMIT 1"):
-            raise HTTPException(409, "Kavach is already set up. Sign in instead.")
+            raise HTTPException(409, "Vaqard is already set up. Sign in instead.")
         if len(settings.setup_code) < MIN_SETUP_CODE:
             raise HTTPException(403, f"Setup is locked. Set KAVACH_SETUP_CODE (at least {MIN_SETUP_CODE} characters)"
                                      " on the server, restart, and enter it here.")
@@ -593,7 +615,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         pw = hash_password(body.password)
         with db.tx() as c:
             if c.execute("SELECT 1 FROM users LIMIT 1").fetchone():
-                raise HTTPException(409, "Kavach is already set up. Sign in instead.")
+                raise HTTPException(409, "Vaqard is already set up. Sign in instead.")
             c.execute("INSERT OR REPLACE INTO app_settings VALUES ('company', ?)", (body.company.strip(),))
             top = org.slug(body.role_label)
             if access.role_row(c, top):
@@ -627,24 +649,24 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         after that Kavach never serves it again (it stays only in the server's secrets/ folder and with the company)."""
         if not recovery_key_pending():
             audit.record(user.username, user.role, "denied", detail="recovery key: already confirmed, not shown again")
-            raise HTTPException(410, "The recovery key was already saved and confirmed. Kavach cannot show it again.")
+            raise HTTPException(410, "The recovery key was already saved and confirmed. Vaqard cannot show it again.")
         hex_key = settings.master_key_file.read_text().strip()
         company, ts = _company(), now_iso()
         if shares is not None or threshold is not None:
             return split_recovery_kit(user, hex_key, company, ts, shares or 5, threshold or 3)
-        kit = (f"KAVACH RECOVERY KEY\n===================\n\nCompany:  {company}\nCreated:  {ts}\n"
+        kit = (f"VAQARD RECOVERY KEY\n===================\n\nCompany:  {company}\nCreated:  {ts}\n"
                f"Key ID:   {master_key_id(keys.jwt_secret)}\n\nRecovery key (64 characters):\n\n    {hex_key}\n\n"
-               "This key is the only way to decrypt your company's documents. Kavach does not keep a copy and cannot "
+               "This key is the only way to decrypt your company's documents. Vaqard does not keep a copy and cannot "
                "recover it, reset it or show it again.\n\n"
                "Store it offline in at least two safe places (for example a password manager and a sealed printout in "
                "a safe). Do not email it or keep it on a shared drive.\n\n"
                "To restore: on a new server, save the 64 characters above as the only line of secrets/master_key, "
-               "restore your /data backup, then start Kavach.\n")
+               "restore your /data backup, then start Vaqard.\n")
         with db.tx() as c:
             c.execute("INSERT OR REPLACE INTO app_settings VALUES ('recovery_key', 'issued')")
             c.execute("DELETE FROM app_settings WHERE key = 'recovery_check'")  # whole key: confirm its last 8
         audit.record(user.username, user.role, "recovery_key_download", detail="recovery kit downloaded")
-        name = f"kavach-recovery-key-{re.sub(r'[^A-Za-z0-9]+', '-', company).strip('-').lower() or 'company'}.txt"
+        name = f"vaqard-recovery-key-{re.sub(r'[^A-Za-z0-9]+', '-', company).strip('-').lower() or 'company'}.txt"
         return Response(content=kit, media_type="text/plain; charset=utf-8",
                         headers={"Content-Disposition": f'attachment; filename="{name}"'})
 
@@ -980,7 +1002,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                                 exported_by=f"{user.username} ({user.role})", exported_at=ts, chain=audit.verify())
         audit.record(user.username, user.role, "audit_export",
                      detail=f"rows={rows} action={action or 'all'} outcome={outcome or 'all'}")
-        name = f"kavach-audit-{ts[:10]}{'-' + outcome if outcome else ''}.xlsx"
+        name = f"vaqard-audit-{ts[:10]}{'-' + outcome if outcome else ''}.xlsx"
         return Response(content=data, headers={"Content-Disposition": f'attachment; filename="{name}"'},
                         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
 
@@ -1207,8 +1229,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if not row or not row["email"]:
             raise HTTPException(422, "Add your own email in People first")
         try:
-            otp_mod.send(settings, row["email"], "Kavach test email",
-                         f"Mail from Kavach for {_company() or 'your company'} works. Sign-in codes will arrive "
+            otp_mod.send(settings, row["email"], "Vaqard test email",
+                         f"Mail from Vaqard for {_company() or 'your company'} works. Sign-in codes will arrive "
                          "from this address.\n")
         except Exception as exc:
             audit.record(user.username, user.role, "test_email", detail=f"failed: {type(exc).__name__}")
@@ -1353,6 +1375,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         audit.record(user.username, user.role, "employee_update",
                      detail=f"{employee_id}: " + ", ".join(f"{k}={v}" for k, v in changes.items()))
         return dict(db.one("SELECT * FROM employees WHERE employee_id = ?", (employee_id,)))
+
+    # ---- commercial features (ops.py): each behind its own flag --------------------------------------------------
+    ops.register_all(app, ops.Ctx(settings, db, keys, audit, current_user, require, feature, _company, rag,
+                                  Quota(db, keys.jwt_secret)))
 
     # ---- web app -----------------------------------------------------------------------------------------------
     if settings.web_dist and (settings.web_dist / "index.html").exists():

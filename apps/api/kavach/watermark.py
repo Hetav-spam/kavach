@@ -19,7 +19,7 @@ class WatermarkError(Exception):
 
 def stamp_text(username: str, when: str, action: str = "download", ref: str = "") -> str:
     verb = "viewed" if action == "view" else "downloaded"
-    return f"Kavach · {verb} by {username} · {when} · CONFIDENTIAL{f' · ref {ref}' if ref else ''}"
+    return f"Vaqard · {verb} by {username} · {when} · CONFIDENTIAL{f' · ref {ref}' if ref else ''}"
 
 
 def watermark_pdf(data: bytes, text: str) -> bytes:

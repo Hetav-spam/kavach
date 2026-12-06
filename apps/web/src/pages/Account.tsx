@@ -5,6 +5,7 @@ import { useAuth } from "../auth";
 import { PageHeader } from "../components/Layout";
 import { StackedLogo } from "../components/Logo";
 import { useToast } from "../components/Toast";
+import { MyDataCard } from "../components/DataRequests";
 import { TwoFactorCard, TwoFactorSetup } from "../components/TwoFactor";
 
 /** Change password form. `forced` = shown full-screen after an admin set a temporary password. */
@@ -66,7 +67,7 @@ export function ForcedPasswordChange() {
   );
 }
 
-/** Admins must turn on two-factor sign-in before they can use Kavach (KAVACH_ADMIN_2FA, on by default). */
+/** Admins must turn on two-factor sign-in before they can use Vaqard (KAVACH_ADMIN_2FA, on by default). */
 export function ForcedTwoFactor() {
   const { logout } = useAuth();
   return (
@@ -85,7 +86,7 @@ export function ForcedTwoFactor() {
 }
 
 export function Account() {
-  const { user, logout } = useAuth();
+  const { user, logout, config } = useAuth();
   const toast = useToast();
   const everywhere = async () => {
     try {
@@ -107,6 +108,7 @@ export function Account() {
           <p className="muted">Lost a phone or signed in on a shared computer? End every session, including this one.</p>
           <button className="btn" onClick={everywhere}>Sign out everywhere</button>
         </div>
+        {config?.features.data_requests && user?.employee_id && <MyDataCard />}
       </div>
     </>
   );

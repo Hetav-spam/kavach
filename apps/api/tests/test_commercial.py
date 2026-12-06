@@ -75,7 +75,7 @@ def test_recovery_key_is_offered_once_then_never_again(tmp_path):
     kit = c.get("/api/recovery-key", headers=h)
     key = s.master_key_file.read_text().strip()
     assert kit.status_code == 200 and key in kit.text and "cannot" in kit.text
-    assert kit.headers["content-disposition"].startswith('attachment; filename="kavach-recovery-key-orion')
+    assert kit.headers["content-disposition"].startswith('attachment; filename="vaqard-recovery-key-orion')
     assert c.post("/api/recovery-key/confirm", json={"last_chars": "0" * 8 if key[-8:] != "0" * 8 else "1" * 8},
                   headers=h).status_code == 422
     assert c.post("/api/recovery-key/confirm", json={"last_chars": key[-8:].upper()}, headers=h).json()["confirmed"]
@@ -201,5 +201,5 @@ def test_admin_can_send_a_test_email(tmp_path, monkeypatch):
     token = c.post("/api/auth/otp", json={"challenge": r.json()["challenge"], "code": code,
                                           "device_id": "b1"}).json()["token"]
     out = c.post("/api/settings/test-email", headers={"Authorization": f"Bearer {token}"})
-    assert out.status_code == 200 and sent[-1][:2] == ("asha@orion.example", "Kavach test email")
+    assert out.status_code == 200 and sent[-1][:2] == ("asha@orion.example", "Vaqard test email")
     assert out.json()["sent_to"].endswith("@orion.example") and "asha@" not in out.json()["sent_to"]

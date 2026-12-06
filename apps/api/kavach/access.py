@@ -127,7 +127,7 @@ def lockout_problem(c: sqlite3.Connection) -> str | None:
     held = set().union(*(json.loads(r["permissions"]) for r in rows)) if rows else set()
     missing = [p for p in KEEP_HELD if p not in held]
     if rows and missing:
-        return f"At least one active account must keep {' and '.join(missing)}, or nobody could manage Kavach"
+        return f"At least one active account must keep {' and '.join(missing)}, or nobody could manage Vaqard"
     return None
 
 
