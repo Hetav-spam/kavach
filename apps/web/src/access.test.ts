@@ -61,6 +61,15 @@ describe("api calls for the change", () => {
   });
 });
 
+describe("security pages (insider_alerts, breach_kit, leak_tracer)", () => {
+  it("routes to the new admin pages and nowhere else", () => {
+    expect(parseHash("#/alerts")).toBe("alerts");
+    expect(parseHash("#/incidents")).toBe("incidents");
+    expect(parseHash("#/trace")).toBe("trace");
+    expect(parseHash("#/decoys")).toBe("documents");
+  });
+});
+
 describe("role tiers (company-named roles)", () => {
   it("goes by what a role can do, not its name", async () => {
     const { tierOf } = await import("./api");

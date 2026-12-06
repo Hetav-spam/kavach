@@ -204,6 +204,12 @@ svg { flex-shrink: 0; vertical-align: middle; }
 .badge-type { background: var(--accent-soft); color: var(--accent-strong); border-color: transparent; }
 .badge-scan { background: var(--surface-subtle); color: var(--ink-2); }
 .badge-muted { background: transparent; color: var(--ink-muted); }
+.badge-bad { background: var(--danger-soft); color: var(--danger); border-color: transparent; }
+.badge-warn { background: var(--warning-soft); color: var(--warning); border-color: transparent; }
+.row { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; }
+.row > .input { flex: 1 1 240px; }
+.row-between { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
+.grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--space-4); }
 .type-badge { display: inline-flex; align-items: center; gap: 6px; }
 .source-hint { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--ink-muted); }
 .src-manual { color: var(--warning); }
