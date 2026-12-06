@@ -1,0 +1,20 @@
+{
+  "name": "@kavach/mobile",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Native Android, iOS and iPadOS app (Capacitor) around apps/web, with screenshot protection.",
+  "scripts": {
+    "sync": "pnpm --filter @kavach/web build && cap sync",
+    "android": "cap open android",
+    "ios": "cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.1.0",
+    "@capacitor/core": "^9.1.0",
+    "@capacitor/ios": "^9.1.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.1.0",
+    "typescript": "^7.0.2"
+  }
+}
