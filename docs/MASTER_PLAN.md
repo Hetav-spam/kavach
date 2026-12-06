@@ -56,6 +56,8 @@ _Last updated: 6 Dec 2026, commercial hardening_
 | 7.3 | Final-round change, web: file links `#/doc/<id>` + Copy link, refusal screen, audit Outcome column + filter, `docs/CHANGE_NOTE.md`, `access.test.ts` | Lead (kavach-01) | ✅ on harsh_branch, committed (tsc, vitest 32/32, vite build) |
 | 8.1 | Commercial hardening (Harsh, 6 Dec): one company + one master key per install (setup code required, key fingerprint bound at first start), one-time recovery key download + confirm, compulsory watermark on every view/download and type, Upstash → local Redis (private, encrypted values), email codes on when SMTP is set + admin test email, rate limits + body cap + headers (14 tests in `test_commercial.py`) | Lead | ✅ PR |
 | 8.3 | Commercial feature shortlist (`docs/research/commercial-features-2026-12.md`): 11 ranked ideas (incl. screenshot block) beyond the built flags and the 7 Invaq ports | Lead | ✅ researched; owner picks what to build |
+| 8.4 | Commercial features 1-4 (owner picked 1-4 + 11): decoy files + insider alerts (`insider_alerts`), 72-hour breach kit (`breach_kit`), leak tracer (`leak_tracer`), split recovery key (`split_recovery`); API + admin pages, 30 tests; built on PR 25 | Lead | ✅ PR 26 |
+| 8.5 | Feature 11: native apps (Capacitor/Tauri) with screenshot protection per platform | Separate thread | 🔄 |
 | 6.5 | Provisioning runbook, email resets/invites, rate limits, legal pages, export/delete (LAUNCH_CHECKLIST.md) | Lead | ⏳ |
 | 5.2 | Product track like Invaq: store builds (Play, App Store) of the installable app, BillDesk | Lead | ⏳ owner decides on developer accounts |
 
