@@ -63,7 +63,7 @@ export function DocLink() {
       <h2>{forbidden ? "Access refused" : missing ? "No such document" : "This link could not be opened"}</h2>
       <p>
         {forbidden
-          ? `This file belongs to someone outside what your role (${user?.role ?? "–"}) is allowed to open.`
+          ? `This file belongs to someone outside what your role (${user?.role_label ?? user?.role ?? "–"}) is allowed to open.`
           : missing
             ? "No document in the vault has this link. It may have been deleted, or the link was changed."
             : state.message}
