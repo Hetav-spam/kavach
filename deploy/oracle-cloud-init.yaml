@@ -1,7 +1,7 @@
 #cloud-config
 # Paste into Oracle Cloud → Create instance → Show advanced options → Management → "Paste cloud-init script".
 # Ubuntu 24.04, Ampere A1 (Always Free). Before pasting, replace the two values marked REPLACE:
-#   GITHUB_TOKEN: a fine-grained token, repository Hetav-spam/kavach only, "Contents: Read-only". Delete it on
+#   GITHUB_TOKEN: a fine-grained token, repository Hetav-spam/vaqard only, "Contents: Read-only". Delete it on
 #                 GitHub once the site is up (the server keeps no copy: the clone's remote is reset below).
 #   SETUP_CODE:   a code you choose (12+ characters). The empty production vault's first-run setup at
 #                 https://vaqard.vaquah.in/app asks for it, so nobody else can create the first admin.
@@ -23,9 +23,9 @@ write_files:
       iptables -I INPUT 6 -p udp --dport 443 -j ACCEPT
       netfilter-persistent save
       curl -fsSL https://get.docker.com | sh
-      git clone --depth 1 "https://x-access-token:${GITHUB_TOKEN}@github.com/Hetav-spam/kavach.git" /opt/kavach
+      git clone --depth 1 "https://x-access-token:${GITHUB_TOKEN}@github.com/Hetav-spam/vaqard.git" /opt/kavach
       cd /opt/kavach
-      git remote set-url origin https://github.com/Hetav-spam/kavach.git   # forget the token
+      git remote set-url origin https://github.com/Hetav-spam/vaqard.git   # forget the token
       cat > .env <<ENV
       VAQARD_AI_PROVIDER=none
       VAQARD_SEED_DEMO=0

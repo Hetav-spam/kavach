@@ -18,7 +18,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Hetav-spam/kavach/actions/workflows/ci.yml"><img src="https://github.com/Hetav-spam/kavach/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/Hetav-spam/vaqard/actions/workflows/ci.yml"><img src="https://github.com/Hetav-spam/vaqard/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <img src="https://img.shields.io/badge/encryption-AES--256--GCM-203864" alt="AES-256-GCM">
   <img src="https://img.shields.io/badge/key%20wrap-ML--KEM--768%20%2B%20X25519-1564C0" alt="ML-KEM-768 + X25519">
   <img src="https://img.shields.io/badge/audit-SHA3--256%20%2B%20ML--DSA--65-132549" alt="SHA3-256 + ML-DSA-65">
@@ -506,7 +506,7 @@ erDiagram
 Requires Docker.
 
 ```bash
-git clone https://github.com/Hetav-spam/kavach.git && cd kavach
+git clone https://github.com/Hetav-spam/vaqard.git && cd vaqard
 cp .env.example .env            # set VAQARD_SEED_DEMO=1 for the fictional sample vault
 docker compose up --build
 ```
