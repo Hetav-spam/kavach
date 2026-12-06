@@ -24,7 +24,7 @@ from pydantic import BaseModel, Field
 from . import alerts as alerts_mod
 from . import breach as breach_mod
 from . import leaktrace
-from . import access, org
+from . import access, capture, org
 from . import otp as otp_mod
 from . import progress as progress_mod
 from . import proofs as proofs_mod
@@ -88,6 +88,16 @@ class RetypeBody(BaseModel):
 
 class DeleteRequestBody(BaseModel):
     reason: str = Field(min_length=3, max_length=500)
+
+
+class ProtectedViewingBody(BaseModel):
+    mode: str = Field(max_length=16)
+
+
+class CaptureEventBody(BaseModel):
+    kind: str = Field(max_length=16)
+    doc_id: str | None = Field(default=None, max_length=64)
+    detail: str = Field(default="", max_length=80, pattern=r"^[\w .,:+-]*$")
 
 
 class SearchModeBody(BaseModel):
@@ -249,9 +259,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     return JSONResponse({"detail": f"Too many requests. Try again in {wait} seconds."}, 429,
                                         headers={"Retry-After": str(wait)})
         return await call_next(request)
-    if settings.cors_origins:
-        app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_headers=["*"],
-                           allow_methods=["*"])
+    # The native apps (apps/mobile, apps/desktop) call the API from their own origins; auth is a bearer token, no cookies.
+    app.add_middleware(CORSMiddleware, allow_origins=[*settings.cors_origins, *capture.APP_ORIGINS],
+                       allow_headers=["*"], allow_methods=["*"])
 
     @app.middleware("http")
     async def security_headers(request, call_next):
@@ -343,6 +353,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "departments": [r["department"] for r in db.all("SELECT DISTINCT department FROM employees ORDER BY 1")],
             "company": _company(),
             "setup_needed": db.one("SELECT 1 FROM users LIMIT 1") is None,
+            "protected_viewing": capture.get_mode(db) if settings.on("screen_protect") else None,
             "recovery_key_pending": recovery_key_pending(),
             "setup_code_required": True,  # no public sign-up: a fresh install opens only with the server's code
             "setup_locked": len(settings.setup_code) < MIN_SETUP_CODE,
@@ -688,7 +699,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                      + (f"; approved ticket #{ticket}" if ticket else ""))
         return _doc_json(db.one(f"{DOC_COLUMNS} WHERE d.id = ?", (doc_id,)))
 
-    def _serve(doc_id: str, user: User, action: str) -> Response:
+    Origin = Annotated[str | None, Header()]
+    Client = Annotated[str | None, Header(alias="X-Kavach-Client")]
+
+    def _serve(doc_id: str, user: User, action: str, origin: str | None = None, client: str | None = None) -> Response:
         throttle("download", user.username, user)
         if not user.can(f"doc.{action}"):  # the role may list documents but not open or download them
             row = db.one("SELECT filename FROM documents WHERE id = ?", (doc_id,))
@@ -696,6 +710,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                          f"denied: role lacks doc.{action}")
             raise HTTPException(403, f"Your role is not allowed to {action} documents")
         doc = visible_doc(user, doc_id, action)
+        if settings.on("screen_protect"):
+            mode, platform = capture.get_mode(db), capture.client_platform(origin, client)
+            if not capture.viewing_allowed(mode, platform):
+                audit.record(user.username, user.role, f"{action}_denied", doc_id, doc["filename"],
+                             f"denied: protected viewing ({mode}), opened in {platform or 'a browser'}")
+                raise HTTPException(403, capture.refusal(mode))
         ticket = org.take_approval(db, user, f"doc.{action}", doc_id=doc_id)
         if ticket is None:
             audit.record(user.username, user.role, f"{action}_denied", doc_id, doc["filename"],
@@ -733,12 +753,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         })
 
     @app.get("/api/documents/{doc_id}/view")
-    def view(doc_id: str, user: Annotated[User, Depends(require("doc.read"))]):
-        return _serve(doc_id, user, "view")
+    def view(doc_id: str, user: Annotated[User, Depends(require("doc.read"))], origin: Origin = None,
+             client: Client = None):
+        return _serve(doc_id, user, "view", origin, client)
 
     @app.get("/api/documents/{doc_id}/download")
-    def download(doc_id: str, user: Annotated[User, Depends(require("doc.read"))]):
-        return _serve(doc_id, user, "download")
+    def download(doc_id: str, user: Annotated[User, Depends(require("doc.read"))], origin: Origin = None,
+                 client: Client = None):
+        return _serve(doc_id, user, "download", origin, client)
 
     @app.get("/api/documents/{doc_id}/vault-proof")
     def vault_proof(doc_id: str, user: Annotated[User, Depends(require("audit.read"))]):
@@ -1019,6 +1041,31 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             _check_dept(user, row["department"], f"{what} {username}")
             _check_role(user, row["role"], f"{what} {username}")
         return row
+
+    @app.post("/api/settings/protected-viewing", dependencies=[Depends(feature("screen_protect"))])
+    def set_protected_viewing(body: ProtectedViewingBody, user: Annotated[User, Depends(require("admin.manage"))]):
+        """Admin setting: open documents anywhere, only in the apps, or only in the apps with a real capture block."""
+        if body.mode not in capture.MODES:
+            raise HTTPException(422, "Unknown mode")
+        old = capture.get_mode(db)
+        capture.set_mode(db, body.mode)
+        audit.record(user.username, user.role, "setting_change", detail=f"protected_viewing: {old} → {body.mode}")
+        return {"protected_viewing": body.mode}
+
+    @app.post("/api/capture-events", status_code=204, dependencies=[Depends(feature("screen_protect"))])
+    def capture_event(body: CaptureEventBody, user: Annotated[User, Depends(current_user)], origin: Origin = None,
+                      client: Client = None):
+        """A screenshot, recording, PrintScreen or print attempt reported by an app or the browser: audited."""
+        if body.kind not in capture.EVENTS:
+            raise HTTPException(422, "Unknown event")
+        if capture.allow_event(user.username):
+            doc_id = doc_name = None
+            if body.doc_id and can_open(db, user, body.doc_id):
+                row = db.one("SELECT filename FROM documents WHERE id = ?", (body.doc_id,))
+                doc_id, doc_name = (body.doc_id, row["filename"]) if row else (None, None)
+            audit.record(user.username, user.role, "capture_attempt", doc_id, doc_name,
+                         capture.event_detail(body.kind, capture.client_platform(origin, client), body.detail))
+        return Response(status_code=204)
 
     @app.post("/api/settings/test-email", dependencies=[Depends(feature("email_otp"))])
     def test_email(user: Annotated[User, Depends(require("admin.manage"))]):

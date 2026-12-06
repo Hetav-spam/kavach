@@ -524,7 +524,7 @@ All settings are environment variables, read from `.env` by Docker Compose.
 | Variable | Default | Purpose |
 |---|---|---|
 | `KAVACH_SEED_DEMO` | `0` | `1` seeds the fictional demo company on first start |
-| `KAVACH_FEATURES` | *(empty)* | Comma list or `all`: `watermark`, `retention`, `two_person_delete`, `roles_ui`, `types_ui`, `proofs_page`, `access_view`, `id_masking`, `guide`, `site`, `email_otp`, `rag_search`, `insider_alerts`, `breach_kit`, `leak_tracer`, `split_recovery` (`all` skips `email_otp`) |
+| `KAVACH_FEATURES` | *(empty)* | Comma list or `all`: `watermark`, `retention`, `two_person_delete`, `roles_ui`, `types_ui`, `proofs_page`, `access_view`, `id_masking`, `guide`, `site`, `email_otp`, `rag_search`, `insider_alerts`, `breach_kit`, `leak_tracer`, `split_recovery`, `screen_protect` (`all` skips `email_otp`) |
 | `KAVACH_AI_PROVIDER` | `ollama` | `gemini`, `ollama` or `none` for the type-detection fallback |
 | `GEMINI_API_KEY`, `GEMINI_MODEL` | | Google AI Studio key and model |
 | `KAVACH_RAG_MIN_SIMILARITY` | `0.72` | RAG: cosine a file needs to be listed without a word match (word matches always count) |

@@ -8,12 +8,12 @@ Flags are `KAVACH_FEATURES` names (off by default unless marked **on**).
   vaqard.vaquah.in, `VAQARD_*` settings accepted); Harkeswanen named on site, legal pages and README. Seven flags:
   `analytics`, `experiments`, `contact_sales`, `support`, `email_invites`, `error_reports` (GlitchTip), `data_requests`
   (export ZIP / erase). `/api/health/ready`, shared `mailer.py`, per-form quotas.
-- **#27 (open) Native apps.** Capacitor (Android, iOS/iPadOS) and Tauri (Windows, macOS, Linux) shells, app id
-  `com.vaqard.app`; `screen_protect` flag with capture audit and "Where documents open" policy; PWA install removed.
 - Docs: full project doc set (this changelog, CONTRIBUTING, docs index, ADRs, data map, OWASP review, owner setup
   guide, roadmap, pricing summary, release/backup/key/incident runbooks), architecture refreshed.
 
-## 2026-12-06: commercial release (merged 6 Dec, about 23:10–23:30 IST)
+## 2026-12-06: commercial release (merged 6 Dec 23:03 IST to 7 Dec 02:05 IST)
+- **#27 Native apps.** Capacitor (Android, iOS/iPadOS) and Tauri (Windows, macOS, Linux) shells, app id
+  `com.vaqard.app`; `screen_protect` flag with capture audit and "Where documents open" policy; PWA install removed.
 - **#26 Commercial features 1–4.** `insider_alerts` (decoys + rules), `breach_kit` (72 h DPDP / 6 h CERT-In Word kit),
   `leak_tracer` (per-copy trace code), `split_recovery` (Shamir shares, `scripts/recover_key.py`).
 - **#22 Docs: commercial production plan + Oracle scale-to-zero costing** (`docs/research/costing/oracle_per_install.py`).

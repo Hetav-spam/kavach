@@ -10,7 +10,7 @@ VERSION = "1.0.0"
 # roles_ui no longer gates anything (the Roles page is on for roles.manage); kept so existing values still parse.
 ALL_FEATURES = ("retention", "two_person_delete", "roles_ui", "types_ui", "proofs_page", "access_view",
                 "id_masking", "guide", "site", "email_otp", "rag_search", "insider_alerts", "breach_kit", "leak_tracer",
-                "split_recovery")
+                "split_recovery", "screen_protect")
 NEEDS_SETUP = frozenset({"email_otp"})  # need extra settings (SMTP), so "all" leaves them out unless named
 # Now always on (commercial release, 6 Dec): still accepted in KAVACH_FEATURES so old .env files keep working.
 ALWAYS_ON = frozenset({"watermark"})

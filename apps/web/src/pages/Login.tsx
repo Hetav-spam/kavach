@@ -5,8 +5,8 @@ import { useAuth, type OtpPending } from "../auth";
 import { ApiError } from "../api";
 import { StackedLogo, Wordmark } from "../components/Logo";
 import { useProtectionFacts } from "../components/BrandCard";
-import { InstallApp } from "../components/InstallApp";
 import { OtpStep } from "../components/OtpStep";
+import { isNativeApp, serverBase, setServer } from "../native";
 
 export function Login() {
   const { login, config } = useAuth();
@@ -124,7 +124,12 @@ export function Login() {
         )}
         </>)}
       </div>
-      <div className="login-after"><InstallApp /></div>
+      {isNativeApp() && (
+        <p className="login-after muted small">
+          Connected to <span className="mono">{serverBase().replace(/^https?:\/\//, "")}</span>{" · "}
+          <button type="button" className="link-btn" onClick={() => { setServer(null); location.reload(); }}>Change</button>
+        </p>
+      )}
       </main>
     </div>
   );
