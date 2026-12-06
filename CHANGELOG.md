@@ -11,6 +11,12 @@ Flags are `KAVACH_FEATURES` names (off by default unless marked **on**).
   alerts and the 72-hour breach kit; FAQ on who holds the key. README features, diagrams (role ladder, local Redis,
   Recovery Kit) and settings table updated; graphify report refreshed.
 
+## 2026-12-07: security follow-ups
+- **#29 OWASP follow-ups (on).** Content-Security-Policy on every HTML page; two-factor sign-in (TOTP) required for
+  admins with backup codes and reset from above (`KAVACH_ADMIN_2FA=0` turns it off); cosign-signed images on ghcr.io
+  with SBOM and provenance, verified by `deploy/update.sh`; no secrets on screen or in logs (`test_no_leaks.py`);
+  uptime via a free outside monitor instead of an hourly Action.
+
 ## 2026-12-06: commercial release (merged 6 Dec 23:03 IST to 7 Dec 02:22 IST)
 - **#21 Vaqard by Harkeswanen + commercial features from Invaq.** Product renamed to Vaqard (site at
   vaqard.vaquah.in, `VAQARD_*` settings accepted); Harkeswanen named on site, legal pages and README. Seven flags:

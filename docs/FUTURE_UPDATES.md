@@ -3,7 +3,7 @@
 What is planned, in order, and what is deliberately not planned. Source: the commercial production plan (6 Dec 2026)
 and LAUNCH_CHECKLIST. Move an item to [CHANGELOG.md](../CHANGELOG.md) when it merges; record the decision in an ADR.
 
-## Phase 1: product fixes on the same server (in review, PRs 21–27)
+## Phase 1: product fixes on the same server (done, PRs 21–29)
 Cache-leak fix, compulsory watermark, company roles and permission matrix, upload requests and approvals, local Redis,
 email codes on with SMTP, rate limits, Recovery Kit, Vaqard / Harkeswanen rebrand, commercial features from Invaq,
 insider alerts, breach kit, leak tracer, split recovery, native apps with screenshot protection.
@@ -20,7 +20,8 @@ insider alerts, breach kit, leak tracer, split recovery, native apps with screen
 - **Billing (Razorpay):** plans and seat limits enforced by the API, GST invoices, dunning, credit packs, top-ups.
 - **AI:** local embeddings (EmbeddingGemma / bge-small) on every server; local typing model on Business and above;
   Gemini 3.5 Flash-Lite primary with Ollama fallback; per-company opt-in screen; model test set and deprecation watcher.
-- **Security:** admin TOTP, strict CSP, malware scan on upload, image scanning in CI, ZAP baseline, external VAPT.
+- **Security:** malware scan on upload, image scanning in CI, ZAP baseline, external VAPT (admin TOTP, CSP and signed
+  images shipped in PR 29).
 
 ## Phase 3: larger and regulated customers
 SSO (Google Workspace, Microsoft Entra), IP allow-lists, Enterprise Plus warm standby in Hyderabad, Private Cloud

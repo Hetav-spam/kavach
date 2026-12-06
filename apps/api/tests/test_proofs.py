@@ -284,5 +284,5 @@ def test_aadhaar_and_pan_masked_in_index(env):
 def test_demo_mode_exposes_demo_logins(env):
     client, _ = env
     cfg = client.get("/api/config").json()
-    assert cfg["demo"]["password"] == "kavach123" and cfg["setup_needed"] is False
+    assert "password" not in cfg["demo"] and "kavach123" not in str(cfg) and cfg["setup_needed"] is False
     assert {d["username"] for d in cfg["demo"]["logins"]} >= {"emp.riya", "hr.ops", "admin"}

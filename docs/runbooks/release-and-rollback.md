@@ -13,6 +13,9 @@ plane (FUTURE_UPDATES); until then this is a manual, one-server procedure. Serve
    start and are not undone by old code, so the backup is the real rollback.
 
 ## Release
+Preferred, once cosign and a read-only `ghcr.io` login are set up on the server (deploy.md › Signed image updates):
+`cd /opt/kavach && sudo git pull --ff-only && sudo sh deploy/update.sh`. It verifies the image was signed by this repo's
+release workflow on main, pins that digest and restarts without building. Until then, build on the server:
 ```sh
 cd /opt/kavach
 sudo git pull --ff-only
@@ -24,7 +27,8 @@ Then sign in, open one document (it must carry the watermark), run one search, a
 Record the release in CHANGELOG (if not already) and in MASTER_PLAN.
 
 ## Roll back
-1. Code only, no schema change in the release: `sudo git checkout <rollback commit>` and run the same `up -d --build`.
+1. Code only, no schema change in the release: with signed images, `sudo sh deploy/update.sh sha-<full commit hash>`
+   of the earlier commit; otherwise `sudo git checkout <rollback commit>` and run the same `up -d --build`.
 2. With a schema change, or if the app won't start: stop (`docker compose ... down`, never `down -v`), restore the
    backup taken before the release, check out the rollback commit, start again.
 3. If the start fails with "This vault was created with a different master key", the wrong `secrets/master_key` is

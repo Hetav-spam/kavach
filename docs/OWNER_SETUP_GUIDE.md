@@ -22,7 +22,14 @@ Recovery Kit and SSH keys offline.
    the SSH key outside the repo folder.
 4. **GitHub housekeeping (Hetav-spam account).** Delete the old fine-grained token used for the first bootstrap; turn on
    Dependabot alerts and security updates (Settings → Code security).
-5. **Demo leftovers.** Deactivate the finale demo accounts and reset the vault before any real company uses this install.
+5. **Two-factor.** After the next deploy, scan the QR code with an authenticator app at sign-in and keep the 10 backup
+   codes offline.
+6. **Signed updates.** Create a GitHub token that can only read packages, then on the server install cosign and
+   `docker login ghcr.io` with it; from then on update with `deploy/update.sh` ([deploy.md](runbooks/deploy.md)).
+7. **Uptime alert.** Create a free UptimeRobot account and an HTTPS monitor on `https://vaqard.vaquah.in/api/health`
+   every 5 minutes, keyword `"ok":true`, email alert to you.
+8. **Demo video.** Re-record it with the updated recording tools (the terminal now hides the password).
+9. **Demo leftovers.** Deactivate the finale demo accounts and reset the vault before any real company uses this install.
 
 ## 2. Before the first paying company
 - **Prices:** approve the plan prices ([PRICING.md](PRICING.md)); until then they stay hidden on the website.

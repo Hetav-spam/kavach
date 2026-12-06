@@ -516,7 +516,7 @@ Open **http://localhost:8080**.
 - **Production** (`KAVACH_SEED_DEMO=0`, the default): put a `KAVACH_SETUP_CODE` of 12+ characters in `.env` first. The first visit shows a setup screen (it asks for that code) that creates your company and
   its first person, at the top of your role ladder. There are no default accounts.
 - **Demo** (`KAVACH_SEED_DEMO=1`): 10 fictional documents (4 scanned) for *Orion BPO Services (fictional)* and demo users
-  with the password `kavach123`:
+  (one-click sign-in on the login page; the shared password, `KAVACH_DEMO_PASSWORD`, is never sent to the browser):
 
 | User | Role | Sees |
 |---|---|---|
@@ -549,6 +549,7 @@ All settings are environment variables, read from `.env` by Docker Compose.
 | `OLLAMA_URL`, `OLLAMA_API_KEY`, `OLLAMA_MODEL` | `https://ollama.com` | Ollama Cloud, or a local Ollama |
 | `KAVACH_SMTP_HOST`, `_PORT`, `_USER`, `_PASSWORD`, `_FROM`, `_TLS` | port `587`, `starttls` | Mail server; with host and sender set, email sign-in codes switch on (`KAVACH_EMAIL_OTP=0` opts out) |
 | `KAVACH_PUBLIC_URL`, `KAVACH_SUPPORT_EMAIL`, `KAVACH_SALES_EMAIL`, `KAVACH_SENTRY_DSN` | | Links in emails; inboxes for `support` and `contact_sales`; GlitchTip DSN for `error_reports` |
+| `KAVACH_ADMIN_2FA` | `1` (`0` in demo installs) | Admins must set up an authenticator app (TOTP) before anything else |
 | `KAVACH_SETUP_CODE` | *(empty)* | Required: first-run setup is refused without this code (12+ characters); there is no public sign-up |
 | `KAVACH_PORT` | `8080` | Port on the host |
 
