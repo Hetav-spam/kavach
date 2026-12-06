@@ -2,7 +2,7 @@
 
 Vaqard (formerly Kavach): one install per company, on that company's own server (ADR-0005). Decisions and their reasons
 are in [adr/](adr/README.md); the repo layout is in [MONOREPO_LAYOUT.md](MONOREPO_LAYOUT.md). Diagrams (flow, sequence,
-state, ER) are in the [README](../README.md). State as of `main` + PRs 21–27, 6 Dec 2026.
+state, ER) are in the [README](../README.md). State as of `main` after PRs 21–31, 7 Dec 2026.
 
 ## One install
 ```

@@ -43,6 +43,7 @@ owns it in the same PR. Each doc below names its trigger.
 | [runbooks/backup-and-restore.md](runbooks/backup-and-restore.md) | Back up `/data` + key, restore drill | Storage layout or backup tooling changes |
 | [runbooks/key-recovery.md](runbooks/key-recovery.md) | Recovery Kit, split shares, wrong-key start | Key handling changes |
 | [runbooks/incident-response.md](runbooks/incident-response.md) | Security incident steps, DPDP 72 h and CERT-In 6 h | Breach tooling or law changes |
+| [runbooks/control-plane.md](runbooks/control-plane.md) | Run the control plane: Razorpay, Oracle provisioning, wake gate, lifecycle, backups | Control-plane behaviour changes |
 | [runbooks/native-apps.md](runbooks/native-apps.md) | Android, iOS, desktop builds and screenshot protection | App shells change |
 | [runbooks/demo.md](runbooks/demo.md) | Finale demo script (history) | Rarely |
 

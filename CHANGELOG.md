@@ -4,9 +4,18 @@ One entry per merged pull request, newest first. Format loosely follows Keep a C
 Flags are `KAVACH_FEATURES` names (off by default unless marked **on**).
 
 ## Unreleased (open PRs)
-- Docs: full project doc set (this changelog, CONTRIBUTING, docs index, ADRs, data map, OWASP review, owner setup
+
+## 2026-12-07: control plane, passphrase kit, docs
+- **#31 Passphrase-sealed recovery kit (on).** The single-file kit is the master key sealed with an admin passphrase
+  (12+ characters; Argon2id then AES-256-GCM, key ID as associated data), sent by `POST /api/recovery-key`; offline
+  restore with `scripts/open_kit.py`. Deterministic stored-file test.
+- **#30 Control plane** (`control-plane/`, own CI): Razorpay pay-first sign-up with GST invoices, one Oracle server per
+  company with a signed-licence cell agent, office hours and scale-to-zero wake gate, after-hours credits, Always-on,
+  renewal lifecycle to day-90 deletion with a signed certificate, PostgreSQL records with append-only ledger, staff
+  console with TOTP, GlitchTip, UPI AutoPay and nightly encrypted backups to Hyderabad (ADRs 0016–0022).
+- **#28 Docs:** full project doc set (this changelog, CONTRIBUTING, docs index, ADRs, data map, OWASP review, owner setup
   guide, roadmap, pricing summary, release/backup/key/incident runbooks), architecture refreshed.
-- Website brought up to date: new proposed prices with a per-plan server fee (still hidden until approved), "Your
+- **#28 (cont.)** Website brought up to date: new proposed prices with a per-plan server fee (still hidden until approved), "Your
   roles, your rules", watermark on every copy, and new pages for the Recovery Kit ("Your key, only yours"), insider
   alerts and the 72-hour breach kit; FAQ on who holds the key. README features, diagrams (role ladder, local Redis,
   Recovery Kit) and settings table updated; graphify report refreshed.

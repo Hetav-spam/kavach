@@ -4,8 +4,10 @@ What makes an install: the **data volume** (`/data`: `kavach.db` + `vault/*.bin`
 **master key** (`secrets/master_key`). Either alone is useless: ciphertext without the key can't be read, and the key
 without the data has nothing to open. Back them up separately.
 
-Status: automated nightly encrypted backups to Oracle Object Storage are planned (FUTURE_UPDATES, LAUNCH_CHECKLIST §2).
-Until then use this manual procedure, at least before every release.
+Status: servers made by the control plane back up nightly by themselves: `/data` encrypted with AES-256-GCM (key from
+the install's master key, so Harkeswanen can't read it), uploaded to Object Storage in Hyderabad and kept 30 days.
+Setup, checks and restore: [control-plane.md › Backups and recovery](control-plane.md). The public install and any
+server not made by the control plane use the manual procedure below, at least before every release.
 
 ## Key
 Done once, at setup: the Recovery Kit (one file, or n Shamir shares with `split_recovery`) is downloaded by the company
@@ -25,8 +27,8 @@ database holds OCR text and names in plain form, so treat the archive as confide
 
 ## Restore (same or new server)
 1. Install the same or a newer Vaqard version ([deploy.md](deploy.md)) but do **not** run first-time setup.
-2. Put the original key in `secrets/master_key` (64 hex characters, one line, mode 400, owner 10001), or rebuild it
-   from shares with `scripts/recover_key.py`.
+2. Put the original key in `secrets/master_key` (mode 400, owner 10001): open the sealed kit with
+   `scripts/open_kit.py`, or rebuild it from shares with `scripts/recover_key.py` ([key-recovery.md](key-recovery.md)).
 3. Stop `kavach`, unpack the archive into the data volume (empty it first), start again.
 4. Check: sign in, open a document, Audit → Verify chain. A key mismatch is refused at start with a clear message.
 

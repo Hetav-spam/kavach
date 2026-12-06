@@ -15,6 +15,12 @@ apps/
     public/            fonts, brand SVGs, icons
   mobile/              Capacitor shells: android/, ios/ (bundle apps/web; FLAG_SECURE / secure-layer capture block)
   desktop/             Tauri 2 shell for Windows, macOS, Linux (content protection)
+control-plane/         Harkeswanen's control plane (outside the pnpm workspace, own CI; Python, PostgreSQL):
+  control/             sign-up, Razorpay billing + GST invoices, Oracle provisioner, wake gate, credits, lifecycle,
+                       staff console (templates/, static/)
+  cellagent/           agent on every company server: signed licence, heartbeats, read-only gate, backups
+  deploy/              control-plane compose (PostgreSQL, GlitchTip), initdb
+  tests/               runs on SQLite and PostgreSQL
 deploy/                docker-compose.prod.yml (adds Caddy), Caddyfile, oracle-cloud-init.yaml
 docs/                  see docs/README.md (index and who updates what)
 graphify-out/          knowledge graph report (graph.json not committed)

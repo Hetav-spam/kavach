@@ -1,6 +1,6 @@
 # ADR-0011: Hosting on Oracle Cloud, one Arm server per company, scale-to-zero
 
-- Status: accepted (plan) · Date: 2026-12-06 (owner) · Not built
+- Status: accepted · Date: 2026-12-06 (owner) · Built in the control plane (PR 30, ADR-0019); needs the Oracle account
 
 ## Context
 Vaqard is stateful (SQLite, vault files, master key) and must keep data in India. Cloudflare Containers lose disk on

@@ -31,8 +31,20 @@ vendor or a retention rule.
 | SMTP provider (Resend for our installs) | Recipient email, codes, invite/reset links, alert text without file names | SMTP configured | Resend region set per domain |
 | GlitchTip (self-hosted by Harkeswanen) | Error type, stack, version, screen; scrubbed of names, emails, tokens, bodies | `error_reports` | Harkeswanen's server |
 
+## Harkeswanen's control plane (PR 30)
+| Data | Where | Kept for |
+|---|---|---|
+| Company name, owner and billing contacts, plan, seats, subscription and lifecycle stage | PostgreSQL on the control-plane server | Invoice data for the tax-law period (8 years); the rest is deleted with the company |
+| Payments (Razorpay ids), GST invoices, credit ledger (append-only) | PostgreSQL | 8 years |
+| Server state (Oracle id, region, size, version, awake/asleep, last backup), signed heartbeats | PostgreSQL | Until the server is deleted |
+| Staff accounts and the staff audit log | PostgreSQL | Company life + legal period |
+| Crash summaries (scrubbed) | GlitchTip on the control-plane server | GlitchTip retention |
+| Company backups, encrypted on the company's server with its own key | Oracle Object Storage, Hyderabad | 30 days; deleted on day 90 before the certificate of deletion |
+
+The cell agent sends no paths, names or IPs, and the control plane never holds documents, OCR text or keys.
+
 ## Sub-processors (for the DPA)
-Oracle Cloud (hosting, Mumbai/Hyderabad, planned for customer servers), Resend (email), Google (Gemini, optional),
+Oracle Cloud (hosting and backups, Mumbai/Hyderabad), Resend (email), Google (Gemini, optional),
 Ollama (optional), Razorpay (payments, planned), Hostinger (DNS only, no personal data).
 
 ## Rights and duties covered in the product
