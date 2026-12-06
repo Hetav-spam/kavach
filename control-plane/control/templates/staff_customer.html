@@ -1,0 +1,40 @@
+{% extends "staff_base.html" %}{% block title %}{{ comp.name }}{% endblock %}
+{% block body %}
+<h1>{{ comp.name }}</h1>
+<p class="note">{{ comp.id }} · {{ comp.slug }} · GSTIN {{ comp.gstin or '—' }} · state {{ comp.state }} · created {{ comp.created_at|ist('%d %b %Y') }}</p>
+{% if comp.hold %}<div class="warn">On hold: {{ comp.hold_reason }}</div>{% endif %}
+<div class="grid">
+  <div class="card stat"><span>Plan</span><b>{{ PLANS[sub.plan].name }}</b><span>{{ sub.seats }} employees · {{ sub.cycle }}{% if sub.always_on %} · Always on{% endif %}</span></div>
+  <div class="card stat"><span>Stage</span><b><span class="pill {{ sub.stage }}">{{ sub.stage }}</span></b><span>{{ sub.period_start|ist('%d %b %Y') }} → {{ sub.period_end|ist('%d %b %Y') }}{% if sub.cancel_at_period_end %} · cancelled{% endif %}</span></div>
+  <div class="card stat"><span>Credits</span><b>{{ balance // 100 }}</b><span>office hours {{ hours_text }}</span></div>
+  <div class="card stat"><span>Server</span><b>{% if srv %}<span class="pill {{ srv.state }}">{{ srv.state }}</span>{% else %}—{% endif %}</b><span>{% if srv %}{{ srv.hostname }} · {{ srv.ocpus }} OCPU {{ srv.memory_gb }} GB · v{{ srv.version or '?' }} · heartbeat {{ srv.last_heartbeat|ist }} · last backup {% if backup %}{{ backup.finished_at|ist }} ({{ (backup.size // 1048576) }} MB){% else %}none yet{% endif %}{% endif %}</span></div>
+</div>
+{% if srv and srv.error %}<div class="err mono">{{ srv.error }}</div>{% endif %}
+
+<div class="card"><h2 style="margin-top:0">Contacts</h2><table>{% for p in people %}<tr><td>{{ p.kind }}</td><td>{{ p.name }}</td><td>{{ p.email }}</td><td>{{ p.phone }}</td></tr>{% endfor %}</table></div>
+
+<div class="card"><h2 style="margin-top:0">Actions</h2>
+  {% if who.role in ('owner','support') %}
+  <form method="post" action="/staff/customers/{{ comp.id }}/hold" class="row"><input type="hidden" name="csrf" value="{{ csrf }}">
+    {% if comp.hold %}<input type="hidden" name="action" value="off"><div><button class="ghost">Release hold (lifecycle resumes)</button></div>
+    {% else %}<input type="hidden" name="action" value="on"><div><input name="reason" placeholder="Reason (dispute, bank delay…)" aria-label="Reason" required></div><div><button class="ghost">Hold lifecycle</button></div>{% endif %}
+  </form>{% endif %}
+  {% if who.role in ('owner','finance') %}
+  <form method="post" action="/staff/customers/{{ comp.id }}/credits" class="row"><input type="hidden" name="csrf" value="{{ csrf }}">
+    <div><input name="rupees_delta" type="number" placeholder="Credits ± (Rs)" aria-label="Credits" required></div><div><input name="note" placeholder="Why" aria-label="Note" required></div><div><button class="ghost">Adjust credits</button></div>
+  </form>{% endif %}
+  {% if who.role == 'owner' %}
+  <form method="post" action="/staff/customers/{{ comp.id }}/extend" class="row"><input type="hidden" name="csrf" value="{{ csrf }}">
+    <div><input name="days" type="number" min="1" max="90" placeholder="Days" aria-label="Days" required></div><div><input name="note" placeholder="Why (e.g. outage credit)" aria-label="Note" required></div><div><button class="ghost">Extend paid period</button></div>
+  </form>{% endif %}
+</div>
+
+<div class="card"><h2 style="margin-top:0">Orders</h2><table><tr><th>Created</th><th>Kind</th><th>Total</th><th>Status</th><th>Gateway</th></tr>
+{% for o in orders %}<tr><td>{{ o.created_at|ist }}</td><td>{{ o.kind }}</td><td>Rs {{ o.total|rupees }}</td><td>{{ o.status }}</td><td class="mono">{{ o.gateway_payment_id or o.gateway_order_id or '' }}</td></tr>{% endfor %}</table></div>
+<div class="card"><h2 style="margin-top:0">Invoices</h2><table>{% for i in invoices %}<tr><td>{{ i.number }}</td><td>{{ i.issued_at|ist('%d %b %Y') }}</td><td>Rs {{ i.total|rupees }}</td></tr>{% endfor %}</table></div>
+<div class="card"><h2 style="margin-top:0">Server sessions</h2><table><tr><th>Reason</th><th>By</th><th>Start</th><th>Stop</th><th>Credits</th></tr>
+{% for x in sessions %}<tr><td>{{ x.reason }}</td><td>{{ x.started_by }}</td><td>{{ x.started_at|ist }}</td><td>{{ x.stopped_at|ist }}</td><td>{{ x.units / 100 }}</td></tr>{% endfor %}</table></div>
+<div class="card"><h2 style="margin-top:0">Credit ledger</h2><table>{% for l in ledger %}<tr><td>{{ l.ts|ist }}</td><td>{{ '%+.1f' % (l.delta / 100) }}</td><td>{{ l.reason }}</td><td>{{ l.note }}</td></tr>{% endfor %}</table></div>
+<div class="card"><h2 style="margin-top:0">Lifecycle log</h2><table>{% for e in events %}<tr><td>{{ e.ts|ist }}</td><td>{{ e.event }}</td><td class="mono">{{ e.detail }}</td></tr>{% endfor %}</table></div>
+<div class="card"><h2 style="margin-top:0">Emails</h2><table>{% for m in mails %}<tr><td>{{ m.ts|ist }}</td><td>{{ m.key }}</td><td>{{ m.subject }}</td><td>{{ m.status }}</td></tr>{% endfor %}</table></div>
+{% endblock %}

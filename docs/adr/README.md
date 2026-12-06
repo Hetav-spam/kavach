@@ -20,3 +20,10 @@ the old one "superseded by ADR-00NN"). Template: Status · Date, Context, Decisi
 | [0013](0013-native-apps-with-screenshot-protection.md) | Native shells with screenshot protection | accepted |
 | [0014](0014-name-vaqard-by-harkeswanen.md) | Name Vaqard by Harkeswanen; `kavach` identifiers kept | accepted |
 | [0015](0015-email-via-smtp-per-install.md) | Email over SMTP per install (Resend) | accepted |
+| [0016](0016-control-plane-separate-package.md) | Control plane is a separate package (`control-plane/`) | accepted |
+| [0017](0017-razorpay-gateway.md) | Razorpay as the payment gateway, behind one module | accepted |
+| [0018](0018-postgres-records-database.md) | PostgreSQL records database with append-only ledgers | accepted |
+| [0019](0019-scale-to-zero-wake-gate.md) | Scale-to-zero with office hours, a wake gate and a cell agent | accepted |
+| [0020](0020-renewal-lifecycle.md) | Renewal lifecycle: grace 7, read-only to 30, stop 30, delete 90 | accepted |
+| [0021](0021-glitchtip-crash-reports.md) | Self-hosted GlitchTip for crash reports | accepted |
+| [0022](0022-autopay-and-backups.md) | UPI AutoPay renewals and nightly encrypted backups | accepted |

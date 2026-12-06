@@ -1,0 +1,7 @@
+{% extends "staff_base.html" %}{% block title %}Staff audit{% endblock %}
+{% block body %}
+<h1>Staff audit log</h1>
+<div class="card"><table><tr><th>When</th><th>Who</th><th>Action</th><th>Target</th><th>Detail</th><th>IP</th></tr>
+{% for r in rows %}<tr><td>{{ r.ts|ist }}</td><td>{{ r.email }}</td><td>{{ r.action }}</td><td>{{ r.target }}</td><td class="mono">{{ r.detail }}</td><td>{{ r.ip }}</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

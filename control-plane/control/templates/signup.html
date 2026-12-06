@@ -1,0 +1,57 @@
+{% extends "base.html" %}{% block mainclass %}narrow{% endblock %}
+{% block title %}Sign up{% endblock %}
+{% block body %}
+<h1>Get your own {{ s.product }} server</h1>
+<p class="note">Pay first, then your private server is created in about 10 minutes. Your master key is made on your
+server and handed to you once; {{ s.seller_name }} never holds it. Prices exclude 18% GST.</p>
+{% if error %}<div class="err" role="alert">{{ error }}</div>{% endif %}
+<form method="post" action="/signup" class="card">
+  <label>Plan</label>
+  <div class="plans">
+  {% for p in PLANS.values() %}
+    <label><input type="radio" name="plan" value="{{ p.key }}" {% if form.plan == p.key %}checked{% endif %} required>
+      <b>{{ p.name }}</b><br>
+      <span class="note">Rs {{ p.per_emp_monthly|rupees }} per employee a month (Rs {{ p.per_emp_yearly|rupees }} yearly){% if p.server_fee %} + Rs {{ p.server_fee|rupees }}/month server{% else %}, server included{% endif %}.
+      {{ p.min_seats }}–{{ p.max_seats }} employees. {{ p.ocpus }} core{{ 's' if p.ocpus > 1 }}, {{ p.memory_gb }} GB.
+      {% if p.sleeps %}Sleeps outside office hours.{% else %}Always on.{% endif %}</span></label>
+  {% endfor %}
+  </div>
+  <div class="row">
+    <div><label for="seats">Employees</label><input id="seats" name="seats" type="number" min="50" max="10000" value="{{ form.seats or '' }}" required></div>
+    <div><label for="cycle">Billing</label><select id="cycle" name="cycle">
+      <option value="yearly" {% if form.cycle == 'yearly' %}selected{% endif %}>Yearly (lower rate)</option>
+      <option value="monthly" {% if form.cycle == 'monthly' %}selected{% endif %}>Monthly</option></select></div>
+  </div>
+  <label><input type="checkbox" name="always_on" {% if form.always_on %}checked{% endif %}> Always on (Starter Rs 1,799, Business Rs 3,499 a month): never sleeps, no office-hours limits</label>
+
+  <h2>Office hours</h2>
+  <p class="note">Starter and Business servers are awake during these hours (up to 12 hours a day, 6 days a week) and
+  wake 15 minutes early. After hours, people you allow can open the vault using prepaid credits. You can correct this
+  once within 24 hours; after that it is locked for 30 days after each change.</p>
+  <div class="days">{% for d in ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"] %}
+    <label><input type="checkbox" name="days" value="{{ loop.index0 }}" {% if loop.index0 in (form.office_hours.days|map('int')|list) %}checked{% endif %}>{{ d }}</label>{% endfor %}</div>
+  <div class="row">
+    <div><label for="start">Start</label><input id="start" name="start" type="time" value="{{ form.office_hours.start }}" required></div>
+    <div><label for="end">End</label><input id="end" name="end" type="time" value="{{ form.office_hours.end }}" required></div>
+  </div>
+  <input type="hidden" name="tz" value="Asia/Kolkata">
+
+  <h2>Company</h2>
+  <label for="company">Company name</label><input id="company" name="company" value="{{ form.company or '' }}" required maxlength="200">
+  <div class="row">
+    <div><label for="state">State (GST place of supply)</label><select id="state" name="state" required>
+      <option value="">Choose…</option>{% for code, name in STATES.items() %}<option value="{{ code }}" {% if form.state == code %}selected{% endif %}>{{ name }}</option>{% endfor %}</select></div>
+    <div><label for="gstin">GSTIN (optional)</label><input id="gstin" name="gstin" value="{{ form.gstin or '' }}" maxlength="15"></div>
+  </div>
+  <label for="address">Billing address</label><textarea id="address" name="address" rows="2" maxlength="500">{{ form.address or '' }}</textarea>
+  <h2>Owner</h2>
+  <div class="row">
+    <div><label for="name">Your name</label><input id="name" name="name" value="{{ form.name or '' }}" required maxlength="200"></div>
+    <div><label for="phone">Phone</label><input id="phone" name="phone" value="{{ form.phone or '' }}" maxlength="20"></div>
+  </div>
+  <label for="email">Work email (setup link and invoices go here)</label><input id="email" name="email" type="email" value="{{ form.email or '' }}" required>
+  <label><input type="checkbox" name="terms" required> I accept the terms, privacy policy and data processing agreement</label>
+  <p><button type="submit">Continue to payment</button></p>
+  <p class="note">UPI, cards and net banking. First month refundable within 14 days.</p>
+</form>
+{% endblock %}

@@ -59,7 +59,15 @@ state, ER) are in the [README](../README.md). State as of `main` + PRs 21–27, 
 - **Flagged features:** `decoys`, `alerts`, `incidents`, `data_requests`, `support_tickets`, `sales_leads`,
   `usage_events`, `exp_events`, `quota_hits`.
 
-## Beyond one install (planned, not built)
-A Harkeswanen control plane (sign-up, payment, provisioning on Oracle, licence, wake gate for scale-to-zero, credit
-ledger, fleet updates, records database, GlitchTip) that never holds documents, OCR text or keys. See
-[FUTURE_UPDATES.md](FUTURE_UPDATES.md) and ADR-0011.
+## Module map (apps/api/kavach)
+`config.py` settings/env · `crypto.py` AES-GCM, hybrid KEM, ML-DSA, key derivation · `vault.py` upload pipeline,
+decrypt, crypto-shred · `ocr.py` extraction/OCR · `classify.py` type rules + Ollama · `search.py` FTS5 query + snippets ·
+`auth.py` users, JWT, scope clause · `audit.py` chain + checkpoints · `watermark.py` · `seed.py`/`samples_loader.py` ·
+`main.py` routes.
+
+## Control plane (6 Dec 2026)
+Sign-up, payment, provisioning, scale-to-zero, renewals and the staff console live in a separate package,
+[control-plane/](../control-plane/README.md), with a small cell agent on every company server (Caddy → agent → app).
+Decisions: ADR-0011 and ADR-0016 to ADR-0022 ([docs/adr/](adr/README.md)). Operations:
+[runbooks/control-plane.md](runbooks/control-plane.md). It never holds documents, OCR text or keys; nightly backups
+are encrypted on the company server before upload. Still to come: [FUTURE_UPDATES.md](FUTURE_UPDATES.md).
