@@ -17,6 +17,7 @@ from urllib.parse import quote
 
 from cryptography.exceptions import InvalidTag
 from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Query, Request, UploadFile
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
@@ -40,6 +41,7 @@ from .auth import (LOCKOUT_MINUTES, LoginRefused, User, authenticate, can_open, 
 from .config import ALL_FEATURES, ALWAYS_ON, MIN_SETUP_CODE, VERSION, Settings, load_settings
 from .crypto import FILE_CIPHER_NAME, KEY_WRAP_NAME, KeyRing, read_master_secret, shannon_entropy
 from .db import Database
+from .masking import mask_ids
 from .ocr import tesseract_available
 from .quota import Quota
 from .ratelimit import RateLimiter
@@ -75,6 +77,17 @@ def _doc_json(row) -> dict:
 
 _EMAIL = r"^[^@\s]{1,64}@[^@\s]{1,190}\.[^@\s]{2,}$"
 _DEVICE = Field(default="", max_length=128)
+
+
+def masked_name(text: str) -> str:
+    """'r•••• (9 chars)': enough to spot repeated guesses, too little to rebuild a password typed in the wrong box."""
+    text = text.strip()
+    return f"{text[:1]}•••• ({len(text)} chars)" if text else "?"
+
+
+class DemoLoginBody(BaseModel):
+    username: str = Field(max_length=64)
+    device_id: str = _DEVICE
 
 
 class LoginBody(BaseModel):
@@ -247,6 +260,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app = FastAPI(title="Vaqard", version=VERSION, lifespan=lifespan, docs_url="/api/docs", openapi_url="/api/openapi.json")
     app.state.settings, app.state.db, app.state.keys, app.state.audit, app.state.rag = settings, db, keys, audit, rag
     limiter = app.state.limiter = RateLimiter()
+
+    @app.exception_handler(RequestValidationError)
+    async def validation_error(request: Request, exc: RequestValidationError):
+        """422 without echoing what was sent: a too-long password or code must not come back in the response."""
+        return JSONResponse({"detail": [{"loc": e.get("loc"), "msg": e.get("msg"), "type": e.get("type")}
+                                        for e in exc.errors()]}, status_code=422)
     body_cap = (settings.max_upload_mb + 1) * 1024 * 1024  # largest upload plus form overhead
 
     def client_ip(request: Request) -> str:
@@ -412,7 +431,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "recovery_key_pending": recovery_key_pending(),
             "setup_code_required": True,  # no public sign-up: a fresh install opens only with the server's code
             "setup_locked": len(settings.setup_code) < MIN_SETUP_CODE,
-            "demo": {"password": DEMO_PASSWORD, "logins": DEMO_LOGINS} if settings.seed_demo else None,
+            "demo": {"logins": DEMO_LOGINS} if settings.seed_demo else None,  # the password never leaves the server
             "key_wrap": KEY_WRAP_NAME,
             "file_cipher": FILE_CIPHER_NAME,
             "audit_chain": AUDIT_CHAIN_NAME,
@@ -425,11 +444,26 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         try:
             user = authenticate(db, username, body.password)
         except LoginRefused as exc:
-            audit.record(username[:64] or "?", "-", "login_failed", detail=exc.reason)
+            # An unknown name may be a password typed in the wrong box: keep only a hint of it in the audit log.
+            who = username[:64] if exc.reason != "unknown user" else masked_name(username)
+            audit.record(who, "-", "login_failed", detail=exc.reason)
             if exc.locked:
                 raise HTTPException(429, f"Too many failed attempts. Try again in {LOCKOUT_MINUTES} minutes "
                                          "or ask an admin to reset your password.")
             raise HTTPException(401, "Wrong username or password")
+        return session_or_code(user, body.device_id)
+
+    @app.post("/api/auth/demo", dependencies=[Depends(ip_limit("login"))])
+    def demo_login(body: DemoLoginBody):
+        """Demo mode only: one-click sign-in for the fictional demo accounts, so the shared password is never shown."""
+        username = body.username.strip().lower()
+        if not settings.seed_demo or username not in {d["username"] for d in DEMO_LOGINS}:
+            raise HTTPException(404, "Not found")
+        try:
+            user = authenticate(db, username, DEMO_PASSWORD)
+        except LoginRefused as exc:
+            audit.record(username, "-", "login_failed", detail=f"demo: {exc.reason}")
+            raise HTTPException(401, "This demo account is not available")
         return session_or_code(user, body.device_id)
 
     def session_or_code(user: User, device_id: str) -> dict:
@@ -968,7 +1002,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             if extra and guarded:
                 via += f" outside_scope_terms={guarded}"
             audit.record(user.username, user.role, "search",
-                         detail=f'q="{q[:120]}" scope={user.search_scope} results={len(results)}{via}'
+                         detail=f'q="{mask_ids(q[:120])[0]}" scope={user.search_scope} results={len(results)}{via}'
                                 + (f"; approved ticket #{ticket}" if ticket else ""))
         return {"query": q, "scope": user.search_scope, "total": len(results), "results": results, **extra}
 
@@ -1312,8 +1346,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             problem = access.lockout_problem(c)
             if problem:
                 raise HTTPException(409, problem)
+        shown = {k: (otp_mod.mask_email(v) if k == "email" and v else v) for k, v in changes.items()}
         audit.record(user.username, user.role, "user_update",
-                     detail=f"{username}: " + ", ".join(f"{k}={v}" for k, v in changes.items()))
+                     detail=f"{username}: " + ", ".join(f"{k}={v}" for k, v in shown.items()))
         return _user_json(db.one(f"{_USER_FIELDS} WHERE u.username = ?", (username,)))
 
     @app.post("/api/users/{username}/reset-2fa")

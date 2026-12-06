@@ -44,6 +44,7 @@
 - Insider alerts (`insider_alerts`): rules run after the audit row is written, in a subclass of the audit log, so the table, triggers and hash chain are unchanged; alert emails carry no file names.
 - Leak tracer (`leak_tracer`): each copy's trace code sits in its audit row, so the copy → person link is covered by the chain. Hidden marks survive metadata stripping and cropping the stamp band; they do not survive retyping the text or a re-encoded photo, which is why the visible `ref` code is printed too.
 - Breach kit (`breach_kit`): reads the audit log only; the Word file is a draft for the company (the Data Fiduciary) to review and send.
+- No secrets on screen or in logs: the demo password never reaches the browser (one-click demo sign-in is server-side); unknown names in failed sign-ins are masked in the audit log (a password typed in the username box is not kept); search terms are logged with Aadhaar/PAN masked; email changes are logged masked; access logs drop query strings; 422 errors never echo what was sent; `recover_key.py` refuses to print the master key to a terminal; runbooks read passwords with `read -s` and send them on stdin, never on the command line.
 
 ## What is not protected yet (honest gaps)
 - OCR text in the search index is stored in plain form inside SQLite. File names, types and sizes are visible to anyone

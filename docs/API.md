@@ -32,7 +32,9 @@ email get 403 at sign-in. More than 10 codes per user per hour → 429. Audit: `
 by email code"), `login_failed`. Needs `KAVACH_SMTP_HOST` and `KAVACH_SMTP_FROM`, or the server refuses to start.
 
 Demo mode only (`KAVACH_SEED_DEMO=1`): users `emp.riya`, `emp.arjun`, `hr.ops`, `hr.fin`, `admin`, `admin2`, password
-`kavach123` (`apps/api/kavach/seed.py`). Production installs have no default accounts.
+`kavach123` (`apps/api/kavach/seed.py`, `KAVACH_DEMO_PASSWORD`). Production installs have no default accounts.
+`POST /api/auth/demo {username, device_id?}` signs in a listed demo account server-side (404 outside demo mode), so the
+password is never shown or sent to the browser.
 
 ## Roles and permissions (company-defined ladder)
 Roles are ordered by `rank`, lowest (employee) to highest. There is no built-in admin: `POST /api/setup` takes
@@ -99,7 +101,7 @@ and only in their own department unless their role sees all departments. Nobody 
 | PATCH | `/api/employees/{id}` | `{name?, department?}` | a department change moves the employee's documents to that department's HR scope |
 
 ## Config
-`GET /api/config` → `{company, setup_needed, demo: {password, logins[]} | null, features: {watermark, retention, two_person_delete, roles_ui, types_ui, proofs_page, access_view, id_masking, guide, site, email_otp}, doc_types: string[],
+`GET /api/config` → `{company, setup_needed, demo: {logins[]} | null, features: {watermark, retention, two_person_delete, roles_ui, types_ui, proofs_page, access_view, id_masking, guide, site, email_otp}, doc_types: string[],
 departments: string[], key_wrap: string, file_cipher: string, version: string}`. Features are off by default and switched on with the
 `KAVACH_FEATURES` env var (comma list; `all` leaves out `email_otp`, which needs SMTP settings). The UI hides anything whose flag is off.
 
