@@ -16,18 +16,18 @@ export const SITE = {
 };
 
 /**
- * Plans: docs/research/pricing-2026-12.md §0. A proposal until the owner approves it: change numbers only here.
- * Prices in rupees per employee per month, excluding GST.
+ * Plans: docs/PRICING.md (model: docs/research/costing/oracle_per_install.py). A proposal until the owner approves it:
+ * change numbers only here. Prices in rupees per employee per month, excluding GST; `fee` is the monthly server fee
+ * (0 = included).
  */
 export const PRICING = {
   status: "proposal" as const,
   /** false until the owner approves the numbers: the site then shows plans without prices. */
   published: false,
-  platformFee: 2699,
   plans: [
-    { id: "starter", name: "Starter", monthly: 39, yearly: 35, seats: "50 to 200 employees", size: "50–200", fit: "For a growing team with one HR desk.", fee: true, server: "1 vCPU, 4 GB", featured: false },
-    { id: "business", name: "Business", monthly: 79, yearly: 67, seats: "From 75 employees", size: "75+", fit: "For HR teams across several departments.", fee: true, server: "2 vCPU, 8 GB", featured: true },
-    { id: "enterprise", name: "Enterprise", monthly: 129, yearly: 110, seats: "From 300 employees", size: "300+", fit: "For large companies with heavy scanning.", fee: false, server: "4 vCPU, 16 GB", featured: false },
+    { id: "starter", name: "Starter", monthly: 49, yearly: 44, seats: "50 to 200 employees", size: "50–200", fit: "For a growing team with one HR desk.", fee: 1999, server: "1 core, 4 GB", featured: false },
+    { id: "business", name: "Business", monthly: 79, yearly: 69, seats: "From 75 employees", size: "75+", fit: "For HR teams across several departments.", fee: 2499, server: "2 cores, 8 GB", featured: true },
+    { id: "enterprise", name: "Enterprise", monthly: 119, yearly: 105, seats: "From 300 employees", size: "300+", fit: "For large companies with heavy scanning.", fee: 0, server: "4 cores, 16 GB, always on", featured: false },
   ],
 };
 
@@ -96,18 +96,19 @@ export const FEATURES: Feature[] = [
     related: ["search-inside-scans", "audit-log", "roles"],
   },
   {
-    slug: "roles", icon: "users", title: "Role-based access", short: "Employee, HR, admin",
-    blurb: "Employees see their own files, HR sees one department, admins see everything. The role is checked on every request.",
-    lead: "One gate on the server decides what each person can open, search and download.",
+    slug: "roles", icon: "users", title: "Your roles, your rules", short: "Role ladder, permission matrix, approvals",
+    blurb: "Each company defines its own roles and what each may do. Employees see their own files, HR their department, and the server checks every request.",
+    lead: "Your company sets the role ladder and the permissions. One gate on the server enforces them on every request.",
     steps: [
-      ["Sign in", "Each person signs in with their own account; sessions can be signed out everywhere."],
-      ["Check the role", "Every request passes the same role check on the server, including search and downloads."],
-      ["Record it", "Allowed and refused requests both go into the audit log."],
+      ["Define", "Set your role ladder (for example Employee, Clerk, HR, Head of department, Director) and tick what each may do: view, download, upload, retype, delete, read or export the audit log, manage people."],
+      ["Approve", "Any action can need approval from someone ranked higher, each time, for a role or a single person."],
+      ["Enforce and record", "Every request passes the same check on the server; allowed and refused requests both go into the audit log."],
     ],
     details: [
+      "There is no built-in admin. Nobody can change their own role, grant a permission they lack or edit a role above theirs.",
+      "Employees upload only when HR sends them a request for their own record.",
       "Employees can see who opened their own files, and when.",
-      "Admins can add a role with its own scope and permissions from the dashboard.",
-      "New accounts get a temporary password that must be changed at first sign-in; repeated failures lock the account.",
+      "Repeated failed sign-ins lock the account, and a code is emailed when someone signs in from a new browser.",
     ],
     related: ["audit-log", "encrypted-storage", "watermarked-downloads"],
   },
@@ -127,15 +128,18 @@ export const FEATURES: Feature[] = [
     related: ["roles", "two-person-deletion", "encrypted-storage"],
   },
   {
-    slug: "watermarked-downloads", icon: "stamp", title: "Watermarked downloads", short: "Name and time on every copy",
-    blurb: "Every downloaded copy carries the name of the person who downloaded it and the time.",
-    lead: "A downloaded PDF says who took it and when, on every page.",
+    slug: "watermarked-downloads", icon: "stamp", title: "Watermark on every copy", short: "Who and when, on every view and download",
+    blurb: "Every view and download carries the name of the person and the time. It is always on, and a file that can't be stamped isn't sent.",
+    lead: "Any copy that leaves the vault says who took it and when.",
     steps: [
-      ["Download", "The file is decrypted on the server for the signed-in user."],
-      ["Stamp", "Each PDF page gets the downloader's name, the time and CONFIDENTIAL; images get a footer band."],
-      ["Record", "The audit entry notes that the copy was watermarked."],
+      ["Open or download", "The file is decrypted on the server for the signed-in user."],
+      ["Stamp", "PDF, image, Word and text copies get the person's name, the time and CONFIDENTIAL."],
+      ["Trace", "Optionally, each copy also gets its own trace code, so a leaked copy leads back to the exact access in the audit log."],
     ],
-    details: ["A watermark deters and traces leaks; it can't stop a photo of a screen."],
+    details: [
+      "The watermark can't be switched off.",
+      "A watermark deters and traces leaks; it can't stop a photo of a screen. The native apps also block screenshots where the platform allows it.",
+    ],
     related: ["audit-log", "roles", "encrypted-storage"],
   },
   {
@@ -162,13 +166,54 @@ export const FEATURES: Feature[] = [
     details: ["A purged file can't be recovered from a backup, because its key is gone."],
     related: ["two-person-deletion", "audit-log", "encrypted-storage"],
   },
+  {
+    slug: "recovery-key", icon: "key", title: "Your key, only yours", short: "A one-time Recovery Kit",
+    blurb: "Your company's master key is made on your own server and handed to you once as a Recovery Kit. Harkeswanen never holds a copy.",
+    lead: "Only your company can unlock your vault, so only your company holds the key.",
+    steps: [
+      ["Made on your server", "The master key is created on your server at first start. The file keys and the post-quantum keys that seal them are derived from it."],
+      ["Download once", "Right after setup, the first admin chooses a passphrase, downloads the Recovery Kit locked with it, and types back its last 8 characters to confirm. The file alone is useless to anyone who finds it."],
+      ["Never shown again", "After that, Vaqard never shows or exports the key again. Every download attempt is logged."],
+    ],
+    details: [
+      "Neither Harkeswanen nor anyone at Vaqard can see, reset or replace your key. Without it and your server, encrypted documents can't be recovered.",
+      "You can split the key between several people, for example 3 of 5 directors, so no single person can lose or misuse it.",
+      "Store it offline: a sealed printout in a safe and an encrypted USB drive or password manager.",
+    ],
+    related: ["encrypted-storage", "audit-log", "insider-alerts"],
+  },
+  {
+    slug: "insider-alerts", icon: "shield", title: "Insider alerts", short: "Decoy files and unusual access",
+    blurb: "Plant decoy files nobody should open, and get alerted to bulk access, refusal bursts, after-hours use and pay-file sweeps.",
+    lead: "Most HR leaks come from inside. Vaqard watches the audit log for the patterns that come first.",
+    steps: [
+      ["Plant decoys", "Admins add decoy files. Opening one raises a high alert; one showing up in a search raises a medium alert."],
+      ["Watch the log", "Rules look for bulk access, many refusals, after-hours use and sweeps through pay files."],
+      ["Alert", "Admins get an email without file names, and every alert and acknowledgement is logged."],
+    ],
+    details: ["The rules read the audit log after each entry is written, so the log itself is unchanged."],
+    related: ["audit-log", "breach-kit", "watermarked-downloads"],
+  },
+  {
+    slug: "breach-kit", icon: "timer", title: "72-hour breach kit", short: "Timeline and draft notices",
+    blurb: "If something goes wrong, build the incident timeline from the audit log and draft the DPDP Board and CERT-In notices in minutes.",
+    lead: "India gives a company 72 hours to report a personal data breach, and CERT-In 6 hours. Vaqard does the groundwork.",
+    steps: [
+      ["Open an incident", "Pick the time window; Vaqard builds the timeline, affected files and people, and checks the audit chain."],
+      ["Deadlines", "The 72-hour and 6-hour deadlines are shown from the moment the incident was noticed."],
+      ["Draft notices", "Download a Word kit: Board intimation, 72-hour report, CERT-In fields and a notice for each affected person."],
+    ],
+    details: ["The kit is a draft for your company to review and send; your company stays the Data Fiduciary."],
+    related: ["insider-alerts", "audit-log", "roles"],
+  },
 ];
 
 export const featureBySlug = (slug: string) => FEATURES.find((f) => f.slug === slug);
 
 export const FAQ: [string, string][] = [
-  ["Where are the encryption keys kept?", "Each file has its own AES-256 key. That key is stored only in wrapped form, sealed with ML-KEM-768 + X25519 under the vault's master key. The master key lives in a Docker secret on your server and never enters the database."],
-  ["Can HR see every employee's files?", "No. HR staff see only their own department, employees see only their own files, and admins see everything. The server checks the role on every request, and every view is logged."],
+  ["Where are the encryption keys kept?", "Each file has its own AES-256 key. That key is stored only in wrapped form, sealed with ML-KEM-768 + X25519 under your vault's master key. The master key is made on your server, never enters the database, and is handed to you once as a Recovery Kit."],
+  ["Can Harkeswanen read our files?", "No. Your master key is created on your own server and given only to you. Harkeswanen keeps no copy, so it can't open, reset or recover your documents. Keep the Recovery Kit safe."],
+  ["Can HR see every employee's files?", "No. By default HR sees only their own department and employees only their own files. Your company sets the roles and permissions, the server checks them on every request, and every view is logged."],
   ["What does \"post-quantum\" mean here?", "AES-256 is already considered safe against quantum computers. The part that changes is key exchange and signatures, so Vaqard wraps file keys with ML-KEM-768 (paired with X25519) and signs audit checkpoints with ML-DSA-65, both NIST standards."],
   ["Can someone quietly edit the audit log?", "Each entry includes the SHA3-256 hash of the entry before it, so changing or deleting one breaks the chain. Verify chain recomputes every link, and signed checkpoints prove what the log looked like at a point in time."],
   ["Does it work with scanned paper documents?", "Yes. Scans and phone photos are read with Tesseract OCR at upload, so a phrase from inside a scanned letter is searchable straight away."],

@@ -37,7 +37,7 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 ## 2. Data protection and compliance (DPDP Act 2023)
 - [ ] Privacy policy, terms, refund policy, cookie notice pages (Invaq `apps/site` pattern); lawyer review
 - [ ] Data processing agreement template for customer companies (Kavach is their processor)
-- [ ] Data map + retention policy (what, where, how long), as Invaq ADR-0013
+- [ ] Data map + retention policy (what, where, how long), as Invaq ADR-0013: data map written ([compliance/DATA_MAP.md](compliance/DATA_MAP.md)); retention policy page still open
 - [ ] Employee data export and deletion on request (crypto-shred exists; add an export ZIP)
 - [ ] Master key escrow procedure per customer (lost key = lost data): runbook + owner sign-off
 - [ ] Encrypted off-site backups of `/data` (vault + DB) per install; restore drill done once
@@ -69,7 +69,7 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 - [ ] Oracle Pay As You Go tenancy for Harkeswanen (Mumbai home region, Hyderabad for backups); measure VM wake time (target < 60 s)
 - [ ] Owner approves the 6 Dec prices (Starter ₹49/₹44 + ₹1,999, Business ₹79/₹69 + ₹2,499, Enterprise ₹119/₹105, Enterprise Plus ₹105/₹95; `costing/oracle_per_install.py`)
 - [ ] Plans and seat limits enforced by the API (Invaq `packages/billing` pattern)
-- [ ] BillDesk checkout + signed webhook (owner setting up the account); invoices with GST
+- [ ] Razorpay checkout + signed webhook (owner, 6 Dec: Razorpay replaces BillDesk); invoices with GST
 - [ ] Trial length and what happens when it ends
 
 ## 5. CI/CD and security
@@ -78,7 +78,7 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 - [x] Dependency audit (`pnpm audit`, `pip-audit`) and gitleaks on every PR; Dependabot weekly
 - [x] Actions pinned to commit SHAs
 - [ ] Turn on Dependabot alerts + security updates: GitHub → Settings → Code security (owner, Hetav-spam account)
-- [ ] OWASP Top 10 review written (`docs/security/`), as Invaq's
+- [x] OWASP Top 10 review written ([security/OWASP_TOP10_REVIEW.md](security/OWASP_TOP10_REVIEW.md)); its open gaps: CSP, admin TOTP, signed images, uptime alerts, malware scan
 - [x] No secrets in terminal output, logs or audit details (demo password server-side only, masked failed-login names, masked IDs in search audit, masked emails, query-free access logs, no 422 echo, key recovery refuses a terminal; `test_no_leaks.py`)
 - [ ] Re-record the demo video with the updated recording tools (terminal now reads the password hidden)
 - [x] Content-Security-Policy on every HTML page (`script-src 'self'`, `object-src 'none'`, `frame-ancestors 'self'`); API responses keep `default-src 'none'`

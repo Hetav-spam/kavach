@@ -40,16 +40,16 @@ const faq = (items: [string, string][]) =>
 const PIPELINE: [string, string, string][] = [
   ["1 · File", "AES-256-GCM", "A new 256-bit key per file. Encrypted in memory, so the plain file never touches the disk."],
   ["2 · Key", "ML-KEM-768 + X25519", "The file key is wrapped with a hybrid post-quantum key exchange."],
-  ["3 · Master key", "Server secret", "Held in a Docker secret on your server. It never enters the database or the logs."],
+  ["3 · Master key", "Your Recovery Kit", "Made on your server and handed to you once. It never enters the database or the logs, and Harkeswanen keeps no copy."],
   ["4 · Log", "SHA3-256 + ML-DSA-65", "Hash-chained audit entries, with signed checkpoints to prove the log later."],
 ];
 const pipeline = (rows = PIPELINE) =>
   `<div class="kv-pipeline">${rows.map(([s, b, p]) => `<div class="kv-pipe"><small>${esc(s)}</small><b>${esc(b)}</b><p>${esc(p)}</p></div>`).join("")}</div>`;
 
 const ROLES: [string, string[]][] = [
-  ["Employees", ["Open and download their own documents", "See exactly who opened their files, and when", "Change their password and sign out everywhere"]],
-  ["HR", ["Upload and search files for their own department", "Correct a detected document type", "Request a deletion, approved by a second person"]],
-  ["Admins", ["See every department and the full audit log", "Verify the chain and seal signed checkpoints", "Add people, roles and document types"]],
+  ["Employees", ["Open and download their own documents", "See exactly who opened their files, and when", "Upload to their own record when HR asks"]],
+  ["HR", ["Upload and search files for their own department", "Correct a detected document type", "Add people below their own level"]],
+  ["Top of your ladder", ["See every department and the full audit log", "Verify the chain and seal signed checkpoints", "Define roles, permissions and approval rules"]],
 ];
 const roles = () =>
   `<div class="kv-roles">${ROLES.map(([t, items]) => `<div><h3>${t}</h3><ul>${items.map((i) => `<li>${icon("check")}<span>${esc(i)}</span></li>`).join("")}</ul></div>`).join("")}</div>`;
@@ -76,7 +76,7 @@ const planCards = (compact: boolean) =>
   <p class="kv-plan-fit">${esc(p.fit)}</p>
   ${PRICING.published
     ? `<p class="kv-price"><b data-monthly="${rupees(p.monthly)}" data-yearly="${rupees(p.yearly)}">${rupees(p.monthly)}</b><span>per employee / month</span></p>
-  <p>${esc(p.seats)}${p.fee ? `, plus ${rupees(PRICING.platformFee)}/month platform fee.` : ". Platform fee included."}</p>`
+  <p>${esc(p.seats)}${p.fee ? `, plus ${rupees(p.fee)}/month server fee.` : ". Server included."}</p>`
     : `<p class="kv-price"><b>${esc(p.size)}</b><span>employees</span></p>
   <p class="kv-plan-bill">Billed per employee${p.fee ? " + a monthly server fee" : ", server included"}</p>`}
   ${compact ? "" : `<ul>${[`Own server (${p.server})`, "Own master key and backups", "All security features", "Monthly or yearly billing"].map((i) => `<li>${icon("check")}<span>${esc(i)}</span></li>`).join("")}</ul>`}
@@ -115,7 +115,7 @@ ${steps([
 ])}`)}
 ${section(`${head("The dashboard", "Calm on the surface. Precise underneath.", "The dashboard shows each person only what their role can open, with the encryption facts in plain sight.")}
 <figure class="kv-shot"><img src="/site/shot-documents.png" alt="The Vaqard Documents page for an admin: the navy vault card with cipher, key wrap and audit-chain facts above the document list" width="1280" height="800" loading="lazy"></figure>`, "tint")}
-${section(`${head("Who sees what", "Three roles. No accidental access.", "The role is checked on the server for every request, every search result and every download.")}${roles()}`)}
+${section(`${head("Who sees what", "Your roles. No accidental access.", "Start with Employee, Clerk, HR and Head of department, then shape the ladder to your company. The server checks every request, search result and download.")}${roles()}`)}
 ${section(`${head("Security", "Proof, not promises.", "Vaqard uses standard, published cryptography from the open-source Python cryptography library, and shows you the facts instead of slogans.")}
 ${pipeline()}
 <p class="kv-section-foot">${btn("/security", "Read the security details", "outline-brand")}</p>`, "navy")}
@@ -169,7 +169,7 @@ ${section(`${head("Encryption at rest", "The plain file never touches the disk."
   ["4 · Store", "Ciphertext + hash", "The encrypted bytes and their SHA3-256 hash are saved. Admins can inspect the stored file."],
 ].map(([s, b, p]) => `<div class="kv-pipe"><small>${s}</small><b>${b}</b><p>${p}</p></div>`).join("")}</div>`)}
 ${section(`${head("Access control", "Who can open what.", "The server checks the signed-in role on every request. Search results and counts never reveal files you can't open.")}
-<div class="kv-tablewrap"><table class="kv-matrix"><thead><tr><th scope="col">What</th><th scope="col">Employee</th><th scope="col">HR</th><th scope="col">Admin</th></tr></thead><tbody>${MATRIX.map(
+<div class="kv-tablewrap"><table class="kv-matrix"><thead><tr><th scope="col">What</th><th scope="col">Employee</th><th scope="col">HR</th><th scope="col">Top role</th></tr></thead><tbody>${MATRIX.map(
   ([w, ...cells]) => `<tr><th scope="row">${w}</th>${cells.map((c) => `<td class="${c === "Yes" ? "yes" : c === "No" ? "no" : ""}">${c}</td>`).join("")}</tr>`,
 ).join("")}</tbody></table></div>`, "tint")}
 ${section(`${head("Audit log", "Check the log yourself.", "Every upload, view, download, search, type change and deletion request is an entry. Each entry stores the SHA3-256 hash of the one before, so any edit breaks the chain. Admins can verify the whole chain in one click and seal a checkpoint signed with ML-DSA-65.")}
@@ -177,8 +177,9 @@ ${section(`${head("Audit log", "Check the log yourself.", "Every upload, view, d
 ${section(`${head("What we don't claim", "Plain limits, stated up front.", "Security pages that promise everything are hard to trust. Here is what Vaqard does not do.")}
 <div class="kv-features">${[
   ["AES itself isn't \"post-quantum\"", "It doesn't need to be: AES-256 is already considered quantum-safe. The post-quantum parts are the key wrap and the checkpoint signatures."],
-  ["Admins are trusted", "An admin can open every department. That is why every admin view is logged and deletions need a second person."],
-  ["A watermark deters, it doesn't prevent", "A downloaded copy carries the downloader's name and time. It discourages leaks and traces them; it can't stop a photo of a screen."],
+  ["The top role is trusted", "Whoever sits at the top of your ladder can open every department. That is why every view is logged, actions can need approval from above, and deletions need a second person."],
+  ["A watermark deters, it doesn't prevent", "Every copy carries the person's name and time. It discourages leaks and traces them; it can't stop a photo of a screen."],
+  ["We can't recover a lost key", "Your master key exists only on your server and in your Recovery Kit. If both are lost, the documents can't be decrypted, by us or anyone."],
 ].map(([t, p]) => `<div class="kv-feature"><h3>${t}</h3><p>${p}</p></div>`).join("")}</div>`, "tint")}
 ${ctaBand(["/#faq", "Read the FAQ"])}`;
   return { path: "/security", title: "Security", description: "How Vaqard encrypts every HR document (AES-256-GCM, ML-KEM-768 + X25519), who can open what, and how to verify the audit log yourself.", body };
@@ -189,7 +190,7 @@ function featuresIndex(): SitePage {
 ${innerHero("Features", "Everything an HR vault needs.", "Encrypted storage, search inside scans, automatic types, roles and a log nobody can quietly edit.", undefined, btn(SITE.dashboard, "Open dashboard", "on-brand", true))}
 ${section(`<div class="kv-features">${FEATURES.map(featureCard).join("")}</div>`, "tint")}
 ${ctaBand()}`;
-  return { path: "/features", title: "Features", description: "Every Vaqard feature: encrypted storage, OCR search, automatic document types, roles, audit log, watermarks, two-person deletion and retention.", body };
+  return { path: "/features", title: "Features", description: "Every Vaqard feature: encrypted storage, OCR search, automatic document types, your own roles, audit log, watermarks, two-person deletion, retention, your own key, insider alerts and the breach kit.", body };
 }
 
 function featurePage(f: Feature): SitePage {
@@ -206,11 +207,12 @@ ${ctaBand()}`;
 function pricing(): SitePage {
   const rows: [string, string, string, string][] = [
     ["Employees", "50 to 200", "From 75", "From 300"],
-    ["Platform fee", ...(PRICING.published ? [`${rupees(PRICING.platformFee)}/month`, `${rupees(PRICING.platformFee)}/month`] : ["Monthly", "Monthly"]), "Included"] as [string, string, string, string],
+    ["Server fee", ...PRICING.plans.map((p) => (!p.fee ? "Included" : PRICING.published ? `${rupees(p.fee)}/month` : "Monthly"))] as [string, string, string, string],
     ["Own server", ...PRICING.plans.map((p) => p.server)] as [string, string, string, string],
     ["Own master key and backups", "Yes", "Yes", "Yes"],
     ["Encryption, OCR search, roles, audit log", "Yes", "Yes", "Yes"],
-    ["Watermarks, two-person deletion, retention", "Yes", "Yes", "Yes"],
+    ["Your own roles, permissions and approvals", "Yes", "Yes", "Yes"],
+    ["Watermark on every copy, two-person deletion, retention", "Yes", "Yes", "Yes"],
   ];
   const body = `
 ${innerHero("Pricing", "One private server per company.", "Each company gets its own server, its own master key and its own backups. Priced per employee per month, excluding GST.", undefined,
@@ -220,7 +222,8 @@ ${planCards(false)}
 <p class="kv-section-foot">${PRICING.published ? "Prices exclude GST. Yearly prices are per employee per month, billed yearly. Plans are a proposal and may change before launch." : "Per-employee prices are published once the plans are final."}</p>`, "tint")}
 ${section(`${head("Compare", "What each plan includes.")}<div class="kv-tablewrap"><table class="kv-matrix"><thead><tr><th scope="col">Plan</th>${PRICING.plans.map((p) => `<th scope="col">${p.name}</th>`).join("")}</tr></thead><tbody>${rows.map(([w, ...c]) => `<tr><th scope="row">${w}</th>${c.map((x) => `<td>${x}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`)}
 ${section(`${head("FAQ", "Pricing questions.")}${faq([
-  ["Why a platform fee?", "Every company gets its own server, master key and backups. The platform fee covers that server for smaller teams; Enterprise includes it."],
+  ["Why a server fee?", "Every company gets its own server, master key and backups. The server fee covers that server for smaller teams; Enterprise includes it."],
+  ["Larger than Enterprise?", "Enterprise Plus (1,500 to 10,000 employees, with a standby server) and Private Cloud (in your own cloud or data centre) are quoted. Contact sales."],
   ["Is there a free plan?", "No. Each install runs on its own paid server, so there is no shared free tier."],
   ["Can we pay yearly?", "Yes. Yearly billing will cost less per employee per month."],
 ])}`, "tint")}

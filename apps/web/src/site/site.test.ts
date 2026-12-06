@@ -28,7 +28,7 @@ describe("website", () => {
     for (const plan of PRICING.plans) {
       expect(html.includes(`data-yearly="${rupees(plan.yearly)}"`)).toBe(PRICING.published);
     }
-    expect(html.includes(rupees(PRICING.platformFee))).toBe(PRICING.published);
+    for (const plan of PRICING.plans.filter((p) => p.fee)) expect(html.includes(`${rupees(plan.fee)}/month`)).toBe(PRICING.published);
   });
   it("keeps the 404 page out of the sitemap and maps paths to files", () => {
     expect(sitemapXml(pages)).not.toContain("/404");
