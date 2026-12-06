@@ -1,15 +1,16 @@
 # Pricing (current proposal)
 
 **Status: proposed, hidden on the website until the owner approves** (`PRICING.published` in
-`apps/web/src/site/content.ts`). Ex-GST, billed per employee plus a monthly server fee. Target: **≥ 50% profit after
-each company's own server** in the worst case (owner, 4 Dec); the plan below reaches ≥ 56%.
+`apps/web/src/site/content.ts`). Ex-GST, billed per employee plus a monthly server fee. Target: **50–60% profit after
+every cost, AI included** (owner, 6 Dec). Re-reviewed 6 Dec with every Harkeswanen cost: each customer earns ≥ 60% in the
+worst case; the business as a whole passes 50% from about 25 customers worst case (5 typical). Prices unchanged.
 
 | Plan | For | Per employee (monthly / yearly) | Server fee | Server (Oracle Arm) | Worst-case profit |
 |---|---|---|---|---|---|
-| Starter | 50–200 employees, one HR desk | ₹49 / ₹44 | ₹1,999/month | 1 OCPU, 4 GB, sleeps after hours | 58.2% at 50 |
-| Business | 75+, HR across departments | ₹79 / ₹69 | ₹2,499/month | 2 OCPU, 8 GB, sleeps after hours | 57.3% at 75 |
-| Enterprise | 300+, heavy scanning | ₹119 / ₹105 | included | 4 OCPU, 16 GB, always on | 56.6% at 300 |
-| Enterprise Plus | 1,500–10,000 | ₹105 / ₹95 | included | 8 OCPU, 32 GB + Hyderabad standby, 99.9% SLA | 56.4% at 1,500 |
+| Starter | 50–200 employees, one HR desk | ₹49 / ₹44 | ₹1,999/month | 1 OCPU, 4 GB, sleeps after hours | 62.7% at 50 |
+| Business | 75+, HR across departments | ₹79 / ₹69 | ₹2,499/month | 2 OCPU, 8 GB, sleeps after hours | 60.8% at 75 |
+| Enterprise | 300+, heavy scanning | ₹119 / ₹105 | included | 4 OCPU, 16 GB, always on | 60.1% at 300 |
+| Enterprise Plus | 1,500–10,000 | ₹105 / ₹95 | included | 8 OCPU, 32 GB + Hyderabad standby, 99.9% SLA | 60.5% at 1,500 |
 | Private Cloud | 2,000+ or regulated | yearly licence, quoted | customer's own | customer's cloud or data centre | 60%+ per deal |
 
 Extras: Always-on add-on (Starter ₹1,799, Business ₹3,499 a month); after-hours credits, 1 credit = ₹1 (Starter
@@ -20,11 +21,25 @@ the first month is refundable within 14 days.
 ## How the numbers are built
 - Model: [research/costing/oracle_per_install.py](research/costing/oracle_per_install.py) (Oracle, scale-to-zero) and the
   earlier [research/costing/per_install.py](research/costing/per_install.py) (Hostinger). Run with `python3 <file>`.
-- Worst case: Oracle list prices (₹88 = $1); Starter/Business awake 45% of the month; full storage and AI quotas, every AI
-  call at the model price + 50%; overheads as at only 10 customers; 4.18% card fees; 2% bad debt; 10% contingency;
-  ₹300 per server per month for backups, monitoring, wake gate and updates.
-- Sensitivities: a Starter/Business server that never sleeps drops to 43.4% (Starter) and 41.1% (Business) at minimum size (fair-use guard);
-  running every answer on a pricier model (e.g. Gemini 4 Hydrogen) drops Enterprise to about 31%, so the model setting
+- Worst case per customer: Oracle list prices (₹88 = $1); annual price at the minimum seats; Starter/Business awake 45%
+  of the month; full storage and AI quotas, every AI call at the model price + 50%; email ₹0.48 per employee; Razorpay
+  worst mix 4.71% (3% + 0.99% subscriptions + GST); 2% bad debt; 5% refunds (fee not returned); 2% monthly churn with
+  the server kept to day 30 and the disk to day 90; ₹300 per server for backups, monitoring, wake gate and updates;
+  10% contingency.
+- Harkeswanen fixed costs (control plane, staging, CI, email and uptime plans, app stores, signing, CA, VAPT, legal,
+  insurance, ISO from 100 customers) are about ₹31,000 a month up to 100 customers. Business margin, worst / typical:
+  34% / 62% at 10 customers, 52% / 70% at 30, 56% / 71% at 100, 60% / 73% at 1,000.
+- Billing rules: seats billed = max(employees, plan minimum), so 10 employees on Starter pay for 50 (66.7% profit);
+  seat adds are charged pro-rata, removals apply at renewal and never below the minimum; over the plan maximum the app
+  asks for an upgrade; the 14-day refund is for the first purchase only.
+- CI: the repo is public, so GitHub Actions is free. If it goes private: self-hosted Linux runner on Oracle, native
+  macOS/Windows builds on release tags only, CodeQL replaced (code scanning on private repos needs GitHub Code
+  Security, $30 per committer a month, organisations only); about ₹1,200 a month. Unchanged, today's ~165 runs a day
+  would cost about ₹24,000 a month.
+- Raising prices: profit is already 150%+ markup (60% margin). Hitting 55% at only 10 customers would need prices ×1.6
+  (Starter at 50 employees ₹6,718 a month against greytHR Essential's ₹2,495), so prices stay.
+- Sensitivities: a Starter/Business server that never sleeps drops to 47.6% (Starter) and 44.3% (Business) at minimum size (fair-use guard);
+  running every answer on a pricier model (e.g. Gemini 4 Hydrogen) drops Enterprise to about 34%, so the model setting
   is capped at the fallback's price unless prices are revisited.
 - Research and competitors: [research/pricing-2026-12.md](research/pricing-2026-12.md).
 

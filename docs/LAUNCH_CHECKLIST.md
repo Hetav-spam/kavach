@@ -81,7 +81,9 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 - [x] Recovery Kit merged (PR 25, ADR-0006): the owner holds the master key, which a backup restore needs
 - [x] UPI AutoPay renewals built (Razorpay Subscriptions; mandate re-approval when the amount changes; hand renewal cancels the mandate)
 - [ ] Enable Subscriptions on the Razorpay account and add the `subscription.*` webhook events (authenticated, activated, charged, pending, halted, cancelled, completed)
-- [ ] Owner approves the 6 Dec prices (Starter ₹49/₹44 + ₹1,999, Business ₹79/₹69 + ₹2,499, Enterprise ₹119/₹105, Enterprise Plus ₹105/₹95; `costing/oracle_per_install.py`)
+- [ ] Owner approves the 6 Dec prices, re-reviewed with every Harkeswanen cost (unchanged) (Starter ₹49/₹44 + ₹1,999, Business ₹79/₹69 + ₹2,499, Enterprise ₹119/₹105, Enterprise Plus ₹105/₹95; `costing/oracle_per_install.py`)
+- [ ] Website and order form say "billed for at least 50 / 75 / 300 / 1,500 employees"; seat adds pro-rata, removals at renewal; refund is first purchase only
+- [ ] Before making the repo private again: self-hosted Linux runner on Oracle, native macOS/Windows builds on release tags only, replace CodeQL (private code scanning needs paid GitHub Code Security) with a free scanner in CI
 - [ ] Plans and seat limits enforced by the API (Invaq `packages/billing` pattern)
 - [ ] Razorpay checkout + signed webhook (owner, 6 Dec: Razorpay replaces BillDesk); invoices with GST
 - [ ] Trial length and what happens when it ends
