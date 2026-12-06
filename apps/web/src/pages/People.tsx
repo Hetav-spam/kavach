@@ -7,6 +7,7 @@ import { Modal } from "../components/Modal";
 import { useToast } from "../components/Toast";
 import { formatDate } from "../format";
 import { SkeletonRows } from "../components/Skeleton";
+import { PROTECTED_VIEWING } from "../protect";
 
 const EMPTY_USER = { username: "", name: "", role: "employee", department: "", employee_id: "", email: "", temporary_password: "" };
 
@@ -109,6 +110,33 @@ export function People() {
           ))}
         </div>
       </div>
+
+      {config?.features.screen_protect && (
+        <div className="card setting-row">
+          <div>
+            <h3>Where documents open</h3>
+            <p className="muted small">
+              {PROTECTED_VIEWING.find((m) => m.value === (config.protected_viewing ?? "anywhere"))?.hint}{" "}
+              Screenshot attempts are recorded in the audit log either way.
+            </p>
+          </div>
+          <div className="seg" role="radiogroup" aria-label="Where documents open">
+            {PROTECTED_VIEWING.map((m) => {
+              const on = (config.protected_viewing ?? "anywhere") === m.value;
+              return (
+                <button key={m.value} type="button" role="radio" aria-checked={on} className={`seg-btn${on ? " is-on" : ""}`}
+                  onClick={() => {
+                    if (on) return;
+                    void run(() => api.setProtectedViewing(m.value), `Documents now open: ${m.label.toLowerCase()}`)
+                      .then(() => refreshConfig());
+                  }}>
+                  {m.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       <div className="card">
         <h3>Accounts</h3>

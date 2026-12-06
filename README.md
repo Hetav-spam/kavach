@@ -523,7 +523,7 @@ All settings are environment variables, read from `.env` by Docker Compose.
 | Variable | Default | Purpose |
 |---|---|---|
 | `KAVACH_SEED_DEMO` | `0` | `1` seeds the fictional demo company on first start |
-| `KAVACH_FEATURES` | *(empty)* | Comma list or `all`: `watermark`, `retention`, `two_person_delete`, `roles_ui`, `types_ui`, `proofs_page`, `access_view`, `id_masking`, `guide`, `site`, `email_otp`, `rag_search` (`all` skips `email_otp`) |
+| `KAVACH_FEATURES` | *(empty)* | Comma list or `all`: `watermark`, `retention`, `two_person_delete`, `roles_ui`, `types_ui`, `proofs_page`, `access_view`, `id_masking`, `guide`, `site`, `email_otp`, `rag_search`, `screen_protect` (`all` skips `email_otp`) |
 | `KAVACH_AI_PROVIDER` | `ollama` | `gemini`, `ollama` or `none` for the type-detection fallback |
 | `GEMINI_API_KEY`, `GEMINI_MODEL` | | Google AI Studio key and model |
 | `GEMINI_EMBED_MODEL`, `KAVACH_RAG_MODE`, `KAVACH_RAG_OCR_BUSY`, `KAVACH_RAG_SEARCH_BUSY`, `KAVACH_RAG_CACHE_TTL` | `gemini-embedding-001`, `auto`, `2`, `8`, `300` | Load-aware RAG search (`rag_search`): high load = uploads in OCR or concurrent searches at or above the threshold |

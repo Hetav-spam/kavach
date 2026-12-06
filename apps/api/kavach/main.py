@@ -17,6 +17,7 @@ from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from . import capture
 from . import otp as otp_mod
 from . import progress as progress_mod
 from . import proofs as proofs_mod
@@ -88,6 +89,16 @@ class RoleBody(BaseModel):
 
 class EmployeeUploadBody(BaseModel):
     allowed: bool
+
+
+class ProtectedViewingBody(BaseModel):
+    mode: str = Field(max_length=16)
+
+
+class CaptureEventBody(BaseModel):
+    kind: str = Field(max_length=16)
+    doc_id: str | None = Field(default=None, max_length=64)
+    detail: str = Field(default="", max_length=80, pattern=r"^[\w .,:+-]*$")
 
 
 class SearchModeBody(BaseModel):
@@ -186,9 +197,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app = FastAPI(title="Kavach", version=VERSION, lifespan=lifespan, docs_url="/api/docs", openapi_url="/api/openapi.json")
     app.state.settings, app.state.db, app.state.keys, app.state.audit, app.state.rag = settings, db, keys, audit, rag
-    if settings.cors_origins:
-        app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_headers=["*"],
-                           allow_methods=["*"])
+    # The native apps (apps/mobile, apps/desktop) call the API from their own origins; auth is a bearer token, no cookies.
+    app.add_middleware(CORSMiddleware, allow_origins=[*settings.cors_origins, *capture.APP_ORIGINS],
+                       allow_headers=["*"], allow_methods=["*"])
 
     @app.middleware("http")
     async def security_headers(request, call_next):
@@ -271,6 +282,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "company": _company(),
             "setup_needed": db.one("SELECT 1 FROM users LIMIT 1") is None,
             "employee_upload": employee_upload_on(),
+            "protected_viewing": capture.get_mode(db) if settings.on("screen_protect") else None,
             "setup_code_required": bool(settings.setup_code),
             "demo": {"password": DEMO_PASSWORD, "logins": DEMO_LOGINS} if settings.seed_demo else None,
             "key_wrap": KEY_WRAP_NAME,
@@ -472,8 +484,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         audit.record(user.username, user.role, "retype", doc_id, doc["filename"], f"{doc['doc_type']} → {body.doc_type}")
         return _doc_json(db.one(f"{DOC_COLUMNS} WHERE d.id = ?", (doc_id,)))
 
-    def _serve(doc_id: str, user: User, action: str) -> Response:
+    Origin = Annotated[str | None, Header()]
+    Client = Annotated[str | None, Header(alias="X-Kavach-Client")]
+
+    def _serve(doc_id: str, user: User, action: str, origin: str | None = None, client: str | None = None) -> Response:
         doc = visible_doc(user, doc_id, action)
+        if settings.on("screen_protect"):
+            mode, platform = capture.get_mode(db), capture.client_platform(origin, client)
+            if not capture.viewing_allowed(mode, platform):
+                audit.record(user.username, user.role, f"{action}_denied", doc_id, doc["filename"],
+                             f"denied: protected viewing ({mode}), opened in {platform or 'a browser'}")
+                raise HTTPException(403, capture.refusal(mode))
         try:
             data, row = open_plaintext(db, keys, settings, doc_id)
         except InvalidTag:
@@ -497,12 +518,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         })
 
     @app.get("/api/documents/{doc_id}/view")
-    def view(doc_id: str, user: Annotated[User, Depends(require("doc.read"))]):
-        return _serve(doc_id, user, "view")
+    def view(doc_id: str, user: Annotated[User, Depends(require("doc.read"))], origin: Origin = None,
+             client: Client = None):
+        return _serve(doc_id, user, "view", origin, client)
 
     @app.get("/api/documents/{doc_id}/download")
-    def download(doc_id: str, user: Annotated[User, Depends(require("doc.read"))]):
-        return _serve(doc_id, user, "download")
+    def download(doc_id: str, user: Annotated[User, Depends(require("doc.read"))], origin: Origin = None,
+                 client: Client = None):
+        return _serve(doc_id, user, "download", origin, client)
 
     @app.get("/api/documents/{doc_id}/vault-proof")
     def vault_proof(doc_id: str, user: Annotated[User, Depends(require("audit.read"))]):
@@ -753,6 +776,31 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         audit.record(user.username, user.role, "setting_change",
                      detail=f"employee_upload: {'on' if old else 'off'} → {'on' if body.allowed else 'off'}")
         return {"employee_upload": body.allowed}
+
+    @app.post("/api/settings/protected-viewing", dependencies=[Depends(feature("screen_protect"))])
+    def set_protected_viewing(body: ProtectedViewingBody, user: Annotated[User, Depends(require("admin.manage"))]):
+        """Admin setting: open documents anywhere, only in the apps, or only in the apps with a real capture block."""
+        if body.mode not in capture.MODES:
+            raise HTTPException(422, "Unknown mode")
+        old = capture.get_mode(db)
+        capture.set_mode(db, body.mode)
+        audit.record(user.username, user.role, "setting_change", detail=f"protected_viewing: {old} → {body.mode}")
+        return {"protected_viewing": body.mode}
+
+    @app.post("/api/capture-events", status_code=204, dependencies=[Depends(feature("screen_protect"))])
+    def capture_event(body: CaptureEventBody, user: Annotated[User, Depends(current_user)], origin: Origin = None,
+                      client: Client = None):
+        """A screenshot, recording, PrintScreen or print attempt reported by an app or the browser: audited."""
+        if body.kind not in capture.EVENTS:
+            raise HTTPException(422, "Unknown event")
+        if capture.allow_event(user.username):
+            doc_id = doc_name = None
+            if body.doc_id and can_open(db, user, body.doc_id):
+                row = db.one("SELECT filename FROM documents WHERE id = ?", (body.doc_id,))
+                doc_id, doc_name = (body.doc_id, row["filename"]) if row else (None, None)
+            audit.record(user.username, user.role, "capture_attempt", doc_id, doc_name,
+                         capture.event_detail(body.kind, capture.client_platform(origin, client), body.detail))
+        return Response(status_code=204)
 
     @app.get("/api/role-names")
     def role_names(user: Annotated[User, Depends(require("admin.manage"))]):

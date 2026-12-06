@@ -56,8 +56,10 @@ _Last updated: 5 Dec 2026, finale change round_
 | 7.3 | Final-round change, web: file links `#/doc/<id>` + Copy link, refusal screen, audit Outcome column + filter, `docs/CHANGE_NOTE.md`, `access.test.ts` | Lead (kavach-01) | ✅ on harsh_branch, committed (tsc, vitest 32/32, vite build) |
 | 6.5 | Provisioning runbook, email resets/invites, rate limits, legal pages, export/delete (LAUNCH_CHECKLIST.md) | Lead | ⏳ |
 | 5.2 | Product track like Invaq: store builds (Play, App Store) of the installable app, BillDesk | Lead | ⏳ owner decides on developer accounts |
+| 8.1 | Feature #11: native apps (Capacitor: Android, iOS, iPadOS; Tauri: Windows, macOS, Linux) with screenshot protection per platform; `screen_protect` flag: browser blur/print block, capture-attempt audit, admin "Where documents open"; CI builds all apps (`docs/runbooks/native-apps.md`) | Native apps thread | ✅ PR; Play release + device tests waiting (LAUNCH_CHECKLIST §6) |
 
 ## Decisions
+- **6 Dec (owner): native apps, not installable web apps.** Capacitor for Android/iOS/iPadOS, Tauri for desktop, both bundling `apps/web`; first start asks for the company address (one install per company). App ID `com.vaqard.app`, name Vaqard. Apple builds compile but wait for the Apple account (after revenue). Screenshot protection uses the strongest method per platform (banking-app secure layer on iOS); the server tells apps from browsers by Origin for "Where documents open", stated as policy, not attestation.
 - **5 Dec finale change, on by default (owner):** the access audit is the requested core behaviour, so it is not behind a `KAVACH_FEATURES` flag (an exception to the CLAUDE.md rule). Outcome lives in the existing `action`/`detail` fields; the audit table and hash chain are unchanged. Two sessions work on `harsh_branch` only, split by files (API+docs / web).
 - **Backend in Python (FastAPI)**, not TypeScript like Invaq: the deck promises Tesseract + PyMuPDF; Python has the best
   bindings. Monorepo shape, docs and CI style follow Invaq.
