@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { KeyRound, Mail, Plus, UserCheck, UserX } from "lucide-react";
+import { KeyRound, Mail, Plus, Smartphone, UserCheck, UserX } from "lucide-react";
 import { api, ApiError, type Account, type Employee } from "../api";
 import { useAuth } from "../auth";
 import { PageHeader } from "../components/Layout";
@@ -136,6 +136,10 @@ export function People() {
                     <td className="right">
                       <button className="btn btn-sm btn-ghost" onClick={() => setEmail(u)}><Mail size={14} /> Email</button>
                       <button className="btn btn-sm btn-ghost" onClick={() => { setReset(u); setTempPw(""); }}><KeyRound size={14} /> Reset</button>
+                      {u.totp_enabled && u.username !== user?.username && (
+                        <button className="btn btn-sm btn-ghost" title="Lost phone: remove two-factor so they set it up again"
+                          onClick={() => void run(() => api.resetTotp(u.username), `Two-factor sign-in reset for ${u.username}`)}><Smartphone size={14} /> Reset 2FA</button>
+                      )}
                       {u.username !== user?.username && (u.active ? (
                         <button className="btn btn-sm btn-ghost" onClick={() => void run(() => api.updateUser(u.username, { active: false }), `${u.username} deactivated`)}><UserX size={14} /> Deactivate</button>
                       ) : (

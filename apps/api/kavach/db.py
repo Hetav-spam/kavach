@@ -158,6 +158,10 @@ class Database:
         "locked_until": "TEXT",
         "created_at": "TEXT",
         "email": "TEXT",                                      # where sign-in codes go (KAVACH_FEATURES=email_otp)
+        "totp_secret": "TEXT",                                # two-factor (totp.py): sealed authenticator secret
+        "totp_pending": "TEXT",                               # sealed secret shown at enrolment, not yet confirmed
+        "totp_last_step": "INTEGER NOT NULL DEFAULT 0",       # last accepted 30 s step: a code works once
+        "totp_backup": "TEXT",                                # JSON list of HMAC hashes of unused backup codes
     }
 
     def _migrate(self) -> None:

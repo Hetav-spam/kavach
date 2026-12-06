@@ -1,0 +1,9 @@
+# Run the signed image from ghcr.io instead of building on the server. Used by deploy/update.sh, which verifies the
+# cosign signature first and pins KAVACH_IMAGE to the verified digest (ghcr.io/hetav-spam/kavach@sha256:...).
+services:
+  keygen:
+    image: ${KAVACH_IMAGE:?run deploy/update.sh}
+    pull_policy: never
+  kavach:
+    image: ${KAVACH_IMAGE:?run deploy/update.sh}
+    pull_policy: never

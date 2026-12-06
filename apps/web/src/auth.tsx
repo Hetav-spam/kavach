@@ -17,7 +17,8 @@ interface AuthState {
   refreshConfig: () => Promise<void>;
 }
 
-export type OtpPending = { challenge: string; email: string };
+/** A second sign-in step: an emailed code (email) or an authenticator app code (totp: true). */
+export type OtpPending = { challenge: string; email: string; totp?: boolean };
 
 const Ctx = createContext<AuthState | null>(null);
 
@@ -85,6 +86,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const finish = useCallback(
     (res: SignIn): OtpPending | null => {
       if ("otp_required" in res) return { challenge: res.challenge, email: res.email };
+      if ("totp_required" in res) return { challenge: res.challenge, email: "", totp: true };
       setSession(res.token, res.user);
       return null;
     },

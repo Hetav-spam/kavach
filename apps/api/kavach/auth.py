@@ -50,6 +50,7 @@ class User:
     search_scope: str
     must_change_password: bool = False
     token_version: int = 0
+    totp_enabled: bool = False
 
     def can(self, permission: str) -> bool:
         return permission in self.permissions
@@ -59,6 +60,7 @@ class User:
             "username": self.username, "name": self.name, "role": self.role, "department": self.department,
             "employee_id": self.employee_id, "permissions": sorted(self.permissions),
             "search_scope": self.search_scope, "must_change_password": self.must_change_password,
+            "totp_enabled": self.totp_enabled,
         }
 
 
@@ -72,7 +74,7 @@ def load_user(db: Database, username: str) -> User | None:
         return None
     return User(row["username"], row["name"], row["role"], row["department"], row["employee_id"],
                 frozenset(json.loads(row["permissions"])), row["search_scope"], bool(row["must_change_password"]),
-                row["token_version"])
+                row["token_version"], bool(row["totp_secret"]))
 
 
 class LoginRefused(Exception):
@@ -122,6 +124,8 @@ def user_from_token(db: Database, token: str, secret: bytes) -> User:
     try:
         claims = jwt.decode(token, secret, algorithms=["HS256"], options={"require": ["sub", "exp"]})
     except jwt.PyJWTError:
+        raise HTTPException(401, "Session expired or invalid. Please sign in again.")
+    if claims.get("purpose"):  # a two-factor challenge (totp.py) is signed with the same key but is never a session
         raise HTTPException(401, "Session expired or invalid. Please sign in again.")
     # Role is re-read from the database on every request, so a role change takes effect at once (no drift).
     user = load_user(db, claims["sub"])
