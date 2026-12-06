@@ -30,12 +30,18 @@
 - Signed checkpoints: "Seal" signs the chain head with **ML-DSA-65** (NIST FIPS 204). A rewritten log can't be re-signed
   without the master key.
 
+## Commercial release guardrails (6 Dec 2026)
+- One company, one master key per install: the first start records the key's fingerprint and any other key is refused at start-up. No public sign-up: setup needs `KAVACH_SETUP_CODE` (12+ characters), set when the server is provisioned.
+- Recovery key: right after setup the first admin downloads the master key as a recovery kit and types back its last 8 characters. After that confirmation Kavach never serves it again (admin-only, audited, rate limited).
+- Rate limits (per IP: login, codes, setup, every API call; per user: upload, search, view/download), audited as `rate_limited`; requests above the upload cap are refused before they are read.
+- RAG cache in the install's own Redis: private Docker network, password from `secrets/`, no published port, no disk writes, values sealed with AES-256-GCM (key derived from the master key). Upstash is no longer used.
+
 ## What is not protected yet (honest gaps)
 - OCR text in the search index is stored in plain form inside SQLite. File names, types and sizes are visible to anyone
   with the database file.
 - A fully compromised running server can read files while they are open, and can read the master key.
 - The master key sits on the same machine (as a file). Losing it means losing the vault: back it up offline.
-- Watermarking covers PDFs and images; TXT/DOCX downloads are not stamped.
+- Watermarking is compulsory on every view and download (PDF, image, TXT, DOCX); a file that cannot be stamped is refused. A watermark traces leaks, it cannot stop a photo of a screen.
 - Demo users share one password; no MFA; HTTP on localhost (no TLS) in the demo setup.
 
 ## What we would add in production

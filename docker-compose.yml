@@ -1,23 +1,46 @@
 # Run everything: docker compose up --build   → http://localhost:8080
 # First start creates the master key in ./secrets/master_key (kept out of git and out of the image)
-# and seeds 10 fictional sample documents and 6 demo users (password kavach123).
+# and a password for the private Redis cache. A fresh install opens first-time setup only with KAVACH_SETUP_CODE
+# (one company per install, no public sign-up). Demo data only with KAVACH_SEED_DEMO=1.
 
 services:
   keygen:
-    # One-shot: creates the 32-byte master key if missing. Never overwrites an existing key.
+    # One-shot: creates the 32-byte master key and the Redis password if missing. Never overwrites either.
     build: .
     image: kavach:local
     user: "0:0"
-    command: ["sh", "-c", "python scripts/init_secrets.py /secrets/master_key && chown 10001 /secrets/master_key && chmod 400 /secrets/master_key"]
+    command: ["sh", "-c", "python scripts/init_secrets.py /secrets/master_key /secrets/redis_password && chown 10001 /secrets/master_key /secrets/redis_password && chmod 400 /secrets/master_key /secrets/redis_password"]
     volumes:
       - ./secrets:/secrets
     restart: "no"
+
+  redis:
+    # The RAG search cache (KAVACH_FEATURES=rag_search), local to this install: password, private network,
+    # no published port, nothing written to disk (values are also encrypted by Kavach before they reach Redis).
+    image: mirror.gcr.io/library/redis:8-alpine
+    depends_on:
+      keygen:
+        condition: service_completed_successfully
+    user: "10001:10001"
+    command: ["sh", "-c", "exec redis-server --requirepass \"$$(cat /run/secrets/redis_password)\" --save '' --appendonly no --maxmemory 64mb --maxmemory-policy allkeys-lru --rename-command FLUSHALL '' --rename-command CONFIG '' --rename-command DEBUG ''"]
+    volumes:
+      - ./secrets/redis_password:/run/secrets/redis_password:ro
+    networks: [cache]
+    read_only: true
+    tmpfs:
+      - /data
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
 
   kavach:
     image: kavach:local
     depends_on:
       keygen:
         condition: service_completed_successfully
+      redis:
+        condition: service_started
+    networks: [default, cache]
     ports:
       - "${KAVACH_PORT:-8080}:8000"
     environment:
@@ -33,8 +56,11 @@ services:
       KAVACH_RAG_OCR_BUSY: ${KAVACH_RAG_OCR_BUSY:-2}
       KAVACH_RAG_SEARCH_BUSY: ${KAVACH_RAG_SEARCH_BUSY:-8}
       KAVACH_RAG_CACHE_TTL: ${KAVACH_RAG_CACHE_TTL:-300}
-      UPSTASH_REDIS_REST_URL: ${UPSTASH_REDIS_REST_URL:-}
-      UPSTASH_REDIS_REST_TOKEN: ${UPSTASH_REDIS_REST_TOKEN:-}
+      KAVACH_REDIS_URL: ${KAVACH_REDIS_URL:-redis://redis:6379/0}
+      KAVACH_REDIS_PASSWORD_FILE: /run/secrets/redis_password
+      KAVACH_RATE_LIMITS: ${KAVACH_RATE_LIMITS:-1}
+      KAVACH_TRUST_PROXY: ${KAVACH_TRUST_PROXY:-0}
+      KAVACH_EMAIL_OTP: ${KAVACH_EMAIL_OTP:-1}
       OLLAMA_URL: ${OLLAMA_URL:-https://ollama.com}
       OLLAMA_API_KEY: ${OLLAMA_API_KEY:-}
       OLLAMA_MODEL: ${OLLAMA_MODEL:-gemma4:31b}
@@ -55,6 +81,10 @@ services:
     security_opt:
       - no-new-privileges:true
     restart: unless-stopped
+
+networks:
+  cache:
+    internal: true   # Redis is reachable only from Kavach, never from outside the server
 
 volumes:
   kavach-data:

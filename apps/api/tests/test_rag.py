@@ -1,6 +1,6 @@
-"""Load-aware RAG search (KAVACH_FEATURES=rag_search): Haystack + Gemini + Upstash TTL cache, FTS5 under low load.
+"""Load-aware RAG search (KAVACH_FEATURES=rag_search): Haystack + Gemini + local Redis TTL cache, FTS5 under low load.
 
-Gemini and Upstash are faked here (no network): embeddings are a bag-of-words hash, so ranking is deterministic.
+Gemini and Redis are faked here (no network): embeddings are a bag-of-words hash, so ranking is deterministic.
 """
 from __future__ import annotations
 
@@ -52,8 +52,7 @@ def fake_gemini(monkeypatch):
     SENT.clear()
     ANSWER["text"] = "Found in your documents."
     monkeypatch.setenv("GEMINI_API_KEY", "test-key")
-    monkeypatch.delenv("UPSTASH_REDIS_REST_URL", raising=False)
-    monkeypatch.delenv("UPSTASH_REDIS_REST_TOKEN", raising=False)
+    monkeypatch.delenv("KAVACH_REDIS_URL", raising=False)
     monkeypatch.setenv("KAVACH_RAG_MODE", "auto")
     monkeypatch.setattr(llm_guard, "_transport", fake_transport)
     monkeypatch.setattr(rag_mod.RagSearch, "index_async", rag_mod.RagSearch.index_doc)  # synchronous in tests
@@ -63,7 +62,8 @@ def _client(tmp_path, features=("rag_search",)):
     key = tmp_path / "secrets" / "master_key"
     write_master_secret(key)
     s = Settings(data_dir=tmp_path / "data", master_key_file=key, features=frozenset(features), ollama_url="",
-                 ollama_model="none", ollama_timeout=1, jwt_ttl_minutes=60, web_dist=None, seed_demo=False)
+                 ollama_model="none", ollama_timeout=1, jwt_ttl_minutes=60, web_dist=None, seed_demo=False,
+                 setup_code="test-setup-code-1234")
     return TestClient(create_app(s))
 
 
@@ -73,7 +73,8 @@ def _h(token):
 
 def _setup(c):
     r = c.post("/api/setup", json={"company": "Orion BPO Services (fictional)", "name": "Asha Rao", "username": "asha",
-                                   "password": ADMIN_PW, "employee_id": "E001", "department": "HR"})
+                                   "password": ADMIN_PW, "employee_id": "E001", "department": "HR",
+                                   "setup_code": "test-setup-code-1234"})
     assert r.status_code == 200, r.text
     return _h(r.json()["token"])
 
@@ -200,37 +201,38 @@ def test_ids_are_masked_before_gemini_index_and_cache(tmp_path):
     assert AADHAAR not in cache and "ABCPE1234F" not in cache
 
 
-def test_upstash_gets_hashed_key_and_masked_value(tmp_path, monkeypatch):
-    calls = []
+def test_local_redis_gets_hashed_key_and_sealed_value(tmp_path, monkeypatch):
+    """The cache is the install's own Redis: hashed keys, TTL, and values encrypted so a dump shows nothing."""
+    import redis
 
-    class R:
-        def __init__(self, result=None):
-            self._r = result
+    store: dict = {}
 
-        def raise_for_status(self):
-            pass
+    class FakeRedis:
+        def get(self, k):
+            return store.get(k, (None,))[0]
 
-        def json(self):
-            return {"result": self._r}
+        def set(self, k, v, ex=None):
+            store[k] = (v, ex)
 
-    def post(url, json=None, headers=None, timeout=None):
-        calls.append((url, json, headers))
-        return R()
-
-    monkeypatch.setenv("UPSTASH_REDIS_REST_URL", "https://example.upstash.io")
-    monkeypatch.setenv("UPSTASH_REDIS_REST_TOKEN", "tok")
-    monkeypatch.setattr(rag_mod.httpx, "post", post)
+    seen = {}
+    monkeypatch.setenv("KAVACH_REDIS_URL", "redis://redis:6379/0")
+    pw = tmp_path / "redis_password"
+    pw.write_text("s3cret-redis-pw\n")
+    monkeypatch.setenv("KAVACH_REDIS_PASSWORD_FILE", str(pw))
+    monkeypatch.setattr(redis.Redis, "from_url", lambda url, **kw: seen.update(url=url, **kw) or FakeRedis())
     c = _client(tmp_path)
     h = _vault(c)
     _mode(c, h, "always")
-    assert c.get("/api/search/status", headers=h).json()["cache"] == "upstash"
-    c.get("/api/search?q=relocation bonus", headers=h)
-    cmds = [j for _, j, _ in calls]
-    get, put = cmds[0], cmds[1]
-    assert get[0] == "GET" and put[0] == "SET" and put[3] == "EX" and put[4] == 300
-    assert get[1].startswith("kavach:rag:") and "relocation" not in get[1]
-    assert AADHAAR not in put[2] and "ABCPE1234F" not in put[2]
-    assert calls[0][2]["Authorization"] == "Bearer tok"
+    assert c.get("/api/search/status", headers=h).json()["cache"] == "redis"
+    assert seen["url"] == "redis://redis:6379/0" and seen["password"] == "s3cret-redis-pw"
+    first = c.get("/api/search?q=relocation bonus", headers=h).json()
+    (key, (blob, ttl)), = store.items()
+    assert key.startswith("kavach:rag:") and "relocation" not in key and ttl == 300
+    assert b"relocation" not in blob and b"hits" not in blob and AADHAAR.encode() not in blob  # sealed
+    again = c.get("/api/search?q=relocation bonus", headers=h).json()
+    assert again["cached"] is True and again["total"] == first["total"]
+    store[key] = (blob[:-1] + bytes([blob[-1] ^ 1]), ttl)  # tampered value: treated as a miss, never trusted
+    assert c.get("/api/search?q=relocation bonus", headers=h).json()["cached"] is False
 
 
 def test_falls_back_to_fts_without_key_or_on_gemini_error(tmp_path, monkeypatch):
