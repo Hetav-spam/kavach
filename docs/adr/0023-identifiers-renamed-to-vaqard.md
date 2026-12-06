@@ -1,5 +1,7 @@
 # ADR-0023: Code identifiers renamed to Vaqard; names stored in data are kept
 
+<!-- doc-log:updated -->_Last updated 2026-12-07 03:35 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
+
 - Status: accepted · Date: 2026-12-06 (owner: "rename everything")
 
 ## Context
@@ -22,3 +24,10 @@ Kept, because existing installs and copies already out depend on them:
 ## Consequences
 - Existing servers update with `--remove-orphans` (the service name changed); no `.env` change is needed.
 - The cosign identity accepts both repository names, so the GitHub repo can be renamed without breaking updates.
+
+<!-- doc-log:start -->
+## Log
+
+- 2026-12-07 03:35 IST · Docs: time-stamp every md, production-readiness audit, next features
+- 2026-12-07 03:07 IST · Rename code identifiers to Vaqard (package, settings, workspace packages, image, service)
+<!-- /doc-log:end -->

@@ -1,5 +1,7 @@
 # Harkeswanen control plane
 
+<!-- doc-log:updated -->_Last updated 2026-12-07 03:35 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
+
 The business side of Vaqard: a company signs up and pays, then gets its **own** Oracle Cloud server; the server
 sleeps outside office hours and wakes through the gate; renewals, reminders, shutdown and deletion run on their own;
 Harkeswanen staff see customers, revenue, renewals and servers in one console.
@@ -93,3 +95,13 @@ sequenceDiagram
   for one amount; any change asks the owner to approve again (ADR 0022).
 - Backups can only be restored with the company's master key, which Harkeswanen never holds: the owner's Recovery
   Kit (PR 25, ADR-0006) is what makes a restore possible. Single-PUT upload limits one backup to 50 GiB.
+
+<!-- doc-log:start -->
+## Log
+
+- 2026-12-07 03:35 IST · Docs: time-stamp every md, production-readiness audit, next features
+- 2026-12-07 03:07 IST · Rename code identifiers to Vaqard (package, settings, workspace packages, image, service)
+- 2026-12-07 02:35 IST · Control plane: staff set up their authenticator in the browser from an emailed link
+- 2026-12-07 02:10 IST · Control plane: nightly encrypted backups of company servers [skip ci]
+- 2026-12-06 23:32 IST · Control plane: pay-first provisioning, scale-to-zero wake gate, renewal lifecycle, staff console
+<!-- /doc-log:end -->

@@ -1,5 +1,7 @@
 # Runbook: control plane (deploy, operate, recover)
 
+<!-- doc-log:updated -->_Last updated 2026-12-07 03:35 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
+
 Code: [control-plane/](../../control-plane/README.md). Decisions: [ADR 0016–0022](../adr/README.md).
 
 ## 1. One-time Oracle setup (Harkeswanen tenancy, Pay As You Go)
@@ -93,3 +95,12 @@ for `CP_REGISTRY_TOKEN`.
 - Keep offline copies of `secrets/signing_key.pem`, `secrets/oci/` and `control.env`.
 - If the control plane is down: running company servers keep working; sleeping ones can't be woken until it is back;
   licences stay valid 14 days.
+
+<!-- doc-log:start -->
+## Log
+
+- 2026-12-07 03:35 IST · Docs: time-stamp every md, production-readiness audit, next features
+- 2026-12-07 02:35 IST · Control plane: staff set up their authenticator in the browser from an emailed link
+- 2026-12-07 02:10 IST · Control plane: nightly encrypted backups of company servers [skip ci]
+- 2026-12-06 23:32 IST · Control plane: pay-first provisioning, scale-to-zero wake gate, renewal lifecycle, staff console
+<!-- /doc-log:end -->

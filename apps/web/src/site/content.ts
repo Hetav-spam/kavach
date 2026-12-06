@@ -16,18 +16,21 @@ export const SITE = {
 };
 
 /**
- * Plans: docs/PRICING.md (model: docs/research/costing/oracle_per_install.py). A proposal until the owner approves it:
- * change numbers only here. Prices in rupees per employee per month, excluding GST; `fee` is the monthly server fee
+ * Plans: docs/PRICING.md (model: docs/research/costing/oracle_per_install.py). Approved by the owner on 6 Dec 2026:
+ * change numbers only here. `id` matches the control-plane plan keys and the contact form (`small` = Starter, `starter` = Basic).
+ * `min` is the seat minimum: a company is billed for at least that many employees. Prices in rupees per employee per month, excluding GST; `fee` is the monthly server fee
  * (0 = included).
  */
 export const PRICING = {
   status: "proposal" as const,
-  /** false until the owner approves the numbers: the site then shows plans without prices. */
-  published: false,
+  /** Approved by the owner (6 Dec 2026, 21:47): prices are shown. false hides them again. */
+  published: true,
   plans: [
-    { id: "starter", name: "Starter", monthly: 49, yearly: 44, seats: "50 to 200 employees", size: "50–200", fit: "For a growing team with one HR desk.", fee: 1999, server: "1 core, 4 GB", featured: false },
-    { id: "business", name: "Business", monthly: 79, yearly: 69, seats: "From 75 employees", size: "75+", fit: "For HR teams across several departments.", fee: 2499, server: "2 cores, 8 GB", featured: true },
-    { id: "enterprise", name: "Enterprise", monthly: 119, yearly: 105, seats: "From 300 employees", size: "300+", fit: "For large companies with heavy scanning.", fee: 0, server: "4 cores, 16 GB, always on", featured: false },
+    { id: "small", name: "Starter", monthly: 169, yearly: 149, min: 10, seats: "Under 50 employees", size: "Under 50", fit: "Under 50 employees? No worries, we've got you covered.", fee: 2199, server: "1 core, 4 GB", featured: false },
+    { id: "starter", name: "Basic", monthly: 49, yearly: 44, min: 50, seats: "50 to 200 employees", size: "50–200", fit: "For a growing team with one HR desk.", fee: 1999, server: "1 core, 4 GB", featured: false },
+    { id: "business", name: "Business", monthly: 79, yearly: 69, min: 75, seats: "From 75 employees", size: "75+", fit: "For HR teams across several departments.", fee: 2499, server: "2 cores, 8 GB", featured: true },
+    { id: "enterprise", name: "Enterprise", monthly: 119, yearly: 105, min: 300, seats: "From 300 employees", size: "300+", fit: "For large companies with heavy scanning.", fee: 0, server: "4 cores, 16 GB, always on", featured: false },
+    { id: "enterprise_plus", name: "Enterprise Plus", monthly: 105, yearly: 95, min: 1500, seats: "1,500 to 10,000 employees", size: "1,500–10,000", fit: "For very large companies that need a standby server.", fee: 0, server: "8 cores, 32 GB + standby, 99.9% SLA", featured: false },
   ],
 };
 

@@ -1,5 +1,7 @@
 # CI when the repo goes private (6 Dec 2026)
 
+<!-- doc-log:updated -->_Last updated 2026-12-07 03:46 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
+
 While the repo is **public**, GitHub's standard runners cost nothing and none of this applies. Made private at the
 6 Dec pace (about 165 runs a day), the same workflows would cost about ₹24,000 a month
 (`docs/research/costing/oracle_per_install.py`, section 6b of the production plan). One repo variable switches CI to
@@ -27,3 +29,9 @@ private mode (about ₹1,200 a month); with the variables unset, every workflow 
 
 ## Undo
 Delete both variables: everything goes back to GitHub-hosted runners and CodeQL on the next run.
+
+<!-- doc-log:start -->
+## Log
+
+- 2026-12-07 03:46 IST · Approved prices: under-50 Starter, Basic rename, costing re-check, CI private mode (#34)
+<!-- /doc-log:end -->

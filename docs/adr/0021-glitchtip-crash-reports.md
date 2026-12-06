@@ -1,5 +1,7 @@
 # 0021. Self-hosted GlitchTip for crash reports
 
+<!-- doc-log:updated -->_Last updated 2026-12-07 03:35 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
+
 **Status:** accepted, 6 Dec 2026 (plan §4c)
 
 ## Context
@@ -16,3 +18,9 @@ locals or breadcrumbs; emails, tokens, GSTIN, Aadhaar, PAN and long numbers mask
 ## Consequences
 - About 512 MB RAM on the control-plane server.
 - Named in the DPA as Harkeswanen-hosted, so it adds no outside sub-processor.
+
+<!-- doc-log:start -->
+## Log
+
+- 2026-12-07 03:35 IST · Docs: time-stamp every md, production-readiness audit, next features
+<!-- /doc-log:end -->

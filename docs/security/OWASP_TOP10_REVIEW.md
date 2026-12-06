@@ -1,5 +1,7 @@
 # OWASP Top 10 (2021) review
 
+<!-- doc-log:updated -->_Last updated 2026-12-07 03:35 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
+
 Scope: the API (`apps/api/vaqard`), the web app (`apps/web`), the Docker/Caddy deployment, as on `main` after PRs 21–29
 (6 Dec 2026). Reviewed by reading the code; not a penetration test. A ZAP baseline scan and an external VAPT are still
 open in [LAUNCH_CHECKLIST.md](../LAUNCH_CHECKLIST.md). Update this file when a control is added or a gap closes.
@@ -25,3 +27,11 @@ Legend: ✅ in place · ⚠️ partial · ❌ open
 - **Secrets:** gitleaks on every PR; `secrets/`, `.env`, `*.key` and `apps/api/data/` git-ignored.
 - **Privacy in telemetry:** analytics use an HMAC actor and never names, ids or search terms; error reports drop
   headers, bodies, query strings and locals.
+
+<!-- doc-log:start -->
+## Log
+
+- 2026-12-07 03:35 IST · Docs: time-stamp every md, production-readiness audit, next features
+- 2026-12-07 03:07 IST · Rename code identifiers to Vaqard (package, settings, workspace packages, image, service)
+- 2026-12-06 23:09 IST · Docs: full project doc set for Vaqard (ADRs, data map, OWASP review, owner guide, roadmap, pricing, runbooks)
+<!-- /doc-log:end -->

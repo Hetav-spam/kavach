@@ -1,5 +1,7 @@
 # 0019. Scale-to-zero with office hours, a wake gate and a cell agent
 
+<!-- doc-log:updated -->_Last updated 2026-12-07 03:35 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
+
 **Status:** accepted, 6 Dec 2026 (production plan §3b, §3c)
 
 ## Context
@@ -27,3 +29,9 @@ servers are awake 45% of the month. A company must still be able to work late wh
   vault read-only rather than locking anyone out.
 - After-hours access by email list is coarser than the plan's role permission; syncing from the app's permission
   matrix is a follow-up.
+
+<!-- doc-log:start -->
+## Log
+
+- 2026-12-07 03:35 IST · Docs: time-stamp every md, production-readiness audit, next features
+<!-- /doc-log:end -->
