@@ -1,6 +1,6 @@
 # Vaqard documentation
 
-<!-- doc-log:updated -->_Last updated 2026-12-07 03:35 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
+<!-- doc-log:updated -->_Last updated 2026-12-07 04:49 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
 
 Vaqard (formerly Kavach) is the encrypted HR document vault sold by **Harkeswanen**: one server and one master key per
 company. Code identifiers say `vaqard` too (`VAQARD_*` settings, `apps/api/vaqard/`); old `KAVACH_*` settings are still
@@ -59,6 +59,7 @@ behind later decisions.
 <!-- doc-log:start -->
 ## Log
 
+- 2026-12-07 04:49 IST · Docs index: readiness audit and owner baby steps as table rows
 - 2026-12-07 03:35 IST · Docs: time-stamp every md, production-readiness audit, next features
 - 2026-12-07 03:08 IST · Docs: follow-up for PRs 28, 30 and 31 (control plane, passphrase kit)
 - 2026-12-07 03:07 IST · Rename code identifiers to Vaqard (package, settings, workspace packages, image, service)
