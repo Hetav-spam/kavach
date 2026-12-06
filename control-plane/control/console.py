@@ -188,7 +188,16 @@ def hold(request: Request, c: C, cid: str, action: Annotated[str, Form()], reaso
         conn.execute(companies.update().where(companies.c.id == cid).values(hold=on, hold_reason=reason[:500]))
         log_event(conn, cid, "hold_on" if on else "hold_off", by=who.email, reason=reason[:200])
     audit(c, request, who, "hold_on" if on else "hold_off", f"company:{cid}", reason=reason[:200])
-    return RedirectResponse(f"/staff/customers/{cid}", 303)
+    return _to_customer(c, cid)
+
+
+def _to_customer(c: Ctx, cid: str) -> Response:
+    """Back to the customer page, built from the stored id (never from the request) so it can't redirect elsewhere."""
+    with c.engine.connect() as conn:
+        real = conn.execute(select(companies.c.id).where(companies.c.id == cid)).scalar()
+    if real is None:
+        raise HTTPException(404)
+    return RedirectResponse(f"/staff/customers/{real}", 303)
 
 
 @router.post("/customers/{cid}/credits")
@@ -202,7 +211,7 @@ def adjust_credits(request: Request, c: C, cid: str, rupees_delta: Annotated[int
         credits.grant(conn, cid, rupees_delta * 100, ref=f"staff:{who.id}", note=note[:300], reason="adjust",
                       valid_days=None if rupees_delta < 0 else 365)
     audit(c, request, who, "credits_adjust", f"company:{cid}", rupees=rupees_delta, note=note[:300])
-    return RedirectResponse(f"/staff/customers/{cid}", 303)
+    return _to_customer(c, cid)
 
 
 @router.post("/customers/{cid}/extend")
@@ -223,7 +232,7 @@ def extend(request: Request, c: C, cid: str, days: Annotated[int, Form()], note:
             period_end=end, stage=stage, updated_at=utcnow()))
         log_event(conn, cid, "extended", by=who.email, days=days, note=note[:200])
     audit(c, request, who, "extend", f"company:{cid}", days=days, note=note[:200])
-    return RedirectResponse(f"/staff/customers/{cid}", 303)
+    return _to_customer(c, cid)
 
 
 @router.get("/revenue")

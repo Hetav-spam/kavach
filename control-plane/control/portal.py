@@ -124,7 +124,7 @@ async def webhook(request: Request, c: C) -> Response:
         elif event in ("payment.captured", "order.paid") and pay.get("id") and pay.get("order_id"):
             billing.confirm_payment(c.engine, c.s, c.gw, c.mailer, pay["order_id"], pay["id"])
         elif event == "payment.failed" and pay.get("order_id"):
-            log.info("payment failed for order %s", pay["order_id"])
+            log.info("payment failed for order %s", str(pay["order_id"])[:64].replace("\n", " ").replace("\r", " "))
     except GatewayError:
         if event_id:  # forget the id so the gateway's retry is processed, not dropped as a duplicate
             with c.engine.begin() as conn:

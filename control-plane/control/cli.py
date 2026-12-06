@@ -44,8 +44,9 @@ def main(argv: list[str]) -> int:
                 return 1
             conn.execute(staff.insert().values(email=email, name=name, role=role, password_hash=ph.hash(pw),
                                                totp_secret=secret, active=True, created_at=utcnow()))
-        print("Add this to an authenticator app now (shown once):")
-        print(otpauth_uri(secret, email))
+        # Straight to the terminal, never to stdout: piped output or container logs must not keep the TOTP secret.
+        with open("/dev/tty", "w") as tty:
+            tty.write("Add this to an authenticator app now (shown once):\n" + otpauth_uri(secret, email) + "\n")
         return 0
     if cmd == "deactivate-staff" and len(args) == 1:
         from .db import sessions

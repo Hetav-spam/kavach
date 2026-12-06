@@ -9,11 +9,13 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import re
 from dataclasses import dataclass
 
 import httpx
 
 API = "https://api.razorpay.com/v1"
+SAFE_PATH = re.compile(r"/[a-z]+(/[A-Za-z0-9_]{1,64}(/[a-z_]+)?)?")
 
 
 class GatewayError(RuntimeError):
@@ -43,6 +45,8 @@ class Razorpay:
     def _call(self, method: str, path: str, **kw) -> dict:
         if not self.configured:
             raise GatewayError("Payment gateway is not configured (CP_RAZORPAY_*)")
+        if not SAFE_PATH.fullmatch(path):  # ids come from webhooks and checkout forms
+            raise GatewayError("bad gateway id")
         try:
             r = self._client.request(method, API + path, auth=(self.key_id, self._secret), **kw)
         except httpx.HTTPError as exc:

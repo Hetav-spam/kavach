@@ -60,7 +60,8 @@ def notify(conn: Connection, mailer: Mailer, company_id: str, key: str, to: list
         try:
             mailer.send(to, subject, body)
         except Exception as exc:  # noqa: BLE001 - logged and retried next run
-            log.warning("mail %s to company %s failed: %s", key, company_id, exc)
+            msg = f"mail {key} to company {company_id} failed: {exc}"
+            log.warning("%s", msg.replace("\n", " ").replace("\r", " "))
             status = "failed"
     values = dict(to=", ".join(to), subject=subject, status=status, ts=utcnow())
     if row is None:
