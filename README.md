@@ -584,11 +584,12 @@ and UPDATE and DELETE on the audit log are blocked while the chain still verifie
 Planned work is tracked in [docs/MASTER_PLAN.md](docs/MASTER_PLAN.md) and [docs/LAUNCH_CHECKLIST.md](docs/LAUNCH_CHECKLIST.md):
 email invites and password reset, TOTP for admins, billing, and app-store builds of the installable app.
 
-## Team
+## Company
 
-Built by **2AM Coders** (Hetav Shah, Harsh Khanna, Kahan Dave) for IMS Hackathon 2026, Nucleii & PMO track, problem NUC-09.
+Kavach is a product of **Harkeswanen**. It started as an entry to IMS Hackathon 2026 (Nucleii & PMO track, problem
+NUC-09) and is now developed as a commercial product.
 
 ## License
 
-Proprietary. Copyright © 2026 the Kavach team. All rights reserved. Built on open-source dependencies; sample data is
+Proprietary. Copyright © 2026 Harkeswanen. All rights reserved. Built on open-source dependencies; sample data is
 fictional.

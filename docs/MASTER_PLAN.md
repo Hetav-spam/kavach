@@ -55,9 +55,12 @@ _Last updated: 5 Dec 2026, finale change round_
 | 7.2 | **Finale change (judges):** Employee sees own docs, HR sees department; every list/search filtered; direct file links refused; one audit row per view/download, allowed or denied (`view_denied`/`download_denied`, `?outcome=` filter, scope on search rows) | Lead (API) | ✅ 8 tests in `test_access_audit.py` |
 | 7.3 | Final-round change, web: file links `#/doc/<id>` + Copy link, refusal screen, audit Outcome column + filter, `docs/CHANGE_NOTE.md`, `access.test.ts` | Lead (kavach-01) | ✅ on harsh_branch, committed (tsc, vitest 32/32, vite build) |
 | 6.5 | Provisioning runbook, email resets/invites, rate limits, legal pages, export/delete (LAUNCH_CHECKLIST.md) | Lead | ⏳ |
+| 8.1 | Commercial rebrand: Kavach is a product of **Harkeswanen** (README, site footer, privacy, terms, disclosure); hackathon history kept as history | Lead | ✅ PR |
+| 8.2 | Port Invaq production features (list proposed to owner 6 Dec; Invaq repo not reachable from this session) | Lead | ⏳ waiting on owner's pick + repo access |
 | 5.2 | Product track like Invaq: store builds (Play, App Store) of the installable app, BillDesk | Lead | ⏳ owner decides on developer accounts |
 
 ## Decisions
+- **6 Dec, owner: commercial product of Harkeswanen.** "2AM Coders" was the hackathon team; Harkeswanen is now the company that owns, sells and supports Kavach. Hackathon file names (decks, change note) stay as historical records.
 - **5 Dec finale change, on by default (owner):** the access audit is the requested core behaviour, so it is not behind a `KAVACH_FEATURES` flag (an exception to the CLAUDE.md rule). Outcome lives in the existing `action`/`detail` fields; the audit table and hash chain are unchanged. Two sessions work on `harsh_branch` only, split by files (API+docs / web).
 - **Backend in Python (FastAPI)**, not TypeScript like Invaq: the deck promises Tesseract + PyMuPDF; Python has the best
   bindings. Monorepo shape, docs and CI style follow Invaq.

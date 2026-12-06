@@ -1,5 +1,7 @@
 # Master prompt (owner's brief)
 
+**Update 6 Dec 2026 (owner):** Kavach is now a commercial product of **Harkeswanen**, no longer the 2AM Coders hackathon entry.
+
 Source: team dashboard + submitted deck (`Kavach_NUC-09_2AM_Coders.pdf`) + IMS finale playbook, 4 Dec 2026.
 
 - Problem **NUC-09 · Encrypted document vault with OCR search**, Nucleii & PMO track, IMS Hackathon 2026. Finale on

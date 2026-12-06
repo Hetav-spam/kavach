@@ -258,7 +258,7 @@ ${section(`<div class="kv-prose">${sections.map(([h, ps]) => `<h2>${esc(h)}</h2>
 
 const privacy = () =>
   legal("/privacy", "Privacy policy", "What Kavach stores, where it is kept, and who can see it.", [
-    ["Who controls the data", ["Each company runs its own Kavach install on its own server. The company is responsible for the documents and accounts in it; Kavach processes them only to provide the service."]],
+    ["Who controls the data", ["Each company runs its own Kavach install on its own server. The company is responsible for the documents and accounts in it; Harkeswanen, which makes Kavach, processes them only to provide the service."]],
     ["What is stored", [
       "Documents uploaded by HR, encrypted with a per-file key, and the text read from them for search.",
       "Accounts: name, username, role, department, employee ID and a password hash (never the password).",
@@ -271,7 +271,7 @@ const privacy = () =>
 
 const terms = () =>
   legal("/terms", "Terms of service", "The basics of using Kavach.", [
-    ["The service", ["Kavach is an encrypted document vault installed per company. Plans and prices are on the pricing page; the company's order form is the agreement that applies."]],
+    ["The service", ["Kavach is a product of Harkeswanen: an encrypted document vault installed per company. Plans and prices are on the pricing page; the company's order form is the agreement that applies."]],
     ["Accounts", ["Each person uses their own account. Admins are responsible for adding and removing people and for choosing who has which role."]],
     ["Acceptable use", ["Use Kavach for your company's HR and employee documents. Do not try to access files your role does not allow; every attempt is logged."]],
     ["Availability and backups", ["Each install has its own server and its own backups."]],
@@ -279,7 +279,7 @@ const terms = () =>
 
 const disclosure = () =>
   legal("/security-disclosure", "Security disclosure", "How to report a security issue in Kavach.", [
-    ["Reporting", ["If you find a vulnerability, report it privately to your Kavach contact or through vaquah.in with steps to reproduce. Please do not access other people's data or disrupt the service while testing."]],
+    ["Reporting", ["If you find a vulnerability, report it privately to Harkeswanen through your Kavach contact, with steps to reproduce. Please do not access other people's data or disrupt the service while testing."]],
     ["What happens next", ["We confirm receipt, investigate, fix confirmed issues and tell you when the fix is released."]],
     ["Scope", ["Kavach installs, the dashboard and this website. Social engineering and denial-of-service tests are out of scope."]],
   ]);

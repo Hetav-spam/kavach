@@ -6,6 +6,8 @@ import type { IconName } from "./icons";
 
 export const SITE = {
   name: "Kavach",
+  /** The company that builds and sells Kavach (owner, 6 Dec 2026). */
+  company: "Harkeswanen",
   origin: "https://kavach.vaquah.in",
   tagline: "Encrypted HR document vault with OCR search, role-based access and a tamper-evident audit log.",
   dashboard: "/app",
