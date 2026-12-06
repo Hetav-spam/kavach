@@ -6,6 +6,10 @@ Flags are `KAVACH_FEATURES` names (off by default unless marked **on**).
 ## Unreleased (open PRs)
 - Docs: full project doc set (this changelog, CONTRIBUTING, docs index, ADRs, data map, OWASP review, owner setup
   guide, roadmap, pricing summary, release/backup/key/incident runbooks), architecture refreshed.
+- Website brought up to date: new proposed prices with a per-plan server fee (still hidden until approved), "Your
+  roles, your rules", watermark on every copy, and new pages for the Recovery Kit ("Your key, only yours"), insider
+  alerts and the 72-hour breach kit; FAQ on who holds the key. README features, diagrams (role ladder, local Redis,
+  Recovery Kit) and settings table updated; graphify report refreshed.
 
 ## 2026-12-06: commercial release (merged 6 Dec 23:03 IST to 7 Dec 02:22 IST)
 - **#21 Vaqard by Harkeswanen + commercial features from Invaq.** Product renamed to Vaqard (site at

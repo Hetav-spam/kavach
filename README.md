@@ -39,14 +39,17 @@ can verify itself.
 |---|---|
 | **Encrypted storage** | AES-256-GCM with a fresh key per file, encrypted in memory. The plain file never touches the disk. |
 | **Post-quantum key wrap** | Each file key is sealed with hybrid ML-KEM-768 + X25519 under a master key kept in a Docker secret, never in the code or the database. |
+| **Your key, only yours** | One master key per install, made on the company's server. Right after setup the first admin downloads it once as a Recovery Kit (optionally split into Shamir shares, `split_recovery`) and types back its last 8 characters; it is never shown again. Harkeswanen keeps no copy. |
 | **Search inside scans** | Tesseract OCR reads scans and phone photos at upload; SQLite FTS5 search with highlighted snippets, filtered by role inside the query. |
 | **Automatic document types** | Keyword rules first, an AI model (Gemini or Ollama) as fallback; HR can correct any type and the change is logged. |
-| **Role-based access** | Employees see their own files, HR sees one department, admins see everything. One server-side gate checks every request. |
+| **Your roles, your rules** | Each company defines its role ladder and a 12-permission matrix; actions can need approval from someone ranked higher; employees upload only against an HR request. No built-in admin. One server-side gate checks every request. |
+| **Watermark on every copy** | Always on: every view and download (PDF, image, Word, text) carries who and when; a file that can't be stamped is refused. `leak_tracer` adds a per-copy trace code. |
 | **Tamper-evident audit log** | Append-only, SHA3-256 hash-chained, with ML-DSA-65 signed checkpoints. Verify the whole chain in one click. |
-| **Email sign-in codes** | Optional: after the password, a one-time code is emailed on sign-up and on each new browser. Any SMTP server per company (Resend's free tier works). |
-| **Install as an app** | The dashboard installs from the browser on Windows, macOS, Linux, Android and iPhone, with its own icon and window. |
+| **Email sign-in codes** | After the password, a one-time code is emailed on sign-up and on each new browser. On by itself once SMTP is set (Resend's free tier works). |
+| **Native apps** | Android, iPhone/iPad (Capacitor) and Windows, macOS, Linux (Tauri) with screenshot protection where the platform allows it; companies can open documents only in the apps (`screen_protect`). |
+| **Insider alerts and breach kit** | Decoy files and audit-log rules raise alerts (`insider_alerts`); a 72-hour kit drafts the DPDP Board and CERT-In notices from the log (`breach_kit`). |
 | **Guide and vault health** | Role tours, a setup checklist and a vault-health score, all computed by the server from the audit log. |
-| **Extras, switched on per company** | Watermarked downloads, two-person deletion, retention with crypto-shredding, Aadhaar/PAN masking in the index, "who opened my files" for employees, live security proofs. |
+| **Extras, switched on per company** | Two-person deletion, retention with crypto-shredding, Aadhaar/PAN masking in the index, "who opened my files" for employees, live security proofs. |
 
 ## Security at a glance
 
@@ -54,7 +57,8 @@ can verify itself.
 |---|---|---|
 | File contents | AES-256-GCM, 256-bit key and 96-bit nonce per file | `apps/api/kavach/crypto.py` |
 | File keys | ML-KEM-768 + X25519 hybrid wrap (Python `cryptography`) | `apps/api/kavach/crypto.py` |
-| Master key | 32-byte secret file mounted read-only, outside the image and the database | `docker-compose.yml`, `secrets/` |
+| Master key | 32-byte secret file mounted read-only, outside the image and the database; fingerprint bound at first start; handed to the owner once as a Recovery Kit | `docker-compose.yml`, `secrets/`, `main.py` |
+| Abuse limits | Per-IP and per-user rate limits, upload cap before reading, setup code (12+ characters) | `apps/api/kavach/ratelimit.py` |
 | Passwords and sessions | Argon2id, lockout after 5 failures, sessions revoked on password or role change | `apps/api/kavach/auth.py` |
 | Audit log | SHA3-256 hash chain, database triggers block UPDATE and DELETE, ML-DSA-65 signed checkpoints | `apps/api/kavach/audit.py` |
 
@@ -68,7 +72,7 @@ flowchart LR
   subgraph Client["People"]
     E([Employee]):::person
     H([HR]):::person
-    AD([Admin]):::person
+    AD([Top role]):::person
   end
   subgraph Server["One server per company (Docker)"]
     C["Caddy<br>HTTPS, Lets Encrypt"]
@@ -83,9 +87,10 @@ flowchart LR
     V[(Vault<br>ciphertext only)]
     D[(SQLite<br>metadata, FTS5, audit)]
     K[[Master key<br>Docker secret, read-only]]
+    R[(Redis cache<br>private network, sealed values)]
   end
   G[Gemini / Ollama<br>optional, guarded]
-  R[(Upstash cache<br>optional)]
+  KIT[/Recovery Kit<br>with the company owner/]
 
   E & H & AD -->|HTTPS| C --> W
   W -->|JSON + token| A
@@ -96,6 +101,7 @@ flowchart LR
   CL -.->|masked text| G
   S -.->|masked, scoped| G
   S -.-> R
+  K -.->|downloaded once at setup| KIT
   classDef person fill:#1564C0,color:#fff,stroke:#0E4F9C
 ```
 
@@ -105,19 +111,24 @@ Details in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 ## How it works, in diagrams
 
 ### Who sees what (role-based access)
-Every list, search result and file link goes through the same rule, decided on the server for each request.
+Each company defines its own role ladder (a fresh install starts Employee < Clerk < HR < Head of department, with the
+first person's title on top) and ticks permissions per role. Every list, search result and file link goes through the
+same rule, decided on the server for each request.
 
 ```mermaid
 flowchart LR
-  subgraph Roles
+  subgraph Ladder["Role ladder (company-defined, lowest to highest)"]
     EMP[Employee<br>scope: own]
+    CLK[Clerk<br>scope: department<br>read, no view]
     HR[HR<br>scope: department]
-    ADM[Admin<br>scope: all]
+    TOP[Top role, e.g. Director<br>scope: all, every permission]
   end
   EMP -->|sees| OWN[Only their own documents]
-  HR -->|sees| DEPT[Every document in their department<br>+ their own]
-  ADM -->|sees| ALL[All documents<br>+ audit log, people, deletions]
-  OWN & DEPT & ALL --> GATE{{"visible_clause()<br>one SQL rule for list, search and open"}}
+  CLK -->|lists| LIST[Department list, no snippets,<br>opening refused]
+  HR -->|sees| DEPT[Every document in their department]
+  TOP -->|sees| ALL[All documents<br>+ audit log, people, roles]
+  OWN & LIST & DEPT & ALL --> GATE{{"require(permission) + visible_clause()<br>one rule for list, search and open"}}
+  GATE -->|needs approval?| APR[Approval from someone ranked higher<br>one ticket = one action]
 ```
 
 ### Uploading a document
@@ -125,7 +136,7 @@ The file is read, typed and encrypted in memory; only ciphertext ever touches th
 
 ```mermaid
 flowchart TD
-  U([HR or Admin uploads a file]) --> P{Allowed to upload<br>for this employee?}
+  U([Someone with doc.upload, or an employee<br>answering an HR upload request]) --> P{Allowed to upload<br>for this employee?}
   P -- no --> X[403 + audit row: denied]
   P -- yes --> SN[Check real file type]
   SN --> OCR[Extract text in memory<br>PDF text or Tesseract OCR for scans]
@@ -502,8 +513,8 @@ docker compose up --build
 
 Open **http://localhost:8080**.
 
-- **Production** (`KAVACH_SEED_DEMO=0`, the default): the first visit shows a setup screen that creates your company and
-  its first admin. There are no default accounts.
+- **Production** (`KAVACH_SEED_DEMO=0`, the default): put a `KAVACH_SETUP_CODE` of 12+ characters in `.env` first. The first visit shows a setup screen (it asks for that code) that creates your company and
+  its first person, at the top of your role ladder. There are no default accounts.
 - **Demo** (`KAVACH_SEED_DEMO=1`): 10 fictional documents (4 scanned) for *Orion BPO Services (fictional)* and demo users
   with the password `kavach123`:
 
@@ -513,7 +524,8 @@ Open **http://localhost:8080**.
 | `hr.ops`, `hr.fin` | HR | their department's documents |
 | `admin`, `admin2` | Admin | everything, plus the audit log |
 
-The first start creates `secrets/master_key` (git-ignored). **Back it up.** Without it the vault cannot be opened.
+The first start creates `secrets/master_key` (git-ignored) and binds the vault to it. Right after setup the first admin
+downloads it once as a Recovery Kit. **Keep it offline.** Without it the vault cannot be opened, and nobody else has a copy.
 
 > **Caution:** `docker compose down -v` deletes the data volume (every document and the audit log). The key stays.
 
@@ -524,17 +536,20 @@ All settings are environment variables, read from `.env` by Docker Compose.
 | Variable | Default | Purpose |
 |---|---|---|
 | `KAVACH_SEED_DEMO` | `0` | `1` seeds the fictional demo company on first start |
-| `KAVACH_FEATURES` | *(empty)* | Comma list or `all`: `watermark`, `retention`, `two_person_delete`, `roles_ui`, `types_ui`, `proofs_page`, `access_view`, `id_masking`, `guide`, `site`, `email_otp`, `rag_search`, `insider_alerts`, `breach_kit`, `leak_tracer`, `split_recovery`, `screen_protect` (`all` skips `email_otp`) |
+| `KAVACH_FEATURES` | *(empty)* | Comma list or `all`: `retention`, `two_person_delete`, `types_ui`, `proofs_page`, `access_view`, `id_masking`, `guide`, `site`, `email_otp`, `rag_search`, `insider_alerts`, `breach_kit`, `leak_tracer`, `split_recovery`, `screen_protect`, `analytics`, `experiments`, `contact_sales`, `support`, `email_invites`, `error_reports`, `data_requests` (`all` skips the ones that need settings). `watermark` and `roles_ui` are still accepted; both are now always on |
+| `VAQARD_*` | | Any setting can be given as `VAQARD_<NAME>`; it wins over `KAVACH_<NAME>` |
 | `KAVACH_AI_PROVIDER` | `ollama` | `gemini`, `ollama` or `none` for the type-detection fallback |
 | `GEMINI_API_KEY`, `GEMINI_MODEL` | | Google AI Studio key and model |
 | `KAVACH_RAG_MIN_SIMILARITY` | `0.72` | RAG: cosine a file needs to be listed without a word match (word matches always count) |
 | `GEMINI_EMBED_MODEL`, `KAVACH_RAG_MODE`, `KAVACH_RAG_OCR_BUSY`, `KAVACH_RAG_SEARCH_BUSY`, `KAVACH_RAG_CACHE_TTL` | `gemini-embedding-001`, `auto`, `2`, `8`, `300` | Load-aware RAG search (`rag_search`): high load = uploads in OCR or concurrent searches at or above the threshold |
 | `KAVACH_ALERT_BULK_COUNT`/`_MINUTES`, `KAVACH_ALERT_DENIED_COUNT`/`_MINUTES`, `KAVACH_ALERT_SWEEP_COUNT`/`_MINUTES`/`_TYPES`, `KAVACH_ALERT_OFFICE_HOURS`, `KAVACH_ALERT_WORKDAYS`, `KAVACH_ALERT_TZ` | `20`/`10`, `5`/`10`, `5`/`60`/pay types, `08:00-20:00`, `0,1,2,3,4,5` (Mon-Sat), `Asia/Kolkata` | Insider alert rules (`insider_alerts`) |
-| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | | Upstash Redis TTL cache for `rag_search`; without them an in-process cache is used |
+| `KAVACH_REDIS_URL`, `KAVACH_REDIS_PASSWORD_FILE` | `redis://redis:6379/0`, `/run/secrets/redis_password` | The install's own Redis for the RAG cache (private network; keygen makes the password) |
+| `KAVACH_RATE_LIMITS`, `KAVACH_TRUST_PROXY`, `KAVACH_MAX_UPLOAD_MB` | `1`, `0`, `20` | Rate limits on; take the client IP from Caddy's header (set to `1` by the production compose file); upload cap |
 | `KAVACH_LLM_MAX_CHUNKS`, `KAVACH_LLM_MAX_CHARS` | `5`, `6000` | LLM guard: most excerpts and characters sent to Gemini per answer |
 | `OLLAMA_URL`, `OLLAMA_API_KEY`, `OLLAMA_MODEL` | `https://ollama.com` | Ollama Cloud, or a local Ollama |
-| `KAVACH_SMTP_HOST`, `_PORT`, `_USER`, `_PASSWORD`, `_FROM`, `_TLS` | port `587`, `starttls` | Mail server for sign-in codes (`email_otp`); the server refuses to start with the flag on and no host or sender |
-| `KAVACH_SETUP_CODE` | *(empty)* | Public installs: first-run setup asks for this code |
+| `KAVACH_SMTP_HOST`, `_PORT`, `_USER`, `_PASSWORD`, `_FROM`, `_TLS` | port `587`, `starttls` | Mail server; with host and sender set, email sign-in codes switch on (`KAVACH_EMAIL_OTP=0` opts out) |
+| `KAVACH_PUBLIC_URL`, `KAVACH_SUPPORT_EMAIL`, `KAVACH_SALES_EMAIL`, `KAVACH_SENTRY_DSN` | | Links in emails; inboxes for `support` and `contact_sales`; GlitchTip DSN for `error_reports` |
+| `KAVACH_SETUP_CODE` | *(empty)* | Required: first-run setup is refused without this code (12+ characters); there is no public sign-up |
 | `KAVACH_PORT` | `8080` | Port on the host |
 
 With `site` on, the public website is served at `/` and the dashboard moves to `/app`. Without a reachable AI model,
