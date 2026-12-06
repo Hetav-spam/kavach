@@ -190,7 +190,7 @@ export interface AppConfig {
   setup_locked?: boolean;
   recovery_key_pending?: boolean;
   /** Present only when the server runs in demo mode (fictional data). */
-  demo: { password: string; logins: DemoLogin[] } | null;
+  demo: { logins: DemoLogin[] } | null;
   doc_types: string[];
   departments: string[];
   key_wrap: string;
@@ -578,6 +578,8 @@ export const api = {
 
   login: (username: string, password: string) =>
     json<SignIn>("/auth/login", post({ username, password, device_id: deviceId() }), { silent: true }),
+  /** Demo mode only: the server signs in a fictional demo account; the shared password never reaches the browser. */
+  demoLogin: (username: string) => json<SignIn>("/auth/demo", post({ username, device_id: deviceId() }), { silent: true }),
   verifyOtp: (challenge: string, code: string) =>
     json<SignIn>("/auth/otp", post({ challenge, code, device_id: deviceId() }), { silent: true }),
   verifyTotp: (challenge: string, code: string) => json<Session>("/auth/totp", post({ challenge, code }), { silent: true }),

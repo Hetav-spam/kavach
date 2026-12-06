@@ -505,7 +505,7 @@ Open **http://localhost:8080**.
 - **Production** (`KAVACH_SEED_DEMO=0`, the default): the first visit shows a setup screen that creates your company and
   its first admin. There are no default accounts.
 - **Demo** (`KAVACH_SEED_DEMO=1`): 10 fictional documents (4 scanned) for *Orion BPO Services (fictional)* and demo users
-  with the password `kavach123`:
+  (one-click sign-in on the login page; the shared password, `KAVACH_DEMO_PASSWORD`, is never sent to the browser):
 
 | User | Role | Sees |
 |---|---|---|

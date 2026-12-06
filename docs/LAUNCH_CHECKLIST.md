@@ -78,6 +78,8 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 - [x] Actions pinned to commit SHAs
 - [ ] Turn on Dependabot alerts + security updates: GitHub → Settings → Code security (owner, Hetav-spam account)
 - [x] OWASP Top 10 review written ([security/OWASP_TOP10_REVIEW.md](security/OWASP_TOP10_REVIEW.md)); its open gaps: CSP, admin TOTP, signed images, uptime alerts, malware scan
+- [x] No secrets in terminal output, logs or audit details (demo password server-side only, masked failed-login names, masked IDs in search audit, masked emails, query-free access logs, no 422 echo, key recovery refuses a terminal; `test_no_leaks.py`)
+- [ ] Re-record the demo video with the updated recording tools (terminal now reads the password hidden)
 - [x] Content-Security-Policy on every HTML page (`script-src 'self'`, `object-src 'none'`, `frame-ancestors 'self'`); API responses keep `default-src 'none'`
 - [ ] ZAP baseline scan against a staging install
 
