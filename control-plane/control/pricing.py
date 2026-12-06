@@ -24,14 +24,18 @@ class Plan:
     ocpus: int
     memory_gb: int
     disk_gb: int
-    sleeps: bool              # scale-to-zero with office hours (Starter, Business)
+    sleeps: bool              # scale-to-zero with office hours (Starter, Basic, Business)
     always_on_price: int      # paise per month for the Always-on add-on (0 = included / not offered)
     credit_rate: int          # after-hours credit units (paise) per started minute
     rank: int                 # for upgrade/downgrade
 
 
+# Keys are stored on subscriptions, so they never change: "starter" is the 50-200 plan, shown as Basic since the owner
+# added the under-50 Starter ("small") on 6 Dec. Starter has the highest per-employee price so that a 10-person
+# company earns the same worst-case profit percentage as Basic at 50 (costing/oracle_per_install.py).
 PLANS: dict[str, Plan] = {
-    "starter": Plan("starter", "Starter", 4900, 4400, 199900, 50, 200, 1, 4, 50, True, 179900, 50, 1),
+    "small": Plan("small", "Starter", 16900, 14900, 219900, 10, 49, 1, 4, 50, True, 179900, 50, 0),
+    "starter": Plan("starter", "Basic", 4900, 4400, 199900, 50, 200, 1, 4, 50, True, 179900, 50, 1),
     "business": Plan("business", "Business", 7900, 6900, 249900, 75, 1000, 2, 8, 100, True, 349900, 100, 2),
     "enterprise": Plan("enterprise", "Enterprise", 11900, 10500, 0, 300, 3000, 4, 16, 200, False, 0, 0, 3),
     "enterprise_plus": Plan("enterprise_plus", "Enterprise Plus", 10500, 9500, 0, 1500, 10000, 8, 32, 500, False, 0, 0, 4),
@@ -71,9 +75,16 @@ def rupees(paise: int) -> str:
     return ("-" if neg else "") + out
 
 
+def billable_seats(plan: Plan, employees: int) -> int:
+    """Seats billed: the company's employees, but never fewer than the plan minimum (10 employees on Basic pay for 50)."""
+    return max(employees, plan.min_seats)
+
+
 def check_seats(plan: Plan, seats: int) -> None:
-    if not plan.min_seats <= seats <= plan.max_seats:
-        raise ValueError(f"{plan.name} is for {plan.min_seats} to {plan.max_seats} employees")
+    if seats < 1:
+        raise ValueError("Number of employees must be at least 1")
+    if seats > plan.max_seats:
+        raise ValueError(f"{plan.name} is for up to {plan.max_seats} employees: choose a bigger plan")
 
 
 def monthly_subtotal(plan: Plan, seats: int, cycle: str, always_on: bool) -> int:
@@ -84,6 +95,22 @@ def monthly_subtotal(plan: Plan, seats: int, cycle: str, always_on: bool) -> int
 
 def period_subtotal(plan: Plan, seats: int, cycle: str, always_on: bool) -> int:
     return monthly_subtotal(plan, seats, cycle, always_on) * MONTHS[cycle]
+
+
+def starter_vs_basic(cycle: str = "yearly") -> int:
+    """Employees from which Basic, billed for its 50-seat minimum, costs less than Starter (14 at today's prices)."""
+    small, basic = PLANS["small"], PLANS["starter"]
+    floor = monthly_subtotal(basic, basic.min_seats, cycle, False)
+    return next(n for n in range(small.min_seats, small.max_seats + 2)
+                if monthly_subtotal(small, billable_seats(small, n), cycle, False) > floor)
+
+
+def cheaper_plan(plan: Plan, employees: int, cycle: str, always_on: bool) -> Plan | None:
+    """A plan that costs less for this many employees (e.g. 14+ on Starter: Basic billed for 50), else None."""
+    mine = monthly_subtotal(plan, billable_seats(plan, employees), cycle, always_on)
+    best = min((p for p in PLANS.values() if employees <= p.max_seats and p.sleeps == plan.sleeps),
+               key=lambda p: monthly_subtotal(p, billable_seats(p, employees), cycle, always_on))
+    return best if monthly_subtotal(best, billable_seats(best, employees), cycle, always_on) < mine else None
 
 
 @dataclass(frozen=True)

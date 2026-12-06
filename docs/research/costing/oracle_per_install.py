@@ -8,7 +8,7 @@ Owner rule: at least 50-60% profit after every cost, AI included. Two numbers ar
 Founder salaries are not a cost here (they come out of profit); paid support staff are, inside "support".
 
 Worst case everywhere unless a line says "typical": Oracle list prices, annual (discounted) price, minimum billable
-seats, Starter/Business awake 45% of the month, Enterprise always on, full storage and AI quotas, every AI call at
+seats, Starter/Basic/Business awake 45% of the month, Enterprise always on, full storage and AI quotas, every AI call at
 Gemini 3.5 Flash-Lite ($0.30/$2.50 per 1M tokens) with a 50% retry buffer, Razorpay worst card mix.
 Sources and reasoning: production plan doc, sections 6, 6b and 7. Run: python3 oracle_per_install.py
 """
@@ -43,7 +43,10 @@ def disk(gb):
 # name: monthly, annual, server fee, min seats, typical, max, (ocpu, ram, disk GB, awake), per-employee cost
 # per-employee cost: backup storage + classifications + written answers + email + support/onboarding
 PLANS = {
-    "Starter":         dict(m=49, a=44, fee=1999, lo=50, typ=80, hi=200, spec=[(1, 4, 50, 0.45)],
+    # Starter (owner, 6 Dec): under 50 employees, highest per-employee price, same worst-case % as Basic at 50
+    "Starter":         dict(m=169, a=149, fee=2199, lo=10, typ=25, hi=49, spec=[(1, 4, 50, 0.45)],
+                            emp=0.77 + 10 * CLASSIFY + 0 * ANSWER + EMAIL + 1.88),
+    "Basic":           dict(m=49, a=44, fee=1999, lo=50, typ=80, hi=200, spec=[(1, 4, 50, 0.45)],
                             emp=0.77 + 10 * CLASSIFY + 0 * ANSWER + EMAIL + 1.88),
     "Business":        dict(m=79, a=69, fee=2499, lo=75, typ=250, hi=1000, spec=[(2, 8, 100, 0.45)],
                             emp=1.54 + 20 * CLASSIFY + 5 * ANSWER + EMAIL + 2.25),
@@ -98,7 +101,7 @@ def fixed(n, ci="private_mitigated"):
     return lines
 
 
-MIX = {"Starter": 0.50, "Business": 0.35, "Enterprise": 0.12, "Enterprise Plus": 0.03}
+MIX = {"Starter": 0.10, "Basic": 0.40, "Business": 0.35, "Enterprise": 0.12, "Enterprise Plus": 0.03}
 
 
 def business(n, worst=True, ci="private_mitigated"):
@@ -125,16 +128,22 @@ if __name__ == "__main__":
               f" | smallest bill Rs {p['a'] * p['lo'] + p['fee']:,}/mo{'' if worst >= TARGET else '  BELOW TARGET'}")
 
     print("\n2. Edge cases")
-    r, c = customer("Starter", 10)
-    print(f"  Starter with only 10 employees: billed for 50 -> Rs {r:,.0f}/mo, cost Rs {c:,.0f}, margin {(r - c) / r:.1%}")
-    r, c = customer("Starter", 200)
-    print(f"  Starter at its 200 cap: margin {(r - c) / r:.1%}; employee 201 needs Business (upgrade prompt)")
-    for name, spec in (("Starter", (1, 4, 50)), ("Business", (2, 8, 100))):
+    r, c = customer("Starter", 3)
+    print(f"  Starter with only 3 employees: billed for 10 -> Rs {r:,.0f}/mo, cost Rs {c:,.0f}, margin {(r - c) / r:.1%}")
+    s_bill = lambda n: PLANS["Starter"]["a"] * max(n, 10) + PLANS["Starter"]["fee"]
+    b_min = PLANS["Basic"]["a"] * 50 + PLANS["Basic"]["fee"]
+    cross = next(n for n in range(10, 50) if s_bill(n) > b_min)
+    print(f"  Starter vs Basic: from {cross} employees Basic's 50-seat bill (Rs {b_min:,}) is cheaper; the order form says so")
+    r, c = customer("Basic", 10)
+    print(f"  Basic with only 10 employees: billed for 50 -> Rs {r:,.0f}/mo, cost Rs {c:,.0f}, margin {(r - c) / r:.1%}")
+    r, c = customer("Basic", 200)
+    print(f"  Basic at its 200 cap: margin {(r - c) / r:.1%}; employee 201 needs Business (upgrade prompt)")
+    for name, spec in (("Starter", (1, 4, 50)), ("Basic", (1, 4, 50)), ("Business", (2, 8, 100))):
         print(f"  {name} never asleep (should have bought Always on): {margin(name, PLANS[name]['lo'], srv=server(*spec, awake=1.0)):.1%}")
-    for name, price, spec in (("Starter", 1799, (1, 4, 50)), ("Business", 3499, (2, 8, 100))):
+    for name, price, spec in (("Starter/Basic", 1799, (1, 4, 50)), ("Business", 3499, (2, 8, 100))):
         extra = server(*spec, awake=1.0) - server(*spec)
         print(f"  Always on add-on {name}: Rs {price} vs extra server Rs {extra:,.0f} -> {(price * (1 - PAY_WORST) - extra * (1 + CONT)) / price:.1%}")
-    for name, per_min, spec in (("Starter", 0.5, (1, 4)), ("Business", 1.0, (2, 8))):
+    for name, per_min, spec in (("Starter/Basic", 0.5, (1, 4)), ("Business", 1.0, (2, 8))):
         hour_cost = (spec[0] * OCPU_H + spec[1] * GB_H) * FX
         # worst pack: Rs 5,000 buys 5,750 credits (15% bonus)
         rev_h = per_min * 60 * 5000 / 5750
@@ -160,8 +169,8 @@ if __name__ == "__main__":
     for f in (1.0, 1.2, 1.4, 1.6, 2.0):
         for k, p in PLANS.items():
             p["m"], p["a"], p["fee"] = (x * f for x in base[k])
-        print(f"  x{f:.1f}: {business(10)[2]:6.1%} / {business(30)[2]:6.1%}  Starter 50 seats Rs "
-              f"{PLANS['Starter']['a'] * 50 + PLANS['Starter']['fee']:,.0f}/mo (greytHR Essential, 50: Rs 2,495)")
+        print(f"  x{f:.1f}: {business(10)[2]:6.1%} / {business(30)[2]:6.1%}  Basic 50 seats Rs "
+              f"{PLANS['Basic']['a'] * 50 + PLANS['Basic']['fee']:,.0f}/mo (greytHR Essential, 50: Rs 2,495)")
     for k, p in PLANS.items():
         p["m"], p["a"], p["fee"] = base[k]
 
