@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { KeyRound, Mail, Plus, Send, UserCheck, UserX } from "lucide-react";
+import { KeyRound, Mail, Plus, Send, Smartphone, UserCheck, UserX } from "lucide-react";
 import { api, ApiError, APPROVABLE, type Account, type Employee } from "../api";
 import { useAuth } from "../auth";
 import { PageHeader } from "../components/Layout";
@@ -163,6 +163,10 @@ export function People() {
                       )}
                       <button className="btn btn-sm btn-ghost" onClick={() => setEmail(u)}><Mail size={14} /> Email</button>
                       <button className="btn btn-sm btn-ghost" onClick={() => { setReset(u); setTempPw(""); }}><KeyRound size={14} /> Reset</button>
+                      {u.totp_enabled && u.username !== user?.username && (
+                        <button className="btn btn-sm btn-ghost" title="Lost phone: remove two-factor so they set it up again"
+                          onClick={() => void run(() => api.resetTotp(u.username), `Two-factor sign-in reset for ${u.username}`)}><Smartphone size={14} /> Reset 2FA</button>
+                      )}
                       {config?.features.email_invites && u.active && u.email && (
                         <button className="btn btn-sm btn-ghost" title="Email a link to choose a password (72 hours, works once)"
                           onClick={() => void run(() => ops.invite(u.username), `Invite emailed to ${u.email}`)}><Send size={14} /> Invite</button>

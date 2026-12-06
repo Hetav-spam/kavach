@@ -35,6 +35,10 @@
 - Recovery key: right after setup the first admin downloads the master key as a recovery kit and types back its last 8 characters. After that confirmation Kavach never serves it again (admin-only, audited, rate limited).
 - Rate limits (per IP: login, codes, setup, every API call; per user: upload, search, view/download), audited as `rate_limited`; requests above the upload cap are refused before they are read.
 - RAG cache in the install's own Redis: private Docker network, password from `secrets/`, no published port, no disk writes, values sealed with AES-256-GCM (key derived from the master key). Upstash is no longer used.
+- Two-factor sign-in: admins (company settings or the role ladder) must add an authenticator app (TOTP, RFC 6238) before they can do anything else; anyone else may opt in. The secret is sealed with AES-256-GCM under a key derived from the master key, codes cannot be reused, backup codes are stored only as keyed hashes, and a reset by a manager above is audited (`2fa_reset`) and ends the person's sessions.
+- Content-Security-Policy on every app page: scripts and styles only from the install itself, no plugins, no framing by other sites.
+- Signed releases: images on ghcr.io are signed with cosign by the release workflow (keyless, GitHub OIDC) and carry an SBOM and provenance; `deploy/update.sh` refuses an image whose signature is not from that workflow on main.
+- Uptime: a free outside monitor checks each install's `/api/health` every 5 minutes and emails the owner on failure.
 
 - Split recovery key (`split_recovery`): the recovery kit can be n Shamir shares over GF(256) (any k rebuild the key, k-1 reveal nothing; coefficients from the OS CSPRNG). Shares carry the key's public fingerprint and a checksum; `scripts/recover_key.py` rebuilds offline and checks the fingerprint before writing. Kavach keeps no share.
 - Insider alerts (`insider_alerts`): rules run after the audit row is written, in a subclass of the audit log, so the table, triggers and hash chain are unchanged; alert emails carry no file names.
@@ -47,11 +51,11 @@
 - A fully compromised running server can read files while they are open, and can read the master key.
 - The master key sits on the same machine (as a file). Losing it means losing the vault: back it up offline.
 - Watermarking is compulsory on every view and download (PDF, image, TXT, DOCX); a file that cannot be stamped is refused. A watermark traces leaks, it cannot stop a photo of a screen.
-- Demo users share one password; no MFA; HTTP on localhost (no TLS) in the demo setup.
+- Demo users share one password; two-factor is off by default in demo installs; HTTP on localhost (no TLS) in the demo setup.
 
 ## What we would add in production
-Encrypted index (SQLCipher), master key in a KMS/HSM with rotation and re-wrapping, SSO with MFA, TLS everywhere,
-off-site signed audit checkpoints, malware scanning of uploads, rate limiting on login.
+Encrypted index (SQLCipher), master key in a KMS/HSM with rotation and re-wrapping, SSO, TLS everywhere,
+off-site signed audit checkpoints, malware scanning of uploads.
 
 ## Compliance pointer
 DPDP Act 2023 s. 8(5) asks for reasonable security safeguards; DPDP Rules 2025 Rule 6 lists encryption, access
