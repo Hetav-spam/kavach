@@ -17,9 +17,9 @@ class WatermarkError(Exception):
     """The file could not be stamped, so it must not be served."""
 
 
-def stamp_text(username: str, when: str, action: str = "download") -> str:
+def stamp_text(username: str, when: str, action: str = "download", ref: str = "") -> str:
     verb = "viewed" if action == "view" else "downloaded"
-    return f"Vaqard · {verb} by {username} · {when} · CONFIDENTIAL"
+    return f"Vaqard · {verb} by {username} · {when} · CONFIDENTIAL{f' · ref {ref}' if ref else ''}"
 
 
 def watermark_pdf(data: bytes, text: str) -> bytes:
@@ -68,8 +68,10 @@ def watermark_docx(data: bytes, text: str) -> bytes:
     return out.getvalue()
 
 
-def apply(data: bytes, mime: str, username: str, when: str, action: str = "download") -> tuple[bytes, str]:
-    text = stamp_text(username, when, action)
+def apply(data: bytes, mime: str, username: str, when: str, action: str = "download",
+          ref: str = "") -> tuple[bytes, str]:
+    """`ref`: the copy's trace code (KAVACH_FEATURES=leak_tracer), printed in the stamp."""
+    text = stamp_text(username, when, action, ref)
     try:
         if mime == "application/pdf":
             return watermark_pdf(data, text), mime

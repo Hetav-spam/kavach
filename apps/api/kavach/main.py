@@ -4,11 +4,13 @@ import asyncio
 import contextlib
 import hashlib
 import hmac
+import io
 import json
 import logging
 import re
 import sqlite3
 import threading
+import zipfile
 from datetime import date, datetime, timedelta, timezone
 from typing import Annotated, Callable
 from urllib.parse import quote
@@ -21,11 +23,15 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from . import mailer, ops
+from . import alerts as alerts_mod
+from . import breach as breach_mod
+from . import leaktrace
 from . import access, org
 from . import otp as otp_mod
 from . import progress as progress_mod
 from . import proofs as proofs_mod
 from . import search as search_mod
+from . import shamir
 from . import watermark
 from .audit import AuditLog, now_iso
 from .auth import (LOCKOUT_MINUTES, LoginRefused, User, authenticate, can_open, hash_password, issue_token,
@@ -185,7 +191,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     ops.check_setup(settings)
     keys = KeyRing(read_master_secret(settings.master_key_file))
     db = Database(settings.db_path)
-    audit = AuditLog(db, keys)
+    audit = (alerts_mod.WatchedAuditLog if settings.on("insider_alerts") else AuditLog)(db, keys)
     _bind_master_key(db, keys.jwt_secret)
     seed_config(db)
     if settings.seed_demo and seed_people(db):
@@ -321,7 +327,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 try:
                     mailer.upload_request(settings, to, _company(), req["requested_by"], what, req["expires_at"][:10])
                 except Exception:  # noqa: BLE001 - the request stands; the employee still sees it in the app
-                    log.warning("upload request email to an employee failed")
+                    log.exception("upload request email to an employee failed")
         threading.Thread(target=run, daemon=True).start()
 
     org.mount(app, db, audit, require, current_user, lambda: doc_types(db), email_upload_request)
@@ -434,6 +440,20 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         row = db.one("SELECT value FROM app_settings WHERE key = 'company'")
         return row["value"] if row else ""
 
+    alerts = None
+    if settings.on("insider_alerts"):
+        alert_mail = ((lambda to, subject, text: [otp_mod.send(settings, t, subject, text) for t in to])
+                      if settings.smtp_host and settings.smtp_from else None)
+        alerts = alerts_mod.Alerts(db, audit.record, alert_mail, _company)
+        audit.watcher = alerts
+        alerts_mod.routes(app, alerts, audit, require, feature)
+
+    if settings.on("breach_kit"):
+        breach_mod.routes(app, breach_mod.BreachKit(db, audit, _company), audit, require, feature)
+
+    if settings.on("leak_tracer"):
+        leaktrace.routes(app, db, audit, require, feature)
+
     @app.post("/api/setup", dependencies=[Depends(ip_limit("setup"))])
     def setup(body: SetupBody):
         """First run only: create the company and its first admin. Refused once any user exists.
@@ -482,7 +502,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     # ---- recovery key: shown once, then never again ----------------------------------------------------------------
     @app.get("/api/recovery-key")
-    def recovery_key(user: Annotated[User, Depends(require("admin.manage"))]):
+    def recovery_key(user: Annotated[User, Depends(require("admin.manage"))],
+                     shares: int | None = Query(None, ge=2, le=10), threshold: int | None = Query(None, ge=2, le=10)):
         """The install's master key as a recovery kit. Downloadable until an admin confirms it is stored safely;
         after that Kavach never serves it again (it stays only in the server's secrets/ folder and with the company)."""
         if not recovery_key_pending():
@@ -490,6 +511,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             raise HTTPException(410, "The recovery key was already saved and confirmed. Vaqard cannot show it again.")
         hex_key = settings.master_key_file.read_text().strip()
         company, ts = _company(), now_iso()
+        if shares is not None or threshold is not None:
+            return split_recovery_kit(user, hex_key, company, ts, shares or 5, threshold or 3)
         kit = (f"VAQARD RECOVERY KEY\n===================\n\nCompany:  {company}\nCreated:  {ts}\n"
                f"Key ID:   {master_key_id(keys.jwt_secret)}\n\nRecovery key (64 characters):\n\n    {hex_key}\n\n"
                "This key is the only way to decrypt your company's documents. Vaqard does not keep a copy and cannot "
@@ -500,10 +523,45 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                "restore your /data backup, then start Vaqard.\n")
         with db.tx() as c:
             c.execute("INSERT OR REPLACE INTO app_settings VALUES ('recovery_key', 'issued')")
+            c.execute("DELETE FROM app_settings WHERE key = 'recovery_check'")  # whole key: confirm its last 8
         audit.record(user.username, user.role, "recovery_key_download", detail="recovery kit downloaded")
         name = f"vaqard-recovery-key-{re.sub(r'[^A-Za-z0-9]+', '-', company).strip('-').lower() or 'company'}.txt"
         return Response(content=kit, media_type="text/plain; charset=utf-8",
                         headers={"Content-Disposition": f'attachment; filename="{name}"'})
+
+    def split_recovery_kit(user: User, hex_key: str, company: str, ts: str, n: int, k: int) -> Response:
+        """KAVACH_FEATURES=split_recovery: the key as n shares, any k of which rebuild it (Shamir, GF(256)).
+        Each share goes to a different person; no single share reveals anything about the key."""
+        if not settings.on("split_recovery"):
+            raise HTTPException(404, "Not found")
+        if k > n:
+            raise HTTPException(422, "The threshold cannot be more than the number of shares")
+        key_id = master_key_id(keys.jwt_secret)
+        lines = [shamir.encode(k, x, key_id, y) for x, y in shamir.split(bytes.fromhex(hex_key), n, k)]
+        slug = re.sub(r"[^A-Za-z0-9]+", "-", company).strip("-").lower() or "company"
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+            for x, line in enumerate(lines, 1):
+                z.writestr(f"vaqard-recovery-share-{x}-of-{n}-{slug}.txt", (
+                    f"VAQARD RECOVERY SHARE {x} OF {n}\n===============================\n\nCompany:   {company}\n"
+                    f"Created:   {ts}\nKey ID:    {key_id}\nThreshold: any {k} of the {n} shares rebuild the key\n\n"
+                    f"Share {x}:\n\n    {line}\n\n"
+                    f"Give this file to ONE person only (for example one director). Alone it reveals nothing about the "
+                    f"key. Any {k} shares together rebuild it; with fewer than {k}, the company's documents cannot be "
+                    "decrypted, and Vaqard keeps no copy.\n\nStore it offline: a password manager or a sealed printout. "
+                    "Never email it or put several shares in the same place.\n\n"
+                    f"To restore: bring any {k} shares to the new server and run\n"
+                    "    python scripts/recover_key.py share-a.txt share-b.txt share-c.txt > secrets/master_key\n"
+                    "then restore your /data backup and start Vaqard. The script checks the key ID before writing.\n"))
+            z.writestr("README.txt", f"{n} shares, threshold {k}. Hand each share file to a different person, then "
+                                     "delete this ZIP from this computer.\n")
+        with db.tx() as c:
+            c.execute("INSERT OR REPLACE INTO app_settings VALUES ('recovery_key', 'issued')")
+            c.execute("INSERT OR REPLACE INTO app_settings VALUES ('recovery_check', ?)", (lines[0][-8:],))
+        audit.record(user.username, user.role, "recovery_key_download",
+                     detail=f"split recovery kit downloaded: {n} shares, any {k} rebuild the key")
+        return Response(content=buf.getvalue(), media_type="application/zip",
+                        headers={"Content-Disposition": f'attachment; filename="vaqard-recovery-shares-{slug}.zip"'})
 
     @app.post("/api/recovery-key/confirm")
     def recovery_key_confirm(body: RecoveryConfirmBody, user: Annotated[User, Depends(require("admin.manage"))]):
@@ -512,10 +570,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         throttle("otp", f"recovery:{user.username}", user)
         if recovery_key_state() != "issued":
             raise HTTPException(409, "Download the recovery key first")
-        hex_key = settings.master_key_file.read_text().strip().lower()
-        if not hmac.compare_digest(body.last_chars.strip().lower(), hex_key[-8:]):
+        split = db.one("SELECT value FROM app_settings WHERE key = 'recovery_check'")
+        expect = split["value"] if split else settings.master_key_file.read_text().strip().lower()[-8:]
+        if not hmac.compare_digest(body.last_chars.strip().lower(), expect):
             audit.record(user.username, user.role, "recovery_key_confirm", detail="failed: characters did not match")
-            raise HTTPException(422, "Those characters don't match. Open the file you downloaded and type its last 8.")
+            raise HTTPException(422, "Those characters don't match. Open the file you downloaded (share 1 for a split kit) and type the last 8 characters of the key line.")
         with db.tx() as c:
             c.execute("INSERT OR REPLACE INTO app_settings VALUES ('recovery_key', 'confirmed')")
         audit.record(user.username, user.role, "recovery_key_confirm", detail="admin confirmed the key is stored safely")
@@ -674,13 +733,19 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                          "denied: ciphertext missing")
             raise HTTPException(410, "Ciphertext missing from the vault")
         when = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+        ref = leaktrace.new_code() if settings.on("leak_tracer") else ""
         try:  # compulsory: every copy carries who and when; a file that can't be stamped is not sent at all
-            data, mime = watermark.apply(data, row["mime"], user.username, when, action)
+            data, mime = watermark.apply(data, row["mime"], user.username, when, action, ref)
+            if ref:
+                try:
+                    data = leaktrace.embed(data, mime, ref)
+                except Exception as exc:  # noqa: BLE001 - never send a copy without its trace code
+                    raise watermark.WatermarkError(f"trace mark: {exc}") from exc
         except watermark.WatermarkError as exc:
             audit.record(user.username, user.role, f"{action}_denied", doc_id, doc["filename"],
                          f"denied: watermark failed ({str(exc)[:80]})")
             raise HTTPException(422, "This file could not be watermarked, so it cannot be opened. Ask HR to re-upload it.")
-        detail = "allowed; watermarked" + (f"; approved ticket #{ticket}" if ticket else "")
+        detail = "allowed; watermarked" + (f"; approved ticket #{ticket}" if ticket else "") + (f"; trace={ref}" if ref else "")
         audit.record(user.username, user.role, action, doc_id, doc["filename"], detail)
         disp = "attachment" if action == "download" else "inline"
         filename = doc["filename"] if mime == row["mime"] else doc["filename"].rsplit(".", 1)[0] + ".png"
@@ -742,6 +807,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                    for h in hits if h["id"] in docs]
         if not reads and extra.get("answer"):
             extra["answer"] = None
+        if alerts and results:
+            alerts.on_search(user.username, [r["document"]["id"] for r in results])
         if extra.get("answer") and len(results) < len(hits):
             extra["answer"] = None  # the answer was built from a file this user may no longer see: never return it
         if q:

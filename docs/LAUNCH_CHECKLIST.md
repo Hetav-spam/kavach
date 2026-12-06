@@ -39,6 +39,10 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 - [ ] Master key escrow procedure per customer (lost key = lost data): runbook + owner sign-off
 - [ ] Encrypted off-site backups of `/data` (vault + DB) per install; restore drill done once
 
+- [ ] Breach kit (`breach_kit`): a lawyer reviews the Word templates (Board intimation, 72-hour report, per-person notice, CERT-In fields) before a customer relies on them
+- [ ] Insider alerts (`insider_alerts`): each install sets office hours/time zone if not IST Mon-Sat, gives admins an email so alerts reach them, and plants at least one decoy file after go-live
+- [ ] Split recovery key (`split_recovery`): owner decides whether it is on for customers; the runbook explains how to rebuild the key from shares (`scripts/recover_key.py`) and a restore drill is done once with shares
+
 ## 3. Per-company server
 - [x] Server per customer priced: Hostinger KVM 1/2/4 by tier, platform fee ₹2,699 (Starter, Business), ≥ 50% worst case (pricing §0)
 - [ ] Owner confirms the platform fee and India-only hosting
@@ -76,7 +80,7 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 
 ## 6. Apps
 - [x] Installable app on desktop (Chrome/Edge), Android (Chrome) and iPhone/iPad (Safari Add to Home Screen): manifest scoped to `/app`, install button on sign-in, steps on /download
-- [ ] Store apps, only if wanted: Google Play ($25 once) and Apple App Store ($99/year) developer accounts (owner decides, costs money), then Capacitor or Tauri wrappers around the same web app
+- [ ] Native apps (owner, 6 Dec): Google Play account exists; Apple Developer Program ($99/year) after first revenue, needed for iOS/iPadOS and for notarising the macOS app; Windows code-signing certificate before wide release
 - [ ] Test the install on a real iPhone and Android phone against vaqard.vaquah.in
 
 ## Finale change (5 Dec)
