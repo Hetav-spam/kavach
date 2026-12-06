@@ -31,7 +31,7 @@ def test_billing_page_and_office_hours_lock(client, env):
     pay(client, env, signup(client, env))
     csrf = billing_login(client, env)
     page = client.get("/billing")
-    assert page.status_code == 200 and "Starter" in page.text and "Mon–Sat, 09:00–19:00" in page.text
+    assert page.status_code == 200 and "Basic" in page.text and "Mon–Sat, 09:00–19:00" in page.text
     days = ["0", "1", "2", "3", "4"]
     r = client.post("/billing/hours", data={"csrf": csrf, "days": days, "start": "10:00", "end": "18:00"},
                     follow_redirects=False)

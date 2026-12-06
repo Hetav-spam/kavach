@@ -82,7 +82,11 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 - [x] Recovery Kit merged (PR 25, ADR-0006): the owner holds the master key, which a backup restore needs
 - [x] UPI AutoPay renewals built (Razorpay Subscriptions; mandate re-approval when the amount changes; hand renewal cancels the mandate)
 - [ ] Enable Subscriptions on the Razorpay account and add the `subscription.*` webhook events (authenticated, activated, charged, pending, halted, cancelled, completed)
-- [ ] Owner approves the 6 Dec prices (Starter ₹49/₹44 + ₹1,999, Business ₹79/₹69 + ₹2,499, Enterprise ₹119/₹105, Enterprise Plus ₹105/₹95; `costing/oracle_per_install.py`)
+- [x] Owner approved the 6 Dec prices (21:47) and added Starter for under 50 (₹169/₹149 + ₹2,199, at least 10 billed); the 50–200 plan is now Basic (key `starter` kept)
+- [ ] Website shows the approved plans (Starter, Basic, Business, Enterprise, Enterprise Plus) and flips `PRICING.published`
+- [ ] Website and order form say "billed for at least 50 / 75 / 300 / 1,500 employees"; seat adds pro-rata, removals at renewal; refund is first purchase only
+- [x] CI private mode built behind repo variables (`CI_MODE`, `LINUX_RUNNER`); off while public
+- [ ] If the repo goes private: follow runbooks/ci-private-mode.md (private first, then the runner, then the variables)
 - [ ] Plans and seat limits enforced by the API (Invaq `packages/billing` pattern)
 - [ ] Razorpay checkout + signed webhook (owner, 6 Dec: Razorpay replaces BillDesk); invoices with GST
 - [ ] Trial length and what happens when it ends
