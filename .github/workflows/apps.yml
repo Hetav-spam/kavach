@@ -57,7 +57,10 @@ jobs:
       - run: pnpm --filter @kavach/mobile sync
       - name: xcodebuild
         working-directory: apps/mobile/ios/App
-        run: xcodebuild -project App.xcodeproj -target App -sdk iphonesimulator -configuration Debug CODE_SIGNING_ALLOWED=NO build
+        # A scheme build (not -target), so the Swift package products' module maps are generated first.
+        run: |
+          xcodebuild -project App.xcodeproj -scheme App -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
 
   desktop:
     name: Desktop (${{ matrix.os }})
