@@ -9,6 +9,8 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 - [x] No default accounts in production: a fresh install shows first-time setup (company + first admin)
 - [ ] kavach.vaquah.in carries finale demo accounts (emp.riya, emp.arjun, hr.ops, hr.fin, admin2; shared password) and 10 fictional samples: deactivate the accounts after the finale, and reset the vault before a real company uses it
 - [x] Admin People page: employees, accounts, roles, deactivate, reset password (temporary, must change)
+- [x] Company-defined role ladder and permission matrix (Roles and permissions page; `test_roles_permissions.py`); employees upload only on an HR upload request
+- [ ] kavach.vaquah.in: after deploying the roles PR, check the live roles upgraded (Roles and permissions page shows Employee, HR, Admin with view/download ticked) and the old employee-upload switch is gone
 - [x] Password policy (≥ 10 chars, not the username), Argon2id, lockout after 5 failures for 15 min
 - [x] Sessions end on password change, reset, deactivation, role change and "sign out everywhere"
 - [ ] Email for password reset and invites (Resend, as Invaq) instead of admin-typed temporary passwords
@@ -22,6 +24,7 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 - [ ] kavach.vaquah.in: after deploying this release the admin sees the recovery key step once; download it there, then confirm
 - [ ] Each install: `KAVACH_SETUP_CODE` of 12+ characters in `/opt/kavach/.env` before first start (provisioning)
 
+
 ## 2. Data protection and compliance (DPDP Act 2023)
 - [ ] Privacy policy, terms, refund policy, cookie notice pages (Invaq `apps/site` pattern); lawyer review
 - [ ] Data processing agreement template for customer companies (Kavach is their processor)
@@ -29,6 +32,10 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 - [ ] Employee data export and deletion on request (crypto-shred exists; add an export ZIP)
 - [ ] Master key escrow procedure per customer (lost key = lost data): runbook + owner sign-off
 - [ ] Encrypted off-site backups of `/data` (vault + DB) per install; restore drill done once
+
+- [ ] Breach kit (`breach_kit`): a lawyer reviews the Word templates (Board intimation, 72-hour report, per-person notice, CERT-In fields) before a customer relies on them
+- [ ] Insider alerts (`insider_alerts`): each install sets office hours/time zone if not IST Mon-Sat, gives admins an email so alerts reach them, and plants at least one decoy file after go-live
+- [ ] Split recovery key (`split_recovery`): owner decides whether it is on for customers; the runbook explains how to rebuild the key from shares (`scripts/recover_key.py`) and a restore drill is done once with shares
 
 ## 3. Per-company server
 - [x] Server per customer priced: Hostinger KVM 1/2/4 by tier, platform fee ₹2,699 (Starter, Business), ≥ 50% worst case (pricing §0)
@@ -46,6 +53,9 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 - [ ] Update procedure (pull image, migrate, roll back) tested on a staging install
 
 ## 4. Billing
+- [ ] Control plane (production plan §4, §4b): pay first, then provision the company's Oracle server; scale-to-zero with the wake gate; renewal reminders (day −30/−14/−7/−3/−1), grace 7 days, read-only to day 30, server stopped on day 30, deleted on day 90 with a deletion certificate
+- [ ] Oracle Pay As You Go tenancy for Harkeswanen (Mumbai home region, Hyderabad for backups); measure VM wake time (target < 60 s)
+- [ ] Owner approves the 6 Dec prices (Starter ₹49/₹44 + ₹1,999, Business ₹79/₹69 + ₹2,499, Enterprise ₹119/₹105, Enterprise Plus ₹105/₹95; `costing/oracle_per_install.py`)
 - [ ] Plans and seat limits enforced by the API (Invaq `packages/billing` pattern)
 - [ ] BillDesk checkout + signed webhook (owner setting up the account); invoices with GST
 - [ ] Trial length and what happens when it ends
@@ -67,7 +77,7 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 
 ## 6. Apps
 - [x] Installable app on desktop (Chrome/Edge), Android (Chrome) and iPhone/iPad (Safari Add to Home Screen): manifest scoped to `/app`, install button on sign-in, steps on /download
-- [ ] Store apps, only if wanted: Google Play ($25 once) and Apple App Store ($99/year) developer accounts (owner decides, costs money), then Capacitor or Tauri wrappers around the same web app
+- [ ] Native apps (owner, 6 Dec): Google Play account exists; Apple Developer Program ($99/year) after first revenue, needed for iOS/iPadOS and for notarising the macOS app; Windows code-signing certificate before wide release
 - [ ] Test the install on a real iPhone and Android phone against kavach.vaquah.in
 
 ## Finale change (5 Dec)

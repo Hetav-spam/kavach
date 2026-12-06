@@ -5,11 +5,11 @@ import { useAuth, type OtpPending } from "../auth";
 import { StackedLogo, Wordmark } from "../components/Logo";
 import { OtpStep } from "../components/OtpStep";
 
-/** First run of a new install: create the company and its first admin. The server refuses once any user exists. */
+/** First run of a new install: create the company and its first account, at the top of the role ladder. The server refuses once any user exists. */
 export function Setup() {
   const { finish, refreshConfig, config } = useAuth();
   const emailOtp = !!config?.features.email_otp;
-  const [f, setF] = useState({ company: "", name: "", email: "", username: "", password: "", confirm: "", employee_id: "", department: "", setup_code: "" });
+  const [f, setF] = useState({ company: "", name: "", email: "", username: "", password: "", confirm: "", employee_id: "", department: "", setup_code: "", role_label: "" });
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [pending, setPending] = useState<OtpPending | null>(null);
@@ -17,7 +17,7 @@ export function Setup() {
 
   const enter = async () => {
     await refreshConfig();
-    location.hash = "#/people";
+    location.hash = "#/roles";
   };
 
   const submit = async (e: FormEvent) => {
@@ -45,11 +45,11 @@ export function Setup() {
         <div className="login-panel-copy">
           <span className="eyebrow-gold">First-time setup</span>
           <h1>Your company's own vault, in one step.</h1>
-          <p>This server belongs to one company. You become its first admin, then add HR staff and employees from People.</p>
+          <p>This server belongs to one company. You take the top role, shape your own ladder of roles and what each may do, then add people.</p>
         </div>
         <ol className="setup-steps">
           <li><Building2 size={18} /><span><b>Name the company</b> as staff will see it.</span></li>
-          <li><KeyRound size={18} /><span><b>Create the admin account.</b> Passwords are stored as Argon2id hashes.</span></li>
+          <li><KeyRound size={18} /><span><b>Create your account</b> with your own title. Passwords are stored as Argon2id hashes.</span></li>
           {emailOtp && <li><MailCheck size={18} /><span><b>Confirm your email</b> with a one-time code.</span></li>}
           <li><ShieldCheck size={18} /><span><b>Done.</b> Setup closes for good once an account exists.</span></li>
         </ol>
@@ -87,10 +87,16 @@ export function Setup() {
                 )}
               </fieldset>
               <fieldset className="field-group">
-                <legend>Your admin account</legend>
-                <label className="field"><span>Full name</span>
-                  <input className="input" value={f.name} onChange={set("name")} required minLength={2} maxLength={80} autoComplete="name" />
-                </label>
+                <legend>Your account</legend>
+                <div className="grid-2">
+                  <label className="field"><span>Full name</span>
+                    <input className="input" value={f.name} onChange={set("name")} required minLength={2} maxLength={80} autoComplete="name" />
+                  </label>
+                  <label className="field"><span>Your title</span>
+                    <input className="input" value={f.role_label} onChange={set("role_label")} required minLength={2} maxLength={60} placeholder="e.g. Director, HR Head" aria-describedby="title-help" />
+                  </label>
+                </div>
+                <small id="title-help" className="muted">Becomes the top role, with every permission. Employee, Clerk, HR and Head of department roles start below it; rename or change them under Roles.</small>
                 <label className="field"><span>Work email{emailOtp ? "" : " (optional)"}</span>
                   <input className="input" type="email" value={f.email} onChange={set("email")} required={emailOtp} maxLength={254} autoComplete="email" />
                   {emailOtp && <small className="muted">We email a sign-in code here now, and on each new browser.</small>}
@@ -118,7 +124,7 @@ export function Setup() {
               </fieldset>
               {error && <div className="callout callout-bad" role="alert">{error}</div>}
               <button className="btn btn-primary btn-lg btn-block" disabled={busy}>
-                {busy ? <><span className="spinner" /> Setting up…</> : "Create company and admin"}
+                {busy ? <><span className="spinner" /> Setting up…</> : "Create company and account"}
               </button>
             </form>
           )}

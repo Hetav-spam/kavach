@@ -4,9 +4,12 @@ import asyncio
 import contextlib
 import hashlib
 import hmac
+import io
 import json
 import logging
 import re
+import sqlite3
+import zipfile
 from datetime import date, datetime, timedelta, timezone
 from typing import Annotated, Callable
 from urllib.parse import quote
@@ -18,10 +21,15 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from . import alerts as alerts_mod
+from . import breach as breach_mod
+from . import leaktrace
+from . import access, org
 from . import otp as otp_mod
 from . import progress as progress_mod
 from . import proofs as proofs_mod
 from . import search as search_mod
+from . import shamir
 from . import watermark
 from .audit import AuditLog, now_iso
 from .auth import (LOCKOUT_MINUTES, LoginRefused, User, authenticate, can_open, hash_password, issue_token,
@@ -82,16 +90,6 @@ class DeleteRequestBody(BaseModel):
     reason: str = Field(min_length=3, max_length=500)
 
 
-class RoleBody(BaseModel):
-    name: str = Field(pattern=r"^[a-z][a-z0-9_-]{1,30}$")
-    search_scope: str = Field(pattern=r"^(own|dept|all)$")
-    permissions: list[str]
-
-
-class EmployeeUploadBody(BaseModel):
-    allowed: bool
-
-
 class SearchModeBody(BaseModel):
     mode: str = Field(pattern=r"^(auto|always|off)$")
 
@@ -113,6 +111,9 @@ class SetupBody(BaseModel):
     employee_id: str = Field(pattern=_EMP_ID)
     department: str = Field(min_length=2, max_length=60)
     setup_code: str = Field(default="", max_length=256)
+    # Title of the first account's role, created at the top of the ladder with every permission. The company names
+    # it (Director, Owner, HR Head, ...); there is no built-in administrator role.
+    role_label: str = Field(default="Administrator", min_length=2, max_length=60)
     email: str | None = Field(None, pattern=_EMAIL, max_length=254)
     device_id: str = _DEVICE
 
@@ -141,6 +142,7 @@ class NewUserBody(BaseModel):
     employee_id: str | None = Field(None, pattern=_EMP_ID)
     temporary_password: str = Field(max_length=256)
     email: str | None = Field(None, pattern=_EMAIL, max_length=254)
+    approvals: list[str] | None = Field(None, max_length=8)  # this person's own approval rules; None = the role's
 
 
 class UserPatch(BaseModel):
@@ -150,6 +152,7 @@ class UserPatch(BaseModel):
     employee_id: str | None = Field(None, pattern=_EMP_ID)
     active: bool | None = None
     email: str | None = Field(None, pattern=_EMAIL, max_length=254)
+    approvals: list[str] | None = Field(None, max_length=8)  # explicit null = back to the role's rules
 
 
 class RecoveryConfirmBody(BaseModel):
@@ -158,9 +161,6 @@ class RecoveryConfirmBody(BaseModel):
 
 class ResetBody(BaseModel):
     temporary_password: str = Field(max_length=256)
-
-
-KNOWN_PERMISSIONS = {"doc.read", "doc.upload", "doc.retype", "audit.read", "doc.delete", "admin.manage"}
 
 
 def master_key_id(jwt_secret: bytes) -> str:
@@ -187,7 +187,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         raise RuntimeError("KAVACH_FEATURES=email_otp needs KAVACH_SMTP_HOST and KAVACH_SMTP_FROM")
     keys = KeyRing(read_master_secret(settings.master_key_file))
     db = Database(settings.db_path)
-    audit = AuditLog(db, keys)
+    audit = (alerts_mod.WatchedAuditLog if settings.on("insider_alerts") else AuditLog)(db, keys)
     _bind_master_key(db, keys.jwt_secret)
     seed_config(db)
     if settings.seed_demo and seed_people(db):
@@ -291,20 +291,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             return False
         return recovery_key_state() != "confirmed"
 
-    def employee_upload_on() -> bool:
-        """Admin setting (off by default): employees may upload documents to their own record."""
-        row = db.one("SELECT value FROM app_settings WHERE key = 'employee_upload'")
-        return bool(row and row["value"] == "1")
-
     def can_upload(user: Annotated[User, Depends(current_user)]) -> User:
-        """HR/admin (doc.upload) for their scope, or an employee for their own record when the admin allows it."""
+        """doc.upload for the role's scope, or an employee answering an open upload request for their own record."""
         if user.must_change_password:
             raise HTTPException(403, "Change your temporary password first")
-        if user.can("doc.upload") or (user.employee_id and employee_upload_on()):
+        if user.can("doc.upload") or org.open_request_count(db, user.employee_id):
             return user
-        reason = "employee uploads are switched off" if user.employee_id else "missing permission doc.upload"
+        reason = "no open upload request" if user.employee_id else "missing permission doc.upload"
         audit.record(user.username, user.role, "denied", detail=f"upload: {reason}")
-        raise HTTPException(403, "Your admin has not allowed employees to upload documents"
+        raise HTTPException(403, "You can upload only when HR has asked you for a document"
                                  if user.employee_id else "Not allowed for your role")
 
     def feature(name: str) -> Callable[[], None]:
@@ -312,6 +307,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             if not settings.on(name):
                 raise HTTPException(404, "Not found")
         return dep
+
+    org.mount(app, db, audit, require, current_user, lambda: doc_types(db))
+    require_any = app.state.require_any
 
     def visible_doc(user: User, doc_id: str, access: str | None = None) -> dict:
         """Return the document if the user's role scope covers it. `access` ("view"/"download") marks a file
@@ -345,7 +343,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "departments": [r["department"] for r in db.all("SELECT DISTINCT department FROM employees ORDER BY 1")],
             "company": _company(),
             "setup_needed": db.one("SELECT 1 FROM users LIMIT 1") is None,
-            "employee_upload": employee_upload_on(),
             "recovery_key_pending": recovery_key_pending(),
             "setup_code_required": True,  # no public sign-up: a fresh install opens only with the server's code
             "setup_locked": len(settings.setup_code) < MIN_SETUP_CODE,
@@ -421,6 +418,20 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         row = db.one("SELECT value FROM app_settings WHERE key = 'company'")
         return row["value"] if row else ""
 
+    alerts = None
+    if settings.on("insider_alerts"):
+        mailer = ((lambda to, subject, text: [otp_mod.send(settings, t, subject, text) for t in to])
+                  if settings.smtp_host and settings.smtp_from else None)
+        alerts = alerts_mod.Alerts(db, audit.record, mailer, _company)
+        audit.watcher = alerts
+        alerts_mod.routes(app, alerts, audit, require, feature)
+
+    if settings.on("breach_kit"):
+        breach_mod.routes(app, breach_mod.BreachKit(db, audit, _company), audit, require, feature)
+
+    if settings.on("leak_tracer"):
+        leaktrace.routes(app, db, audit, require, feature)
+
     @app.post("/api/setup", dependencies=[Depends(ip_limit("setup"))])
     def setup(body: SetupBody):
         """First run only: create the company and its first admin. Refused once any user exists.
@@ -443,11 +454,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             if c.execute("SELECT 1 FROM users LIMIT 1").fetchone():
                 raise HTTPException(409, "Kavach is already set up. Sign in instead.")
             c.execute("INSERT OR REPLACE INTO app_settings VALUES ('company', ?)", (body.company.strip(),))
+            top = org.slug(body.role_label)
+            if access.role_row(c, top):
+                raise HTTPException(409, f"{body.role_label.strip()} is already a role on the ladder. Choose another title.")
+            top_rank = (c.execute("SELECT MAX(rank) FROM roles").fetchone()[0] or 0) + 10
+            c.execute("INSERT INTO roles (name, search_scope, permissions, rank, label, description) VALUES"
+                      " (?, 'all', ?, ?, ?, 'Created at setup: every permission.')",
+                      (top, json.dumps(sorted(access.KNOWN)), top_rank, body.role_label.strip()))
             c.execute("INSERT OR IGNORE INTO employees VALUES (?,?,?)",
                       (body.employee_id, body.name.strip(), body.department.strip()))
             c.execute("INSERT INTO users (username, name, password_hash, role, department, employee_id, created_at,"
                       " email) VALUES (?,?,?,?,?,?,?,?)",
-                      (body.username, body.name.strip(), pw, "admin", body.department.strip(), body.employee_id,
+                      (body.username, body.name.strip(), pw, top, body.department.strip(), body.employee_id,
                        now_iso(), body.email.strip().lower() if body.email else None))
         user = load_user_or_401(body.username)
         audit.record(user.username, user.role, "setup", detail=f"company={body.company.strip()}")
@@ -462,7 +480,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     # ---- recovery key: shown once, then never again ----------------------------------------------------------------
     @app.get("/api/recovery-key")
-    def recovery_key(user: Annotated[User, Depends(require("admin.manage"))]):
+    def recovery_key(user: Annotated[User, Depends(require("admin.manage"))],
+                     shares: int | None = Query(None, ge=2, le=10), threshold: int | None = Query(None, ge=2, le=10)):
         """The install's master key as a recovery kit. Downloadable until an admin confirms it is stored safely;
         after that Kavach never serves it again (it stays only in the server's secrets/ folder and with the company)."""
         if not recovery_key_pending():
@@ -470,6 +489,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             raise HTTPException(410, "The recovery key was already saved and confirmed. Kavach cannot show it again.")
         hex_key = settings.master_key_file.read_text().strip()
         company, ts = _company(), now_iso()
+        if shares is not None or threshold is not None:
+            return split_recovery_kit(user, hex_key, company, ts, shares or 5, threshold or 3)
         kit = (f"KAVACH RECOVERY KEY\n===================\n\nCompany:  {company}\nCreated:  {ts}\n"
                f"Key ID:   {master_key_id(keys.jwt_secret)}\n\nRecovery key (64 characters):\n\n    {hex_key}\n\n"
                "This key is the only way to decrypt your company's documents. Kavach does not keep a copy and cannot "
@@ -480,10 +501,45 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                "restore your /data backup, then start Kavach.\n")
         with db.tx() as c:
             c.execute("INSERT OR REPLACE INTO app_settings VALUES ('recovery_key', 'issued')")
+            c.execute("DELETE FROM app_settings WHERE key = 'recovery_check'")  # whole key: confirm its last 8
         audit.record(user.username, user.role, "recovery_key_download", detail="recovery kit downloaded")
         name = f"kavach-recovery-key-{re.sub(r'[^A-Za-z0-9]+', '-', company).strip('-').lower() or 'company'}.txt"
         return Response(content=kit, media_type="text/plain; charset=utf-8",
                         headers={"Content-Disposition": f'attachment; filename="{name}"'})
+
+    def split_recovery_kit(user: User, hex_key: str, company: str, ts: str, n: int, k: int) -> Response:
+        """KAVACH_FEATURES=split_recovery: the key as n shares, any k of which rebuild it (Shamir, GF(256)).
+        Each share goes to a different person; no single share reveals anything about the key."""
+        if not settings.on("split_recovery"):
+            raise HTTPException(404, "Not found")
+        if k > n:
+            raise HTTPException(422, "The threshold cannot be more than the number of shares")
+        key_id = master_key_id(keys.jwt_secret)
+        lines = [shamir.encode(k, x, key_id, y) for x, y in shamir.split(bytes.fromhex(hex_key), n, k)]
+        slug = re.sub(r"[^A-Za-z0-9]+", "-", company).strip("-").lower() or "company"
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+            for x, line in enumerate(lines, 1):
+                z.writestr(f"kavach-recovery-share-{x}-of-{n}-{slug}.txt", (
+                    f"KAVACH RECOVERY SHARE {x} OF {n}\n===============================\n\nCompany:   {company}\n"
+                    f"Created:   {ts}\nKey ID:    {key_id}\nThreshold: any {k} of the {n} shares rebuild the key\n\n"
+                    f"Share {x}:\n\n    {line}\n\n"
+                    f"Give this file to ONE person only (for example one director). Alone it reveals nothing about the "
+                    f"key. Any {k} shares together rebuild it; with fewer than {k}, the company's documents cannot be "
+                    "decrypted, and Kavach keeps no copy.\n\nStore it offline: a password manager or a sealed printout. "
+                    "Never email it or put several shares in the same place.\n\n"
+                    f"To restore: bring any {k} shares to the new server and run\n"
+                    "    python scripts/recover_key.py share-a.txt share-b.txt share-c.txt > secrets/master_key\n"
+                    "then restore your /data backup and start Kavach. The script checks the key ID before writing.\n"))
+            z.writestr("README.txt", f"{n} shares, threshold {k}. Hand each share file to a different person, then "
+                                     "delete this ZIP from this computer.\n")
+        with db.tx() as c:
+            c.execute("INSERT OR REPLACE INTO app_settings VALUES ('recovery_key', 'issued')")
+            c.execute("INSERT OR REPLACE INTO app_settings VALUES ('recovery_check', ?)", (lines[0][-8:],))
+        audit.record(user.username, user.role, "recovery_key_download",
+                     detail=f"split recovery kit downloaded: {n} shares, any {k} rebuild the key")
+        return Response(content=buf.getvalue(), media_type="application/zip",
+                        headers={"Content-Disposition": f'attachment; filename="kavach-recovery-shares-{slug}.zip"'})
 
     @app.post("/api/recovery-key/confirm")
     def recovery_key_confirm(body: RecoveryConfirmBody, user: Annotated[User, Depends(require("admin.manage"))]):
@@ -492,10 +548,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         throttle("otp", f"recovery:{user.username}", user)
         if recovery_key_state() != "issued":
             raise HTTPException(409, "Download the recovery key first")
-        hex_key = settings.master_key_file.read_text().strip().lower()
-        if not hmac.compare_digest(body.last_chars.strip().lower(), hex_key[-8:]):
+        split = db.one("SELECT value FROM app_settings WHERE key = 'recovery_check'")
+        expect = split["value"] if split else settings.master_key_file.read_text().strip().lower()[-8:]
+        if not hmac.compare_digest(body.last_chars.strip().lower(), expect):
             audit.record(user.username, user.role, "recovery_key_confirm", detail="failed: characters did not match")
-            raise HTTPException(422, "Those characters don't match. Open the file you downloaded and type its last 8.")
+            raise HTTPException(422, "Those characters don't match. Open the file you downloaded (share 1 for a split kit) and type the last 8 characters of the key line.")
         with db.tx() as c:
             c.execute("INSERT OR REPLACE INTO app_settings VALUES ('recovery_key', 'confirmed')")
         audit.record(user.username, user.role, "recovery_key_confirm", detail="admin confirmed the key is stored safely")
@@ -503,7 +560,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.get("/api/me")
     def me(user: Annotated[User, Depends(current_user)]):
-        return user.public()
+        return {**user.public(), "open_upload_requests": org.open_request_count(db, user.employee_id)}
 
     @app.post("/api/me/password")
     def change_password(body: PasswordBody, user: Annotated[User, Depends(current_user)]):
@@ -537,7 +594,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return [_doc_json(r) for r in db.all(f"{DOC_COLUMNS} WHERE {cond} ORDER BY d.created_at DESC", params)]
 
     @app.get("/api/employees")
-    def employees(user: Annotated[User, Depends(require("doc.upload"))]):
+    def employees(user: Annotated[User, Depends(require_any("doc.upload", "upload.request", "people.manage"))]):
         if user.search_scope == "all":
             rows = db.all("SELECT * FROM employees ORDER BY department, name")
         else:
@@ -547,19 +604,35 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.post("/api/documents")
     async def upload(user: Annotated[User, Depends(can_upload)], file: UploadFile = File(...),
                      owner_employee_id: str = Form(...), doc_type: str | None = Form(None),
-                     expires_at: str | None = Form(None)):
+                     expires_at: str | None = Form(None), request_id: int | None = Form(None)):
         throttle("upload", user.username, user)
-        self_upload = not user.can("doc.upload")  # an employee, allowed by the admin setting
-        if self_upload and owner_employee_id != user.employee_id:
-            audit.record(user.username, user.role, "denied",
-                         detail=f"upload for {owner_employee_id[:32]}: employees can only upload to their own record")
-            raise HTTPException(403, "You can only upload documents to your own record")
+        self_upload = not user.can("doc.upload")  # an employee answering an upload request
+        req = None
+        if self_upload:
+            if owner_employee_id != user.employee_id:
+                audit.record(user.username, user.role, "denied",
+                             detail=f"upload for {owner_employee_id[:32]}: employees can only upload to their own record")
+                raise HTTPException(403, "You can only upload documents to your own record")
+            req = org.open_request(db, request_id, user.employee_id) if request_id else None
+            if req is None:
+                audit.record(user.username, user.role, "denied", detail=f"upload: request #{request_id} not open for you")
+                raise HTTPException(403, "That upload request is closed or expired. Ask HR for a new one.")
+            with db.tx() as c:  # claim it first, so one request can never take two uploads
+                if c.execute("UPDATE upload_requests SET status = 'fulfilled', closed_by = ?, closed_at = ?"
+                             " WHERE id = ? AND status = 'open'", (user.username, now_iso(), req["id"])).rowcount == 0:
+                    raise HTTPException(409, "That upload request was just used")
+            doc_type = req["doc_type"] or doc_type
         owner = db.one("SELECT department FROM employees WHERE employee_id = ?", (owner_employee_id,))
         if owner is None:
             raise HTTPException(422, "Unknown employee")
         if not self_upload and user.search_scope != "all" and owner["department"] != user.department:
             audit.record(user.username, user.role, "denied", detail=f"upload for {owner_employee_id} outside dept")
             raise HTTPException(403, "You can only upload for your own department")
+        ticket = 0 if self_upload else org.take_approval(db, user, "doc.upload", employee_id=owner_employee_id)
+        if ticket is None:
+            audit.record(user.username, user.role, "denied",
+                         detail=f"upload for {owner_employee_id}: needs an approved request")
+            raise HTTPException(403, "Your role needs approval before each upload. Ask on the Approvals page.")
         if expires_at:
             if not settings.on("retention"):
                 expires_at = None
@@ -576,7 +649,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                                                  owner_employee_id=owner_employee_id, uploaded_by=user.username,
                                                  doc_type=doc_type or None, expires_at=expires_at)
         except VaultError as exc:
+            if ticket:  # give the approval back so the upload can be retried
+                with db.tx() as c:
+                    c.execute("UPDATE approval_requests SET status = 'approved', used_at = NULL WHERE id = ?", (ticket,))
+            if req:  # give the request back so the employee can try again
+                with db.tx() as c:
+                    c.execute("UPDATE upload_requests SET status = 'open', closed_by = NULL, closed_at = NULL"
+                              " WHERE id = ?", (req["id"],))
             raise HTTPException(422, str(exc))
+        if req:
+            with db.tx() as c:
+                c.execute("UPDATE upload_requests SET doc_id = ? WHERE id = ?", (stored.doc_id, req["id"]))
         if rag:
             rag.index_async(stored.doc_id)  # Gemini embeddings in the background; upload does not wait
         c = stored.classification
@@ -584,7 +667,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         masked = f"; masked aadhaar={stored.masked['aadhaar']} pan={stored.masked['pan']}" if stored.masked else ""
         audit.record(user.username, user.role, "upload", doc["id"], doc["filename"],
                      f"type={c.doc_type} via {c.source}; scan={doc['is_scan']}; ocr_chars={doc['ocr_chars']}{masked}"
-                     f"{'; self-submitted' if self_upload else ''}")
+                     + (f"; self-submitted for request #{req['id']}" if req else "")
+                     + (f"; approved ticket #{ticket}" if ticket else ""))
         return {**doc, "classification": {"doc_type": c.doc_type, "source": c.source, "confidence": c.confidence,
                                           "matched": c.matched}, "masked": stored.masked}
 
@@ -593,15 +677,30 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         doc = visible_doc(user, doc_id)
         if body.doc_type not in doc_types(db):
             raise HTTPException(422, "Unknown document type")
+        ticket = org.take_approval(db, user, "doc.retype", doc_id=doc_id)
+        if ticket is None:
+            audit.record(user.username, user.role, "denied", doc_id, doc["filename"], "retype: needs an approved request")
+            raise HTTPException(403, "Your role needs approval to change this type. Ask on the Approvals page.")
         with db.tx() as c:
             c.execute("UPDATE documents SET doc_type = ?, type_source = 'manual', type_confidence = 1 WHERE id = ?",
                       (body.doc_type, doc_id))
-        audit.record(user.username, user.role, "retype", doc_id, doc["filename"], f"{doc['doc_type']} → {body.doc_type}")
+        audit.record(user.username, user.role, "retype", doc_id, doc["filename"], f"{doc['doc_type']} → {body.doc_type}"
+                     + (f"; approved ticket #{ticket}" if ticket else ""))
         return _doc_json(db.one(f"{DOC_COLUMNS} WHERE d.id = ?", (doc_id,)))
 
     def _serve(doc_id: str, user: User, action: str) -> Response:
         throttle("download", user.username, user)
+        if not user.can(f"doc.{action}"):  # the role may list documents but not open or download them
+            row = db.one("SELECT filename FROM documents WHERE id = ?", (doc_id,))
+            audit.record(user.username, user.role, f"{action}_denied", doc_id[:64], row["filename"] if row else None,
+                         f"denied: role lacks doc.{action}")
+            raise HTTPException(403, f"Your role is not allowed to {action} documents")
         doc = visible_doc(user, doc_id, action)
+        ticket = org.take_approval(db, user, f"doc.{action}", doc_id=doc_id)
+        if ticket is None:
+            audit.record(user.username, user.role, f"{action}_denied", doc_id, doc["filename"],
+                         "denied: needs an approved request")
+            raise HTTPException(403, f"Your role needs approval to {action} this document. Ask on the Approvals page.")
         try:
             data, row = open_plaintext(db, keys, settings, doc_id)
         except InvalidTag:
@@ -612,13 +711,19 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                          "denied: ciphertext missing")
             raise HTTPException(410, "Ciphertext missing from the vault")
         when = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+        ref = leaktrace.new_code() if settings.on("leak_tracer") else ""
         try:  # compulsory: every copy carries who and when; a file that can't be stamped is not sent at all
-            data, mime = watermark.apply(data, row["mime"], user.username, when, action)
+            data, mime = watermark.apply(data, row["mime"], user.username, when, action, ref)
+            if ref:
+                try:
+                    data = leaktrace.embed(data, mime, ref)
+                except Exception as exc:  # noqa: BLE001 - never send a copy without its trace code
+                    raise watermark.WatermarkError(f"trace mark: {exc}") from exc
         except watermark.WatermarkError as exc:
             audit.record(user.username, user.role, f"{action}_denied", doc_id, doc["filename"],
                          f"denied: watermark failed ({str(exc)[:80]})")
             raise HTTPException(422, "This file could not be watermarked, so it cannot be opened. Ask HR to re-upload it.")
-        detail = "allowed; watermarked"
+        detail = "allowed; watermarked" + (f"; approved ticket #{ticket}" if ticket else "") + (f"; trace={ref}" if ref else "")
         audit.record(user.username, user.role, action, doc_id, doc["filename"], detail)
         disp = "attachment" if action == "download" else "inline"
         filename = doc["filename"] if mime == row["mime"] else doc["filename"].rsplit(".", 1)[0] + ".png"
@@ -650,6 +755,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         q = " ".join(q.split())  # control characters and runs of whitespace collapse to one space
         if q:
             throttle("search", user.username, user)
+        ticket = org.take_approval(db, user, "doc.search") if q else 0
+        if ticket is None:
+            audit.record(user.username, user.role, "denied", detail=f'search q="{q[:120]}": needs an approved request')
+            raise HTTPException(403, "Your account needs approval before each search. Ask on the Approvals page.")
         extra: dict = {}
         guarded = 0
         with rag.meter.track("search") if rag else contextlib.nullcontext():
@@ -670,8 +779,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             cond, params = visible_clause(user, "d")  # re-checked here too, so a cached hit can never leak
             docs = {r["id"]: _doc_json(r)
                     for r in db.all(f"{DOC_COLUMNS} WHERE d.id IN ({marks}) AND {cond}", (*ids, *params))}
-        results = [{"document": docs[h["id"]], "score": h["score"], "snippet_html": h["snippet_html"]}
+        # Snippets and answers are document text: only for roles that may open documents.
+        reads = user.can("doc.view")
+        results = [{"document": docs[h["id"]], "score": h["score"], "snippet_html": h["snippet_html"] if reads else ""}
                    for h in hits if h["id"] in docs]
+        if not reads and extra.get("answer"):
+            extra["answer"] = None
+        if alerts and results:
+            alerts.on_search(user.username, [r["document"]["id"] for r in results])
         if extra.get("answer") and len(results) < len(hits):
             extra["answer"] = None  # the answer was built from a file this user may no longer see: never return it
         if q:
@@ -679,7 +794,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             if extra and guarded:
                 via += f" outside_scope_terms={guarded}"
             audit.record(user.username, user.role, "search",
-                         detail=f'q="{q[:120]}" scope={user.search_scope} results={len(results)}{via}')
+                         detail=f'q="{q[:120]}" scope={user.search_scope} results={len(results)}{via}'
+                                + (f"; approved ticket #{ticket}" if ticket else ""))
         return {"query": q, "scope": user.search_scope, "total": len(results), "results": results, **extra}
 
     @app.get("/api/search/status", dependencies=[Depends(feature("rag_search"))])
@@ -702,7 +818,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return {"total": total, "entries": entries}
 
     @app.get("/api/audit/export.xlsx")
-    def audit_export(user: Annotated[User, Depends(require("audit.read"))], action: str | None = None,
+    def audit_export(user: Annotated[User, Depends(require("audit.export"))], action: str | None = None,
                      outcome: str | None = Query(None, pattern=r"^(allowed|denied)$")):
         """The audit log as an Excel file, with the same filters as the Audit page. The export is itself audited."""
         from .audit_export import build_xlsx  # openpyxl loaded only when someone exports
@@ -827,23 +943,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def retention_purge(user: Annotated[User, Depends(require("admin.manage"))]):
         return {"purged": purge_expired(user.username, user.role)}
 
-    @app.get("/api/roles", dependencies=[Depends(feature("roles_ui"))])
-    def roles(user: Annotated[User, Depends(require("admin.manage"))]):
-        return [{"name": r["name"], "search_scope": r["search_scope"], "permissions": json.loads(r["permissions"])}
-                for r in db.all("SELECT * FROM roles ORDER BY rowid")]
-
-    @app.post("/api/roles", dependencies=[Depends(feature("roles_ui"))])
-    def create_role(body: RoleBody, user: Annotated[User, Depends(require("admin.manage"))]):
-        bad = set(body.permissions) - KNOWN_PERMISSIONS
-        if bad:
-            raise HTTPException(422, f"Unknown permissions: {sorted(bad)}")
-        if db.one("SELECT 1 FROM roles WHERE name = ?", (body.name,)):
-            raise HTTPException(409, "Role already exists")
-        with db.tx() as c:
-            c.execute("INSERT INTO roles VALUES (?,?,?)", (body.name, body.search_scope, json.dumps(body.permissions)))
-        audit.record(user.username, user.role, "role_create", detail=f"{body.name} scope={body.search_scope}")
-        return body.model_dump()
-
     @app.get("/api/doc-types", dependencies=[Depends(feature("types_ui"))])
     def list_types(user: Annotated[User, Depends(require("admin.manage"))]):
         return [{"name": k, "keywords": v} for k, v in doc_types(db).items()]
@@ -859,37 +958,67 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         audit.record(user.username, user.role, "type_create", detail=f"{name}: {', '.join(kws)}")
         return {"name": name, "keywords": kws}
 
-    # ---- people (admin) ----------------------------------------------------------------------------------------
-    def _role_exists(name: str) -> None:
-        if not db.one("SELECT 1 FROM roles WHERE name = ?", (name,)):
-            raise HTTPException(422, f"Unknown role {name}")
-
-    def _employee_exists(employee_id: str | None) -> None:
-        if employee_id and not db.one("SELECT 1 FROM employees WHERE employee_id = ?", (employee_id,)):
+    # ---- people ------------------------------------------------------------------------------------------------
+    # people.manage: add and edit employees and accounts. A manager works only on levels below their own (holders
+    # of roles.manage also on their own level) and, unless their role sees all departments, only in their department.
+    def _employee_exists(employee_id: str | None) -> sqlite3.Row | None:
+        if not employee_id:
+            return None
+        row = db.one("SELECT * FROM employees WHERE employee_id = ?", (employee_id,))
+        if row is None:
             raise HTTPException(422, f"Unknown employee {employee_id}")
+        return row
 
-    def _active_admins(c, excluding: str) -> int:
-        rows = c.execute("SELECT r.permissions FROM users u JOIN roles r ON r.name = u.role"
-                         " WHERE u.active = 1 AND u.username != ?", (excluding,)).fetchall()
-        return sum("admin.manage" in json.loads(r["permissions"]) for r in rows)
+    def _refuse(user: User, what: str):
+        audit.record(user.username, user.role, "denied", detail=what)
+        raise HTTPException(403, what[0].upper() + what[1:])
 
-    _USER_FIELDS = ("SELECT username, name, role, department, employee_id, active, must_change_password,"
-                    " locked_until, created_at, email FROM users")
+    def _check_dept(user: User, department: str | None, what: str) -> None:
+        if user.search_scope != "all" and department is not None and department != user.department:
+            _refuse(user, f"{what}: outside your department")
+
+    def _check_role(user: User, role: str, what: str) -> None:
+        with db.lock:
+            if access.role_row(db.conn, role) is None:
+                raise HTTPException(422, f"Unknown role {role}")
+            if not access.can_assign(db.conn, user.role, user.permissions, role):
+                _refuse(user, f"{what}: {role} is not below your level")
+
+    _USER_FIELDS = ("SELECT u.username, u.name, u.role, r.label AS role_label, r.rank, u.department, u.employee_id,"
+                    " u.active, u.must_change_password, u.locked_until, u.created_at, u.email, u.approvals_override,"
+                    " r.approvals AS role_approvals, r.permissions AS role_permissions FROM users u"
+                    " JOIN roles r ON r.name = u.role")
 
     def _user_json(row) -> dict:
         d = dict(row)
         d["active"], d["must_change_password"] = bool(d["active"]), bool(d["must_change_password"])
+        override, perms = d.pop("approvals_override"), frozenset(json.loads(d.pop("role_permissions")))
+        d["approvals"] = sorted(access.effective_approvals(d.pop("role_approvals"), override, perms))
+        d["approvals_own"] = override is not None  # set for this person, not inherited from the role
         return d
 
-    @app.post("/api/settings/employee-upload")
-    def set_employee_upload(body: EmployeeUploadBody, user: Annotated[User, Depends(require("admin.manage"))]):
-        """Admin switch: may employees upload documents to their own record? Off by default; every change audited."""
-        old = employee_upload_on()
-        with db.tx() as c:
-            c.execute("INSERT OR REPLACE INTO app_settings VALUES ('employee_upload', ?)", ("1" if body.allowed else "0",))
-        audit.record(user.username, user.role, "setting_change",
-                     detail=f"employee_upload: {'on' if old else 'off'} → {'on' if body.allowed else 'off'}")
-        return {"employee_upload": body.allowed}
+    def _check_approvals(user: User, role: str, rules: list[str] | None, who: str) -> str | None:
+        """A person's own approval rules are set only by someone ranked above their role. Returns the stored value."""
+        if rules is None:
+            return None
+        with db.lock:
+            row = access.role_row(db.conn, role)
+        if row["rank"] >= user.rank:
+            _refuse(user, f"set approval rules for {who}: only someone above their level can")
+        bad = access.approval_problems(set(rules), set(json.loads(row["permissions"])))
+        if bad:
+            raise HTTPException(422, "; ".join(bad))
+        return json.dumps(sorted(set(rules)))
+
+    def _target(user: User, username: str, what: str) -> sqlite3.Row:
+        """The account another manager wants to change, if it is in their reach."""
+        row = db.one(f"{_USER_FIELDS} WHERE u.username = ?", (username,))
+        if row is None:
+            raise HTTPException(404, "User not found")
+        if username != user.username:
+            _check_dept(user, row["department"], f"{what} {username}")
+            _check_role(user, row["role"], f"{what} {username}")
+        return row
 
     @app.post("/api/settings/test-email", dependencies=[Depends(feature("email_otp"))])
     def test_email(user: Annotated[User, Depends(require("admin.manage"))]):
@@ -909,49 +1038,66 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return {"sent_to": otp_mod.mask_email(row["email"])}
 
     @app.get("/api/role-names")
-    def role_names(user: Annotated[User, Depends(require("admin.manage"))]):
-        return [{"name": r["name"]} for r in db.all("SELECT name FROM roles ORDER BY rowid")]
+    def role_names(user: Annotated[User, Depends(require("people.manage"))]):
+        """Roles this manager may give out, lowest first."""
+        with db.lock:
+            return [{"name": r["name"], "label": r["label"]} for r in access.all_roles(db.conn)
+                    if access.can_assign(db.conn, user.role, user.permissions, r["name"])]
 
     @app.get("/api/users")
-    def list_users(user: Annotated[User, Depends(require("admin.manage"))]):
-        return [_user_json(r) for r in db.all(f"{_USER_FIELDS} ORDER BY active DESC, department, name")]
+    def list_users(user: Annotated[User, Depends(require("people.manage"))]):
+        where, params = ("", ()) if user.search_scope == "all" else (" WHERE u.department = ?", (user.department,))
+        rows = db.all(f"{_USER_FIELDS}{where} ORDER BY u.active DESC, r.rank DESC, u.department, u.name", params)
+        return [{**_user_json(r), "manageable": r["username"] == user.username or (
+            r["rank"] < user.rank or (r["rank"] == user.rank and user.can("roles.manage")))} for r in rows]
 
     @app.post("/api/users", status_code=201)
-    def create_user(body: NewUserBody, user: Annotated[User, Depends(require("admin.manage"))]):
-        _role_exists(body.role)
-        _employee_exists(body.employee_id)
+    def create_user(body: NewUserBody, user: Annotated[User, Depends(require("people.manage"))]):
+        _check_role(user, body.role, f"create {body.username}")
+        _check_dept(user, body.department.strip(), f"create {body.username}")
+        emp = _employee_exists(body.employee_id)
+        if emp is not None:
+            _check_dept(user, emp["department"], f"create {body.username}")
         problem = password_problem(body.temporary_password, body.username)
         if problem:
             raise HTTPException(422, problem)
         if settings.on("email_otp") and not body.email:
             raise HTTPException(422, "Add the person's email: sign-in codes are sent there")
+        override = _check_approvals(user, body.role, body.approvals, body.username)
         with db.tx() as c:
             if c.execute("SELECT 1 FROM users WHERE username = ?", (body.username,)).fetchone():
                 raise HTTPException(409, "Username already taken")
             c.execute("INSERT INTO users (username, name, password_hash, role, department, employee_id,"
-                      " must_change_password, created_at, email) VALUES (?,?,?,?,?,?,1,?,?)",
+                      " must_change_password, created_at, email, approvals_override) VALUES (?,?,?,?,?,?,1,?,?,?)",
                       (body.username, body.name.strip(), hash_password(body.temporary_password), body.role,
                        body.department.strip(), body.employee_id, now_iso(),
-                       body.email.strip().lower() if body.email else None))
-        audit.record(user.username, user.role, "user_create", detail=f"{body.username} role={body.role}")
-        return _user_json(db.one(f"{_USER_FIELDS} WHERE username = ?", (body.username,)))
+                       body.email.strip().lower() if body.email else None, override))
+        audit.record(user.username, user.role, "user_create", detail=f"{body.username} role={body.role}"
+                     + (f" approvals={','.join(body.approvals) or 'none'}" if override is not None else ""))
+        return _user_json(db.one(f"{_USER_FIELDS} WHERE u.username = ?", (body.username,)))
 
     @app.patch("/api/users/{username}")
-    def update_user(username: str, body: UserPatch, user: Annotated[User, Depends(require("admin.manage"))]):
+    def update_user(username: str, body: UserPatch, user: Annotated[User, Depends(require("people.manage"))]):
         changes = body.model_dump(exclude_unset=True)
         if not changes:
             raise HTTPException(422, "Nothing to change")
+        target = _target(user, username, "change")
+        if "approvals" in changes:
+            if username == user.username:
+                _refuse(user, "change your own approval rules: ask someone above you")
+            rules = changes.pop("approvals")  # None = back to the role's rules; the same authority check applies
+            stored = _check_approvals(user, changes.get("role") or target["role"], rules or [], username)
+            changes["approvals_override"] = stored if rules is not None else None
+        if username == user.username and ("role" in changes or "department" in changes):
+            _refuse(user, "change your own role or department: ask someone above you")
         if "role" in changes:
-            _role_exists(changes["role"])
-        _employee_exists(changes.get("employee_id"))
+            _check_role(user, changes["role"], f"change {username}")
+        if "department" in changes:
+            _check_dept(user, changes["department"], f"move {username}")
+        emp = _employee_exists(changes.get("employee_id"))
+        if emp is not None:
+            _check_dept(user, emp["department"], f"link {username}")
         with db.tx() as c:
-            if not c.execute("SELECT 1 FROM users WHERE username = ?", (username,)).fetchone():
-                raise HTTPException(404, "User not found")
-            demoting = changes.get("active") is False or (
-                "role" in changes and "admin.manage" not in json.loads(
-                    c.execute("SELECT permissions FROM roles WHERE name = ?", (changes["role"],)).fetchone()[0]))
-            if demoting and _active_admins(c, username) == 0:
-                raise HTTPException(409, "Kavach needs at least one active admin")
             if username == user.username and changes.get("active") is False:
                 raise HTTPException(409, "You cannot deactivate your own account")
             if "active" in changes:
@@ -962,26 +1108,29 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             # Any change to access ends the user's current sessions so it applies immediately.
             c.execute(f"UPDATE users SET {sets}, token_version = token_version + 1 WHERE username = ?",
                       (*changes.values(), username))
+            problem = access.lockout_problem(c)
+            if problem:
+                raise HTTPException(409, problem)
         audit.record(user.username, user.role, "user_update",
                      detail=f"{username}: " + ", ".join(f"{k}={v}" for k, v in changes.items()))
-        return _user_json(db.one(f"{_USER_FIELDS} WHERE username = ?", (username,)))
+        return _user_json(db.one(f"{_USER_FIELDS} WHERE u.username = ?", (username,)))
 
     @app.post("/api/users/{username}/reset-password")
-    def reset_password(username: str, body: ResetBody, user: Annotated[User, Depends(require("admin.manage"))]):
+    def reset_password(username: str, body: ResetBody, user: Annotated[User, Depends(require("people.manage"))]):
+        _target(user, username, "reset password of")
         problem = password_problem(body.temporary_password, username)
         if problem:
             raise HTTPException(422, problem)
         with db.tx() as c:
-            cur = c.execute("UPDATE users SET password_hash = ?, must_change_password = 1, failed_logins = 0,"
-                            " locked_until = NULL, token_version = token_version + 1 WHERE username = ?",
-                            (hash_password(body.temporary_password), username))
-            if cur.rowcount == 0:
-                raise HTTPException(404, "User not found")
+            c.execute("UPDATE users SET password_hash = ?, must_change_password = 1, failed_logins = 0,"
+                      " locked_until = NULL, token_version = token_version + 1 WHERE username = ?",
+                      (hash_password(body.temporary_password), username))
         audit.record(user.username, user.role, "password_reset", detail=f"{username}: temporary password set, unlocked")
-        return _user_json(db.one(f"{_USER_FIELDS} WHERE username = ?", (username,)))
+        return _user_json(db.one(f"{_USER_FIELDS} WHERE u.username = ?", (username,)))
 
     @app.post("/api/employees", status_code=201)
-    def create_employee(body: EmployeeBody, user: Annotated[User, Depends(require("admin.manage"))]):
+    def create_employee(body: EmployeeBody, user: Annotated[User, Depends(require("people.manage"))]):
+        _check_dept(user, body.department.strip(), f"add employee {body.employee_id}")
         with db.tx() as c:
             if c.execute("SELECT 1 FROM employees WHERE employee_id = ?", (body.employee_id,)).fetchone():
                 raise HTTPException(409, "Employee ID already exists")
@@ -993,13 +1142,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.patch("/api/employees/{employee_id}")
     def update_employee(employee_id: str, body: EmployeePatch,
-                        user: Annotated[User, Depends(require("admin.manage"))]):
+                        user: Annotated[User, Depends(require("people.manage"))]):
         changes = {k: v.strip() for k, v in body.model_dump(exclude_unset=True).items() if v}
         if not changes:
             raise HTTPException(422, "Nothing to change")
+        row = db.one("SELECT * FROM employees WHERE employee_id = ?", (employee_id,))
+        if row is None:
+            raise HTTPException(404, "Employee not found")
+        _check_dept(user, row["department"], f"change employee {employee_id}")
+        if "department" in changes:  # a transfer out of your department is for someone who sees both
+            _check_dept(user, changes["department"], f"move employee {employee_id}")
         with db.tx() as c:
-            if not c.execute("SELECT 1 FROM employees WHERE employee_id = ?", (employee_id,)).fetchone():
-                raise HTTPException(404, "Employee not found")
             c.execute(f"UPDATE employees SET {', '.join(f'{k} = ?' for k in changes)} WHERE employee_id = ?",
                       (*changes.values(), employee_id))
             if "department" in changes:

@@ -6,6 +6,7 @@ import { downloadDocument } from "./download";
 import { TypeBadge } from "./Badges";
 import { CopyLinkButton } from "./CopyLink";
 import { formatBytes } from "../format";
+import { useAuth } from "../auth";
 
 type Preview =
   | { kind: "loading" }
@@ -25,6 +26,7 @@ function kindOf(mime: string, filename: string): "pdf" | "image" | "text" | "non
 }
 
 export function DocumentViewer({ doc, onClose }: { doc: KDocument; onClose: () => void }) {
+  const { can } = useAuth();
   const [preview, setPreview] = useState<Preview>({ kind: "loading" });
   const [busy, setBusy] = useState(false);
 
@@ -82,9 +84,11 @@ export function DocumentViewer({ doc, onClose }: { doc: KDocument; onClose: () =
             <Lock size={14} /> Decrypted in memory for this view only · {formatBytes(doc.size)} · access audited
           </span>
           <CopyLinkButton id={doc.id} label />
-          <button className="btn" onClick={download} disabled={busy}>
-            <Download size={16} /> Download
-          </button>
+          {can("doc.download") && (
+            <button className="btn" onClick={download} disabled={busy}>
+              <Download size={16} /> Download
+            </button>
+          )}
         </>
       }
     >
