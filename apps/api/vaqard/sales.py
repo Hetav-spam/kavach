@@ -37,7 +37,7 @@ class Lead(BaseModel):
     company: str = Field(min_length=2, max_length=120)
     employees: int = Field(ge=1, le=5_000_000)
     phone: str = Field(default="", max_length=20)
-    plan: Literal["starter", "business", "enterprise", "scale", "not_sure"] = "not_sure"
+    plan: Literal["small", "starter", "business", "enterprise", "scale", "not_sure"] = "not_sure"
     message: str = Field(default="", max_length=2000)
     website: str = Field(default="", max_length=200)  # honeypot: hidden from people, filled by bots
     started_at: float = 0  # when the form was shown (ms since epoch, from the page)

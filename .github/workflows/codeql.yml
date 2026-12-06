@@ -15,6 +15,9 @@ permissions:
 jobs:
   analyze:
     name: Analyze (${{ matrix.language }})
+    # Private mode (repo variable CI_MODE=private): code scanning on a private repo needs paid GitHub Code Security,
+    # so CI's free Bandit job takes over (docs/runbooks/ci-private-mode.md).
+    if: vars.CI_MODE != 'private'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:

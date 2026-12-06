@@ -16,7 +16,7 @@ from .config import Settings
 from .gateway import Razorpay
 from .mailer import Mailer
 from .db import aware
-from .pricing import CREDIT_PACKS, PLANS, STATES, rupees
+from .pricing import CREDIT_PACKS, PLANS, STATES, rupees, starter_vs_basic
 from .signing import Signer
 
 HERE = Path(__file__).parent
@@ -25,7 +25,7 @@ templates = Jinja2Templates(directory=str(HERE / "templates"))
 templates.env.filters["rupees"] = rupees
 templates.env.filters["ist"] = lambda dt, fmt="%d %b %Y %H:%M": (
     aware(dt).astimezone(IST).strftime(fmt) if dt else "—")
-templates.env.globals.update(PLANS=PLANS, PACKS=CREDIT_PACKS, STATES=STATES)
+templates.env.globals.update(PLANS=PLANS, PACKS=CREDIT_PACKS, STATES=STATES, starter_vs_basic=starter_vs_basic())
 
 
 @dataclass

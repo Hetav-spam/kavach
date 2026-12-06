@@ -12,20 +12,22 @@ server and handed to you once; {{ s.seller_name }} never holds it. Prices exclud
     <label><input type="radio" name="plan" value="{{ p.key }}" {% if form.plan == p.key %}checked{% endif %} required>
       <b>{{ p.name }}</b><br>
       <span class="note">Rs {{ p.per_emp_monthly|rupees }} per employee a month (Rs {{ p.per_emp_yearly|rupees }} yearly){% if p.server_fee %} + Rs {{ p.server_fee|rupees }}/month server{% else %}, server included{% endif %}.
-      {{ p.min_seats }}–{{ p.max_seats }} employees. {{ p.ocpus }} core{{ 's' if p.ocpus > 1 }}, {{ p.memory_gb }} GB.
+      {% if p.min_seats > 10 %}{{ p.min_seats }}–{{ p.max_seats }} employees (billed for at least {{ p.min_seats }}){% else %}Up to {{ p.max_seats }} employees (billed for at least {{ p.min_seats }}){% endif %}. {{ p.ocpus }} core{{ 's' if p.ocpus > 1 }}, {{ p.memory_gb }} GB.
       {% if p.sleeps %}Sleeps outside office hours.{% else %}Always on.{% endif %}</span></label>
   {% endfor %}
   </div>
+  <p class="note">Each plan bills at least its minimum number of employees. Under 50 employees? Starter covers you;
+  from {{ starter_vs_basic }} employees, Basic (billed for 50) costs less.</p>
   <div class="row">
-    <div><label for="seats">Employees</label><input id="seats" name="seats" type="number" min="50" max="10000" value="{{ form.seats or '' }}" required></div>
+    <div><label for="seats">Employees</label><input id="seats" name="seats" type="number" min="1" max="10000" value="{{ form.seats or '' }}" required></div>
     <div><label for="cycle">Billing</label><select id="cycle" name="cycle">
       <option value="yearly" {% if form.cycle == 'yearly' %}selected{% endif %}>Yearly (lower rate)</option>
       <option value="monthly" {% if form.cycle == 'monthly' %}selected{% endif %}>Monthly</option></select></div>
   </div>
-  <label><input type="checkbox" name="always_on" {% if form.always_on %}checked{% endif %}> Always on (Starter Rs 1,799, Business Rs 3,499 a month): never sleeps, no office-hours limits</label>
+  <label><input type="checkbox" name="always_on" {% if form.always_on %}checked{% endif %}> Always on (Starter and Basic Rs 1,799, Business Rs 3,499 a month): never sleeps, no office-hours limits</label>
 
   <h2>Office hours</h2>
-  <p class="note">Starter and Business servers are awake during these hours (up to 12 hours a day, 6 days a week) and
+  <p class="note">Starter, Basic and Business servers are awake during these hours (up to 12 hours a day, 6 days a week) and
   wake 15 minutes early. After hours, people you allow can open the vault using prepaid credits. You can correct this
   once within 24 hours; after that it is locked for 30 days after each change.</p>
   <div class="days">{% for d in ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"] %}

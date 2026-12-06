@@ -1,5 +1,7 @@
 # Vaqard HTTP API (v1)
 
+<!-- doc-log:updated -->_Last updated 2026-12-07 03:52 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
+
 All routes are under `/api`. Every route except `POST /api/auth/login`, `POST /api/auth/otp`, `POST /api/auth/otp/resend`, `POST /api/setup`, `GET /api/health` and
 `GET /api/config` needs `Authorization: Bearer <jwt>`. Errors are JSON: `{"detail": "message"}` with
 400/401/403/404/409/422/429. Role checks happen on **every** request (one gate: `require(permission)` in `main.py`).
@@ -140,7 +142,7 @@ Quotes in `q` make a phrase; otherwise all words must match (prefix match on the
 | GET | `/api/audit/verify` | `{ok, checked, broken_at|null, hash_alg: "SHA3-256", checkpoints: [{id, upto_id, ts, signature_alg: "ML-DSA-65", valid}]}` |
 | POST | `/api/audit/seal` | new checkpoint (signs the latest chain hash with ML-DSA-65) |
 
-Actions: `login`, `login_failed`, `upload`, `view`, `download`, `search`, `retype`, `denied`, `delete_request`,
+Actions: `login`, `login_failed`, `upload`, `malware_blocked` (ClamAV refused the file; not stored), `view`, `download`, `search`, `retype`, `denied`, `delete_request`,
 `delete_approve`, `delete_reject`, `purge`, `seal`, `role_create`, `type_create`, `tamper_detected`, `proofs_run`, `setup`, `user_create`, `user_update`, `password_reset`, `password_change`, `sign_out_all`,
 `employee_create`, `employee_update`, `role_update`, `role_order`, `role_delete`, `upload_request`, `upload_request_cancel`, `approval_request`, `approval_approve`, `approval_reject`, `setting_change`, `capture_attempt`.
 A role without `doc.view`/`doc.download` gets 403 and a `view_denied`/`download_denied` row (`denied: role lacks doc.view`);
@@ -176,3 +178,29 @@ Each flag is off by default; routes do not exist (404) while it is off. Flags th
 | `data_requests` | - | `GET/POST /api/me/data-requests {kind: export\|erase, note}` (employee). `GET /api/data-requests`, `POST /api/data-requests/{id}/reject {reason}` (admin). `GET /api/employees/{id}/export.zip` (admin; documents decrypted and stamped, records, audit entries; logs `data_export`). `POST /api/employees/{id}/erase {confirm: id}` (admin; crypto-shreds documents, closes and strips accounts; audit log kept; logs `data_erase`) |
 
 Always on: `GET /api/health/ready` → 200 `{ok, version, checks: {database, vault, disk}}` or 503, for uptime monitors.
+
+<!-- doc-log:start -->
+## Log
+
+- 2026-12-07 03:52 IST · Close security and ops gaps: malware scan, off-server backups, restore drill, CI scans, staging
+- 2026-12-07 03:35 IST · Docs: time-stamp every md, production-readiness audit, next features
+- 2026-12-07 03:07 IST · Rename code identifiers to Vaqard (package, settings, workspace packages, image, service)
+- 2026-12-07 02:48 IST · Recovery kit sealed with an admin passphrase; deterministic vault test
+- 2026-12-07 02:36 IST · No secrets on screen or in logs
+- 2026-12-06 22:52 IST · Native apps with screenshot protection (feature #11)
+- 2026-12-06 22:46 IST · Vaqard: accept VAQARD_* settings, domain vaqard.vaquah.in, docs renamed
+- 2026-12-06 22:39 IST · Approval rules: search (off by default) and per-person rules set from above
+- 2026-12-06 22:36 IST · Commercial features ported from Invaq, each behind a flag
+- 2026-12-06 21:44 IST · Approval rules per level: actions that need a higher-level approval each time
+- 2026-12-06 21:31 IST · Drop the Recovery Kit copy: one implementation lives in PR 25
+- 2026-12-06 21:30 IST · Recovery Kit: master key handed to the setup owner once; plan update (Oracle scale-to-zero, AI stack, lifecycle, prices)
+- 2026-12-06 21:25 IST · Company-defined roles and permissions, upload requests
+- 2026-12-05 15:41 IST · Admin switch: allow employees to upload to their own record
+- 2026-12-05 15:22 IST · Audit page: Export to Excel
+- 2026-12-05 13:10 IST · Final-round change: role-based access with a per-access audit log
+- 2026-12-05 07:18 IST · Email sign-in codes, website polish, installable app (#15)
+- 2026-12-05 05:42 IST · Armour design, guide and public website (#12)
+- 2026-12-05 03:39 IST · Production accounts, demo-only mode, Invaq CI safety nets
+- 2026-12-05 02:50 IST · Finale extras behind flags: live security proofs, who opened my file, Aadhaar/PAN masking
+- 2026-12-05 02:18 IST · Kavach v1: encrypted document vault with OCR search (#1)
+<!-- /doc-log:end -->

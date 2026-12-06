@@ -1,5 +1,7 @@
 # Launch checklist: everything before Kavach goes to a paying company
 
+<!-- doc-log:updated -->_Last updated 2026-12-07 03:52 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
+
 Owner rule (from Invaq): every PR that creates something to do before production adds it here; tick an item only when
 it is done and verified. The finale (5 Dec) has its own list: [FINALE_CHECKLIST.md](FINALE_CHECKLIST.md).
 
@@ -38,9 +40,12 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 - [ ] Privacy policy, terms, refund policy, cookie notice pages (Invaq `apps/site` pattern); lawyer review
 - [ ] Data processing agreement template for customer companies (Kavach is their processor)
 - [ ] Data map + retention policy (what, where, how long), as Invaq ADR-0013: data map written ([compliance/DATA_MAP.md](compliance/DATA_MAP.md)); retention policy page still open
-- [ ] Employee data export and deletion on request (crypto-shred exists; add an export ZIP)
+- [x] Employee data export (ZIP) and erasure (crypto-shred) on request, built behind `data_requests` (`vaqard/dsr.py`); turning it on per install waits on the legal review in §1
 - [ ] Master key escrow procedure per customer (lost key = lost data): runbook + owner sign-off
-- [ ] Encrypted off-site backups of `/data` (vault + DB) per install; restore drill done once
+- [x] Encrypted off-site backups for standalone installs: `cellagent.backup push` (AES-256-GCM, key from the master key, bound to `BACKUP_ID`) to a write-only Object Storage link, with a copy of the signed audit checkpoints; nightly systemd timer (`deploy/docker-compose.backup.yml`, `deploy/systemd/`)
+- [ ] vaqard.vaquah.in backups: bucket `vaqard-backups` + retention rule + write-only pre-authenticated request, `BACKUP_PAR_URL` in `/opt/kavach/.env`, install the timer, run once ([runbooks/backup-and-restore.md](runbooks/backup-and-restore.md))
+- [x] Restore drill script: `deploy/restore-drill.sh BACKUP.vbk CHECKPOINTS.json` (decrypts every document, verifies the audit chain, compares with the off-server checkpoint copy; `scripts/verify_restore.py`, `test_restore_drill.py`)
+- [ ] First restore drill done (date, time taken): ______
 
 - [ ] Breach kit (`breach_kit`): a lawyer reviews the Word templates (Board intimation, 72-hour report, per-person notice, CERT-In fields) before a customer relies on them
 - [ ] Insider alerts (`insider_alerts`): each install sets office hours/time zone if not IST Mon-Sat, gives admins an email so alerts reach them, and plants at least one decoy file after go-live
@@ -56,7 +61,7 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 - [ ] Server master key `/opt/kavach/secrets/master_key` backed up offline (owner)
 - [ ] Reserve the public IP in Oracle (it is ephemeral now: a stop/start can change it, then the A record must change)
 - [ ] `VAQARD_SEED_DEMO=0`, `VAQARD_FEATURES` chosen per plan, `VAQARD_CORS_ORIGINS` unset (watermark is now always on; email codes switch on by themselves once `VAQARD_SMTP_HOST` and `VAQARD_SMTP_FROM` are set)
-- [ ] Website (`site` flag): owner approves pricing, then set `PRICING.published = true` in `apps/web/src/site/content.ts` (hidden until then), a lawyer reviews Privacy and Terms, and a real security contact address replaces "your Kavach contact or vaquah.in" on the disclosure page
+- [ ] Website (`site` flag): prices approved and published (6 Dec: Starter, Basic, Business, Enterprise, Enterprise Plus with seat minimums); still open: a lawyer reviews Privacy and Terms, and a real security contact address replaces "your Kavach contact or vaquah.in" on the disclosure page
 - [ ] Decide whether `guide` is on for customers (tour, Guide drawer, checklist, vault health); it adds two once-a-day audit entries per user (`verify`, `access_view`)
 - [ ] Uptime check per install with a free outside monitor (owner creates the account): UptimeRobot free plan, HTTP(S) monitor on `https://<host>/api/health` every 5 minutes, expect status 200 and keyword `"ok":true`, email alert to the owner. No GitHub Actions minutes used (hourly Action dropped 6 Dec, minutes ran out)
 - [ ] Error reporting (Sentry, PII scrubbed)
@@ -82,7 +87,11 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 - [x] Recovery Kit merged (PR 25, ADR-0006): the owner holds the master key, which a backup restore needs
 - [x] UPI AutoPay renewals built (Razorpay Subscriptions; mandate re-approval when the amount changes; hand renewal cancels the mandate)
 - [ ] Enable Subscriptions on the Razorpay account and add the `subscription.*` webhook events (authenticated, activated, charged, pending, halted, cancelled, completed)
-- [ ] Owner approves the 6 Dec prices (Starter ₹49/₹44 + ₹1,999, Business ₹79/₹69 + ₹2,499, Enterprise ₹119/₹105, Enterprise Plus ₹105/₹95; `costing/oracle_per_install.py`)
+- [x] Owner approved the 6 Dec prices (21:47) and added Starter for under 50 (₹169/₹149 + ₹2,199, at least 10 billed); the 50–200 plan is now Basic (key `starter` kept)
+- [x] Website shows the approved plans (Starter, Basic, Business, Enterprise, Enterprise Plus) and flips `PRICING.published` (PR 33)
+- [ ] Website and order form say "billed for at least 50 / 75 / 300 / 1,500 employees" (website done in PR 33, with Starter's 10); seat adds pro-rata, removals at renewal; refund is first purchase only
+- [x] CI private mode built behind repo variables (`CI_MODE`, `LINUX_RUNNER`); off while public
+- [ ] If the repo goes private: follow runbooks/ci-private-mode.md (private first, then the runner, then the variables)
 - [ ] Plans and seat limits enforced by the API (Invaq `packages/billing` pattern)
 - [ ] Razorpay checkout + signed webhook (owner, 6 Dec: Razorpay replaces BillDesk); invoices with GST
 - [ ] Trial length and what happens when it ends
@@ -97,7 +106,12 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 - [x] No secrets in terminal output, logs or audit details (demo password server-side only, masked failed-login names, masked IDs in search audit, masked emails, query-free access logs, no 422 echo, key recovery refuses a terminal; `test_no_leaks.py`)
 - [ ] Re-record the demo video with the updated recording tools (terminal now reads the password hidden)
 - [x] Content-Security-Policy on every HTML page (`script-src 'self'`, `object-src 'none'`, `frame-ancestors 'self'`); API responses keep `default-src 'none'`
-- [ ] ZAP baseline scan against a staging install
+- [x] CI: Trivy container scan (fixable HIGH/CRITICAL fail), OWASP ZAP baseline against the running app (`.zap/rules.tsv`), real ClamAV EICAR test
+- [x] Malware scan of uploads (ClamAV clamd, fail closed, `malware_blocked` audit; `deploy/docker-compose.clamav.yml`, `test_malware.py`)
+- [ ] vaqard.vaquah.in: add `-f deploy/docker-compose.clamav.yml` to the compose command (needs ~1.5 GB RAM free), upload a test file
+- [x] Staging setup documented: `deploy/staging.env.example`, [runbooks/staging.md](runbooks/staging.md)
+- [ ] Staging server: second Oracle VM + `staging.vaqard` A record at Hostinger, then ZAP full scan against it
+- [ ] External security test (VAPT) by an outside firm against staging (owner picks a CERT-In empanelled firm)
 
 - [x] RAG cache moved from Upstash to the install's own Redis container (private network, password in `secrets/redis_password`, encrypted values)
 - [ ] Each existing install: pull, `docker compose up -d` (keygen adds `secrets/redis_password`), check `docker compose ps` shows `redis`; remove the old `UPSTASH_*` lines from `.env` and delete the Upstash database
@@ -126,3 +140,39 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 - [ ] Identifier rename (ADR-0023): on the next server update use `up -d --build --remove-orphans` (the Compose service is now `vaqard`); `.env` may keep its `KAVACH_*` names
 - [x] GitHub repo renamed `Hetav-spam/kavach` → `vaqard` (6 Dec)
 - [ ] On the server, once: `git remote set-url origin git@github.com:Hetav-spam/vaqard.git` (GitHub also redirects the old name)
+
+<!-- doc-log:start -->
+## Log
+
+- 2026-12-07 03:52 IST · Close security and ops gaps: malware scan, off-server backups, restore drill, CI scans, staging
+- 2026-12-07 03:46 IST · Approved prices: under-50 Starter, Basic rename, costing re-check, CI private mode (#34)
+- 2026-12-07 03:35 IST · Docs: time-stamp every md, production-readiness audit, next features
+- 2026-12-07 03:30 IST · Website: publish the approved prices with seat minimums; docs follow-up for PR 32
+- 2026-12-07 03:28 IST · Point repo URLs at Hetav-spam/vaqard after the repo rename
+- 2026-12-07 03:07 IST · Rename code identifiers to Vaqard (package, settings, workspace packages, image, service)
+- 2026-12-07 02:48 IST · Recovery kit sealed with an admin passphrase; deterministic vault test
+- 2026-12-07 02:36 IST · No secrets on screen or in logs
+- 2026-12-07 02:10 IST · Control plane: nightly encrypted backups of company servers [skip ci]
+- 2026-12-06 23:41 IST · Docs: sync with merged PRs 22-26, cross-links, Razorpay replaces BillDesk
+- 2026-12-06 23:41 IST · Uptime: drop the hourly Action for a free outside monitor (Actions minutes)
+- 2026-12-06 23:32 IST · Control plane: pay-first provisioning, scale-to-zero wake gate, renewal lifecycle, staff console
+- 2026-12-06 22:52 IST · Admin pages for alerts, breach kit, leak tracer and split recovery; docs and checklists
+- 2026-12-06 22:52 IST · Native apps with screenshot protection (feature #11)
+- 2026-12-06 22:46 IST · Vaqard: accept VAQARD_* settings, domain vaqard.vaquah.in, docs renamed
+- 2026-12-06 22:36 IST · Commercial features ported from Invaq, each behind a flag
+- 2026-12-06 22:32 IST · Docs: native apps on every platform, best screenshot protection per platform
+- 2026-12-06 21:46 IST · Email sender: no-reply-kavach@vaquah.in (Resend domain + Hostinger records added)
+- 2026-12-06 21:31 IST · Drop the Recovery Kit copy: one implementation lives in PR 25
+- 2026-12-06 21:30 IST · Recovery Kit: master key handed to the setup owner once; plan update (Oracle scale-to-zero, AI stack, lifecycle, prices)
+- 2026-12-06 21:26 IST · Commercial hardening: one company and key per install, compulsory watermark, local Redis, guardrails
+- 2026-12-06 21:25 IST · Company-defined roles and permissions, upload requests
+- 2026-12-06 21:14 IST · Search: scope RAG cache per install and user, add relevance and out-of-scope guards
+- 2026-12-05 13:10 IST · Final-round change: role-based access with a per-access audit log
+- 2026-12-05 12:52 IST · Docs: server updates use a read-only deploy key (#16)
+- 2026-12-05 12:48 IST · Load-aware search: Haystack RAG + Upstash cache under high load, LLM guard harness (#18)
+- 2026-12-05 07:18 IST · Email sign-in codes, website polish, installable app (#15)
+- 2026-12-05 05:52 IST · Deploy kit for kavach.vaquah.in; setup code; prices hidden; new README (#14)
+- 2026-12-05 05:42 IST · Armour design, guide and public website (#12)
+- 2026-12-05 04:14 IST · Pricing for one install per company at >= 50% profit after its own server
+- 2026-12-05 03:39 IST · Production accounts, demo-only mode, Invaq CI safety nets
+<!-- /doc-log:end -->

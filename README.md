@@ -39,7 +39,7 @@ can verify itself.
 |---|---|
 | **Encrypted storage** | AES-256-GCM with a fresh key per file, encrypted in memory. The plain file never touches the disk. |
 | **Post-quantum key wrap** | Each file key is sealed with hybrid ML-KEM-768 + X25519 under a master key kept in a Docker secret, never in the code or the database. |
-| **Your key, only yours** | One master key per install, made on the company's server. Right after setup the first admin downloads it once as a Recovery Kit (optionally split into Shamir shares, `split_recovery`) and types back its last 8 characters; it is never shown again. Harkeswanen keeps no copy. |
+| **Your key, only yours** | One master key per install, made on the company's server. Right after setup the first admin downloads it once as a Recovery Kit sealed with a passphrase they choose (Argon2id + AES-256-GCM; optionally split into Shamir shares, `split_recovery`) and types back its last 8 characters; it is never shown again. Harkeswanen keeps no copy. |
 | **Search inside scans** | Tesseract OCR reads scans and phone photos at upload; SQLite FTS5 search with highlighted snippets, filtered by role inside the query. |
 | **Automatic document types** | Keyword rules first, an AI model (Gemini or Ollama) as fallback; HR can correct any type and the change is logged. |
 | **Your roles, your rules** | Each company defines its role ladder and a 12-permission matrix; actions can need approval from someone ranked higher; employees upload only against an HR request. No built-in admin. One server-side gate checks every request. |
@@ -566,10 +566,17 @@ docker compose -f docker-compose.yml -f deploy/docker-compose.prod.yml up -d --b
 
 Step-by-step for a free Oracle Cloud server and a Hostinger DNS record: [docs/runbooks/deploy.md](docs/runbooks/deploy.md).
 
+Paying companies get their server from the **control plane** ([control-plane/](control-plane/README.md)): Razorpay
+checkout first, then one Oracle server per company with a cell agent, office-hours scale-to-zero, renewals and nightly
+encrypted backups. It never holds documents, OCR text or keys. Runbook: [docs/runbooks/control-plane.md](docs/runbooks/control-plane.md).
+
 ## Development
 
 ```bash
 # API (Python 3.12+, Tesseract: brew install tesseract / apt install tesseract-ocr)
+
+<!-- doc-log:updated -->_Last updated 2026-12-07 03:35 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
+
 cd apps/api && python3 -m venv .venv && . .venv/bin/activate && pip install -r requirements-dev.txt
 python scripts/init_secrets.py && uvicorn vaqard.asgi:app --reload --port 8000
 
@@ -585,6 +592,8 @@ pnpm turbo run lint typecheck test build
 ```
 apps/api/      FastAPI service: crypto, vault, OCR, classification, search, auth, audit, progress; tests/
 apps/web/      React + Vite dashboard (src/) and the pre-rendered public website (src/site/)
+apps/mobile/   Capacitor shells for Android, iPhone and iPad; apps/desktop/: Tauri for Windows, macOS, Linux
+control-plane/ Harkeswanen's sign-up, billing, provisioning, wake gate, lifecycle and staff console (own CI)
 deploy/        Caddy and the production Compose override, Oracle Cloud cloud-init
 docs/          All project docs, indexed in docs/README.md (plan, ADRs, security, compliance, runbooks)
 ```
@@ -600,8 +609,8 @@ and UPDATE and DELETE on the audit log are blocked while the chain still verifie
 
 ## Roadmap
 
-Planned work is tracked in [docs/MASTER_PLAN.md](docs/MASTER_PLAN.md) and [docs/LAUNCH_CHECKLIST.md](docs/LAUNCH_CHECKLIST.md):
-email invites and password reset, TOTP for admins, billing, and app-store builds of the installable app.
+Planned work is in [docs/FUTURE_UPDATES.md](docs/FUTURE_UPDATES.md); what must happen before the first paying company
+is in [docs/LAUNCH_CHECKLIST.md](docs/LAUNCH_CHECKLIST.md) (accounts, legal review, Razorpay and Oracle set-up, store listings).
 
 ## Company
 
@@ -612,3 +621,27 @@ NUC-09) and is now developed as a commercial product.
 
 Proprietary. Copyright © 2026 Harkeswanen. All rights reserved. Built on open-source dependencies; sample data is
 fictional.
+
+<!-- doc-log:start -->
+## Log
+
+- 2026-12-07 03:35 IST · Docs: time-stamp every md, production-readiness audit, next features
+- 2026-12-07 03:28 IST · Point repo URLs at Hetav-spam/vaqard after the repo rename
+- 2026-12-07 03:08 IST · Docs: follow-up for PRs 28, 30 and 31 (control plane, passphrase kit)
+- 2026-12-07 03:07 IST · Rename code identifiers to Vaqard (package, settings, workspace packages, image, service)
+- 2026-12-07 02:43 IST · Website, README diagrams and graphify brought up to date with the commercial release
+- 2026-12-07 02:36 IST · No secrets on screen or in logs
+- 2026-12-06 23:41 IST · Docs: sync with merged PRs 22-26, cross-links, Razorpay replaces BillDesk
+- 2026-12-06 22:52 IST · Admin pages for alerts, breach kit, leak tracer and split recovery; docs and checklists
+- 2026-12-06 22:52 IST · Native apps with screenshot protection (feature #11)
+- 2026-12-06 22:46 IST · Vaqard: accept VAQARD_* settings, domain vaqard.vaquah.in, docs renamed
+- 2026-12-06 21:14 IST · Search: scope RAG cache per install and user, add relevance and out-of-scope guards
+- 2026-12-06 21:10 IST · Rebrand: Kavach is a product of Harkeswanen
+- 2026-12-05 14:54 IST · README: architecture, flow, sequence, state, class, object and ER diagrams
+- 2026-12-05 12:48 IST · Load-aware search: Haystack RAG + Upstash cache under high load, LLM guard harness (#18)
+- 2026-12-05 07:18 IST · Email sign-in codes, website polish, installable app (#15)
+- 2026-12-05 05:52 IST · Deploy kit for kavach.vaquah.in; setup code; prices hidden; new README (#14)
+- 2026-12-05 02:28 IST · AI provider switch: Gemini for the product, Ollama kept for the finale
+- 2026-12-05 02:18 IST · Kavach v1: encrypted document vault with OCR search (#1)
+- 2026-12-05 01:14 IST · Initial commit
+<!-- /doc-log:end -->

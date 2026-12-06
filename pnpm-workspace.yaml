@@ -1,3 +1,8 @@
 packages:
   - apps/*
   - packages/*
+
+# @capacitor/cli 9.1.0 pins tar ^7, which has 20 open advisories (path escape, DoS); it only calls tar.extract,
+# which tar 8 keeps (CommonJS export included). Drop this when Capacitor moves to tar 8.
+overrides:
+  tar: ^8.1.4

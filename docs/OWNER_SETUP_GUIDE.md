@@ -1,5 +1,7 @@
 # Owner setup guide
 
+<!-- doc-log:updated -->_Last updated 2026-12-07 03:35 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
+
 Every step only the owner (Harsh, for Harkeswanen) can do, because it needs a personal account, money, a signature or a
 secret. Agents never do these; they add new ones here in the PR that creates them. Commands and exact settings live in
 the linked runbook; tick progress in [LAUNCH_CHECKLIST.md](LAUNCH_CHECKLIST.md).
@@ -80,3 +82,13 @@ typed by Claude: keys go straight from the provider's page into the server's env
    `VAQARD_FEATURES`; then `docker compose -f docker-compose.yml -f deploy/docker-compose.prod.yml up -d`.
 4. Make sure your admin account has an email address (People page), sign out and in from a private window: a code
    arrives.
+
+<!-- doc-log:start -->
+## Log
+
+- 2026-12-07 03:35 IST · Docs: time-stamp every md, production-readiness audit, next features
+- 2026-12-07 03:07 IST · Rename code identifiers to Vaqard (package, settings, workspace packages, image, service)
+- 2026-12-06 23:41 IST · Docs: sync with merged PRs 22-26, cross-links, Razorpay replaces BillDesk
+- 2026-12-06 23:32 IST · Control plane: pay-first provisioning, scale-to-zero wake gate, renewal lifecycle, staff console
+- 2026-12-06 23:09 IST · Docs: full project doc set for Vaqard (ADRs, data map, OWASP review, owner guide, roadmap, pricing, runbooks)
+<!-- /doc-log:end -->

@@ -14,7 +14,7 @@ permissions:
 jobs:
   test:
     name: Control plane (pytest on PostgreSQL)
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 15
     defaults:
       run:
@@ -45,7 +45,7 @@ jobs:
 
   images:
     name: Control plane + cell agent images build
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

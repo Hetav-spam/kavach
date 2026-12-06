@@ -29,3 +29,4 @@ graphify-out/.graphify_partition_cache.json
 control-plane/deploy/control.env
 control-plane/deploy/glitchtip.env
 control-plane/deploy/secrets/
+backup-tmp/

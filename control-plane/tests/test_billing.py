@@ -7,19 +7,36 @@ import json
 
 from sqlalchemy import func, select
 
-from conftest import WEBHOOK_SECRET
+from conftest import SIGNUP, WEBHOOK_SECRET
 from control.db import invoices, orders, servers, subscriptions
-from control.pricing import PLANS, period_subtotal, rupees, tax
+from control.pricing import PLANS, cheaper_plan, period_subtotal, rupees, starter_vs_basic, tax
 from helpers import company_id, pay, row, signup
 
 
 def test_prices_match_the_plan():
-    assert period_subtotal(PLANS["starter"], 50, "yearly", False) == 4199_00 * 12  # smallest Starter bill
+    assert period_subtotal(PLANS["starter"], 50, "yearly", False) == 4199_00 * 12  # smallest Basic bill
     assert period_subtotal(PLANS["business"], 75, "yearly", False) == 7674_00 * 12
     assert period_subtotal(PLANS["enterprise"], 300, "yearly", False) == 31500_00 * 12
     assert period_subtotal(PLANS["enterprise_plus"], 1500, "yearly", False) == 142500_00 * 12
     assert period_subtotal(PLANS["starter"], 50, "monthly", True) == (49 * 50 + 1999 + 1799) * 100
     assert rupees(142500_00) == "1,42,500" and rupees(4199_50) == "4,199.50"
+
+
+def test_under_50_starter_and_seat_minimums():
+    small, basic = PLANS["small"], PLANS["starter"]
+    assert (small.name, basic.name) == ("Starter", "Basic")  # stored key "starter" stays the 50-200 plan
+    assert period_subtotal(small, 10, "yearly", False) == 3689_00 * 12  # smallest Starter bill
+    assert small.per_emp_monthly == max(p.per_emp_monthly for p in PLANS.values())  # highest per-employee price
+    assert starter_vs_basic() == 14
+    assert cheaper_plan(small, 13, "yearly", False) is None
+    assert cheaper_plan(small, 20, "yearly", False) == basic
+    assert cheaper_plan(basic, 60, "yearly", False) is None
+
+
+def test_signup_below_the_minimum_bills_the_minimum(client, env):
+    oid = signup(client, env, plan="small", seats="3")
+    assert row(env, subscriptions, company_id(env)).seats == 10
+    assert env.api.orders[oid]["amount"] == round(3689_00 * 12 * 1.18)
 
 
 def test_gst_split_by_place_of_supply():
@@ -83,8 +100,10 @@ def test_webhook_confirms_once_and_rejects_bad_signatures(client, env):
 
 
 def test_seat_limits_and_input_checks(client, env):
-    r = client.post("/signup", data={**__import__("conftest").SIGNUP, "seats": "20"})
-    assert r.status_code == 400 and "50 to 200" in r.text
+    r = client.post("/signup", data={**SIGNUP, "seats": "250"})
+    assert r.status_code == 400 and "up to 200 employees" in r.text
+    r = client.post("/signup", data={**SIGNUP, "plan": "small", "seats": "60"})
+    assert r.status_code == 400 and "up to 49 employees" in r.text
     r = client.post("/signup", data={**__import__("conftest").SIGNUP, "gstin": "29ABCDE1234F1Z5"})
     assert r.status_code == 400 and "GSTIN" in r.text
     r = client.post("/signup", data={**__import__("conftest").SIGNUP, "start": "07:00", "end": "21:00"})

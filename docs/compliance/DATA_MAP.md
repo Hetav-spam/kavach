@@ -1,5 +1,7 @@
 # Data map (DPDP Act 2023, DPDP Rules 2025)
 
+<!-- doc-log:updated -->_Last updated 2026-12-07 03:35 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
+
 What personal data Vaqard handles, where it lives, who can see it and how long it stays. Not legal advice: a lawyer
 reviews this with the privacy policy and DPA (LAUNCH_CHECKLIST §2). Update it in any PR that adds a field, a store, a
 vendor or a retention rule.
@@ -31,8 +33,20 @@ vendor or a retention rule.
 | SMTP provider (Resend for our installs) | Recipient email, codes, invite/reset links, alert text without file names | SMTP configured | Resend region set per domain |
 | GlitchTip (self-hosted by Harkeswanen) | Error type, stack, version, screen; scrubbed of names, emails, tokens, bodies | `error_reports` | Harkeswanen's server |
 
+## Harkeswanen's control plane (PR 30)
+| Data | Where | Kept for |
+|---|---|---|
+| Company name, owner and billing contacts, plan, seats, subscription and lifecycle stage | PostgreSQL on the control-plane server | Invoice data for the tax-law period (8 years); the rest is deleted with the company |
+| Payments (Razorpay ids), GST invoices, credit ledger (append-only) | PostgreSQL | 8 years |
+| Server state (Oracle id, region, size, version, awake/asleep, last backup), signed heartbeats | PostgreSQL | Until the server is deleted |
+| Staff accounts and the staff audit log | PostgreSQL | Company life + legal period |
+| Crash summaries (scrubbed) | GlitchTip on the control-plane server | GlitchTip retention |
+| Company backups, encrypted on the company's server with its own key | Oracle Object Storage, Hyderabad | 30 days; deleted on day 90 before the certificate of deletion |
+
+The cell agent sends no paths, names or IPs, and the control plane never holds documents, OCR text or keys.
+
 ## Sub-processors (for the DPA)
-Oracle Cloud (hosting, Mumbai/Hyderabad, planned for customer servers), Resend (email), Google (Gemini, optional),
+Oracle Cloud (hosting and backups, Mumbai/Hyderabad), Resend (email), Google (Gemini, optional),
 Ollama (optional), Razorpay (payments, planned), Hostinger (DNS only, no personal data).
 
 ## Rights and duties covered in the product
@@ -42,3 +56,13 @@ Ollama (optional), Razorpay (payments, planned), Hostinger (DNS only, no persona
   reports for the company to send (runbooks/incident-response.md).
 - **Security safeguards (Rule 6):** encryption, access control, logging; see SECURITY_NOTE and the OWASP review.
 - Open: consent records for website forms, retention policy page, DPA template, lawyer review (LAUNCH_CHECKLIST §2).
+
+<!-- doc-log:start -->
+## Log
+
+- 2026-12-07 03:35 IST · Docs: time-stamp every md, production-readiness audit, next features
+- 2026-12-07 03:08 IST · Docs: follow-up for PRs 28, 30 and 31 (control plane, passphrase kit)
+- 2026-12-07 03:07 IST · Rename code identifiers to Vaqard (package, settings, workspace packages, image, service)
+- 2026-12-06 23:41 IST · Docs: sync with merged PRs 22-26, cross-links, Razorpay replaces BillDesk
+- 2026-12-06 23:09 IST · Docs: full project doc set for Vaqard (ADRs, data map, OWASP review, owner guide, roadmap, pricing, runbooks)
+<!-- /doc-log:end -->

@@ -20,7 +20,8 @@ from .core import EMAIL, GSTIN, add_months, company, emails, fy, log_event, subs
 from .db import (aware, companies, contacts, invoices, next_counter, orders, servers, subscriptions, utcnow)
 from .gateway import GatewayError, Razorpay
 from .mailer import Mailer, notify
-from .pricing import CREDIT_PACKS, MONTHS, PLANS, STATES, Plan, check_seats, period_subtotal, prorate, rupees, tax
+from .pricing import (CREDIT_PACKS, MONTHS, PLANS, STATES, Plan, billable_seats, check_seats, period_subtotal,
+                      prorate, rupees, tax)
 
 IST = ZoneInfo("Asia/Kolkata")
 RESTORE_AFTER = timedelta(days=30)  # renewing after the server was stopped starts a fresh period from payment day
@@ -71,6 +72,7 @@ def start_signup(engine: Engine, s: Settings, gw: Razorpay, f: dict) -> Checkout
         check_seats(plan, seats)
     except ValueError as exc:
         raise BillingError(str(exc)) from exc
+    seats = billable_seats(plan, seats)
     cycle = f.get("cycle", "")
     if cycle not in MONTHS:
         raise BillingError("Choose monthly or yearly billing")
@@ -149,6 +151,7 @@ def change_plan(conn: Connection, s: Settings, gw: Razorpay, company_id: str, pl
         check_seats(new, seats)
     except ValueError as exc:
         raise BillingError(str(exc)) from exc
+    seats = billable_seats(new, seats)
     always_on = sub.always_on and new.sleeps
     old_amt = period_subtotal(old, sub.seats, sub.cycle, sub.always_on)
     new_amt = period_subtotal(new, seats, sub.cycle, always_on)
@@ -187,7 +190,7 @@ def credits_order(conn: Connection, s: Settings, gw: Razorpay, company_id: str, 
     pack = CREDIT_PACKS.get(pack_key)
     sub = subscription(conn, company_id)
     if pack is None or not PLANS[sub.plan].sleeps:
-        raise BillingError("Credit packs are for Starter and Business plans")
+        raise BillingError("Credit packs are for Starter, Basic and Business plans")
     if sub.stage not in ("active", "grace"):
         raise BillingError("Renew the plan first")
     return _order(conn, s, gw, company_id, "credits", {"pack": pack.key, "credits": pack.credits}, pack.price,
