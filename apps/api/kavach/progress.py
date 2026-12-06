@@ -39,14 +39,23 @@ def _verified_days(db: Database, username: str | None) -> set[date]:
     return {datetime.fromisoformat(r["ts"]).date() for r in db.all(f"SELECT ts FROM audit_log WHERE {where}", params)}
 
 
+def tier(user: User) -> str:
+    """Which guide a role gets. Roles are named by each company, so this goes by what the role can do."""
+    if user.can("roles.manage"):
+        return "admin"
+    if user.can("doc.upload") or user.can("upload.request"):
+        return "hr"
+    return "employee"
+
+
 def tasks_for(db: Database, user: User, watermark: bool, access_view: bool = True) -> list[dict]:
     u = user.username
     pw = _first(db, "username = ? AND action = 'password_change'", (u,))
     copy = "Download a watermarked copy" if watermark else "Download a copy"
-    if user.role == "admin":
+    if tier(user) == "admin":
         any_hr = db.one("SELECT 1 FROM users WHERE role = 'hr' AND active = 1") is not None
         any_emp = db.one("SELECT 1 FROM employees e WHERE NOT EXISTS (SELECT 1 FROM users x WHERE x.employee_id ="
-                         " e.employee_id AND x.role = 'admin')") is not None
+                         " e.employee_id AND x.role IN (SELECT name FROM roles WHERE permissions LIKE '%\"roles.manage\"%'))") is not None
         start = _first(db, "1=1", ())  # demo installs have no setup entry: they start at the first audit entry
         return [
             _task("company", "Create the company", _first(db, "action = 'setup'", ()) or start,
@@ -61,7 +70,7 @@ def tasks_for(db: Database, user: User, watermark: bool, access_view: bool = Tru
             _task("seal", "Seal a signed checkpoint", _first(db, "action = 'seal'", ()),
                   "Audit log, then Seal checkpoint (ML-DSA-65).", "#/audit"),
         ]
-    if user.role == "hr":
+    if tier(user) == "hr":
         return [
             _task("password", "Change your first password", pw, "Account, then Password.", "#/account"),
             _task("upload", "Upload a document", _first(db, "username = ? AND action = 'upload'", (u,)), "Upload any HR file.",
@@ -95,7 +104,7 @@ def seen_today(db: Database, username: str, action: str, now: datetime | None = 
 
 def health_for(db: Database, user: User, now: datetime) -> dict | None:
     """0-100 from checks the server can prove (admin: whole vault; HR: their department, no users check)."""
-    if user.role not in ("admin", "hr") or not user.can("audit.read"):  # every check links to audit or proofs
+    if tier(user) == "employee" or not user.can("audit.read"):  # every check links to audit or proofs
         return None
     cond, params = visible_clause(user, "d")
     docs = db.one(f"SELECT COUNT(*) n FROM documents d WHERE {cond}", params)["n"]
@@ -106,7 +115,7 @@ def health_for(db: Database, user: User, now: datetime) -> dict | None:
     sealed = db.one("SELECT 1 FROM audit_checkpoints WHERE ts >= ?", (week_ago,)) is not None
     other = db.one(f"SELECT COUNT(*) n FROM documents d WHERE {cond} AND d.doc_type = 'Other' AND d.type_source != 'manual'",
                    params)["n"]
-    if user.role == "admin":
+    if tier(user) == "admin":
         depts = {r["department"] for r in db.all("SELECT DISTINCT department FROM documents")}
     else:
         depts = {user.department} if docs else set()
@@ -124,7 +133,7 @@ def health_for(db: Database, user: User, now: datetime) -> dict | None:
         {"id": "hr", "label": "HR staff for every department with documents", "points": 15, "ok": docs > 0 and not missing_hr,
          "href": "#/people", "action": f"Add HR for {', '.join(missing_hr)}" if missing_hr else "Upload a document"},
     ]
-    if user.role == "admin":
+    if tier(user) == "admin":
         temp = db.one("SELECT COUNT(*) n FROM users WHERE active = 1 AND must_change_password = 1")["n"]
         checks.append({"id": "passwords", "label": "Every user has changed their first password", "points": 15,
                        "ok": temp == 0, "href": "#/people", "action": f"{temp} account(s) still on a temporary password"})
@@ -142,7 +151,7 @@ def _all_passed(detail: str) -> bool:
 
 
 def milestones_for(db: Database, user: User, two_person_delete: bool, access_view: bool = True) -> list[dict]:
-    u, role = user.username, user.role
+    u, role = user.username, tier(user)
     retypes = _count(db, "username = ? AND action = 'retype'", (u,))
     streak_best = _longest_run(_verified_days(db, u))
     items = []
@@ -198,7 +207,7 @@ def _run_end(db: Database, username: str, n: int) -> str | None:
 
 
 def streak_for(db: Database, user: User, today: date) -> dict | None:
-    if user.role not in ("admin", "hr") or not user.can("audit.read"):
+    if tier(user) == "employee" or not user.can("audit.read"):
         return None
     days = _verified_days(db, None)
     week = [today - timedelta(days=i) for i in range(6, -1, -1)]

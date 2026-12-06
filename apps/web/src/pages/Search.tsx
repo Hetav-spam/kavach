@@ -58,6 +58,9 @@ export function Search() {
         ? "Searches inside OCR’d content: full-text normally, RAG (Haystack + Gemini) under high load. Your role filter runs before ranking."
         : "Full-text search across OCR’d content. Role filtering happens in the database before ranking."} />
 
+      {user?.approvals?.includes("doc.search") && (
+        <div className="callout">Your account needs approval before each search. <a href="#/approvals?action=doc.search">Ask on the Approvals page</a>.</div>
+      )}
       {rag && can("admin.manage") && <SearchEngine refreshKey={searches} />}
 
       <form className="searchbar" onSubmit={submit}>
@@ -113,7 +116,7 @@ export function Search() {
             </div>
           ) : (
             res.results.map((r) => (
-              <button key={r.document.id} className="card result" onClick={() => setViewing(r.document)}>
+              <button key={r.document.id} className="card result" onClick={() => can("doc.view") && setViewing(r.document)}>
                 <div className="result-top">
                   <strong className="result-name">{r.document.filename}</strong>
                   <TypeBadge type={r.document.doc_type} source={r.document.type_source} />

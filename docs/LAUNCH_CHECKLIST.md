@@ -9,6 +9,8 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 - [x] No default accounts in production: a fresh install shows first-time setup (company + first admin)
 - [ ] kavach.vaquah.in carries finale demo accounts (emp.riya, emp.arjun, hr.ops, hr.fin, admin2; shared password) and 10 fictional samples: deactivate the accounts after the finale, and reset the vault before a real company uses it
 - [x] Admin People page: employees, accounts, roles, deactivate, reset password (temporary, must change)
+- [x] Company-defined role ladder and permission matrix (Roles and permissions page; `test_roles_permissions.py`); employees upload only on an HR upload request
+- [ ] kavach.vaquah.in: after deploying the roles PR, check the live roles upgraded (Roles and permissions page shows Employee, HR, Admin with view/download ticked) and the old employee-upload switch is gone
 - [x] Password policy (≥ 10 chars, not the username), Argon2id, lockout after 5 failures for 15 min
 - [x] Sessions end on password change, reset, deactivation, role change and "sign out everywhere"
 - [ ] Email for password reset and invites (Resend, as Invaq) instead of admin-typed temporary passwords

@@ -79,7 +79,7 @@ export function Account() {
   };
   return (
     <>
-      <PageHeader title="Account" subtitle={user ? `${user.name} · ${user.username} · ${user.role}` : undefined} />
+      <PageHeader title="Account" subtitle={user ? `${user.name} · ${user.username} · ${user.role_label ?? user.role}` : undefined} />
       <div className="grid-2">
         <PasswordForm />
         <div className="card stack">
