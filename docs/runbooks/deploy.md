@@ -1,4 +1,4 @@
-# Deploy the public install (kavach.vaquah.in), ₹0/month
+# Deploy the public install (vaqard.vaquah.in), ₹0/month
 
 One Oracle Cloud Always Free server runs the normal Compose file plus Caddy for HTTPS. DNS stays at Hostinger: one
 **A** record, so no other vaquah.in record changes. The vault starts **empty (production)**; first-run setup is locked
@@ -18,28 +18,28 @@ with a setup code you choose.
 5. Note the instance's **public IP**. The first build takes about 10 minutes (`/var/log/kavach-bootstrap.log`).
 
 ## 2. DNS (Hostinger)
-hPanel → Domains → vaquah.in → DNS / Nameservers → add record: **Type A, Name `kavach`, Points to <public IP>, TTL 3600**.
+hPanel → Domains → vaquah.in → DNS / Nameservers → add record: **Type A, Name `vaqard`, Points to <public IP>, TTL 3600**.
 Leave every other record as it is. Caddy gets the Let's Encrypt certificate once the record resolves.
 
 ## 3. Finish
-1. Open https://kavach.vaquah.in (website) and https://kavach.vaquah.in/app (dashboard setup).
+1. Open https://vaqard.vaquah.in (website) and https://vaqard.vaquah.in/app (dashboard setup).
 2. Enter the setup code, create the company and the first admin. Setup is refused after that.
 3. Delete the GitHub token on GitHub. Back up `/opt/kavach/secrets/master_key` somewhere offline: without it the
    vault cannot be decrypted. Copy it with `scp` from a machine you trust; never paste it into chat or email.
 
 ## Email sign-in codes (optional, `email_otp`)
-1. Resend (free tier) → Domains → add `kavach.vaquah.in` (a subdomain, so the root's mail is untouched).
-2. Add only the records Resend shows (DKIM `resend._domainkey.kavach`, SPF/MX on `send.kavach`) at Hostinger.
-3. Resend → API Keys → create a **sending-only** key for that domain.
-4. On the server, add to `/opt/kavach/.env` (type the key yourself):
+1. Resend already verifies the whole `vaquah.in` domain (owner's account), so no DNS change is needed for
+   `no-reply-vaqard@vaquah.in`.
+2. Resend → API Keys → create a **sending-only** key for that domain.
+3. On the server, add to `/opt/kavach/.env` (type the key yourself):
    `KAVACH_SMTP_HOST=smtp.resend.com`, `KAVACH_SMTP_USER=resend`, `KAVACH_SMTP_PASSWORD=<key>`,
-   `KAVACH_SMTP_FROM=Kavach <no-reply@kavach.vaquah.in>`.
-5. In the dashboard, give every account an email (People → Email), then add `email_otp` to `KAVACH_FEATURES` and run
+   `KAVACH_SMTP_FROM=Vaqard <no-reply-vaqard@vaquah.in>`.
+4. In the dashboard, give every account an email (People → Email), then add `email_otp` to `KAVACH_FEATURES` and run
    the update command below. Sign in from a new browser to see the code arrive.
 
 ## Update
 The server pulls with a read-only **deploy key** (`/root/.ssh/kavach_deploy`, listed in the repo's Settings → Deploy
-keys as "kavach-prod server"), so no token is needed. One-time setup, already done on kavach.vaquah.in: create the key
+keys as "kavach-prod server"), so no token is needed. One-time setup, already done on vaqard.vaquah.in: create the key
 with `ssh-keygen -t ed25519`, add its `.pub` as a read-only deploy key, then
 `git remote set-url origin git@github.com:Hetav-spam/kavach.git` and
 `git config core.sshCommand "ssh -i /root/.ssh/kavach_deploy -o StrictHostKeyChecking=accept-new"`.

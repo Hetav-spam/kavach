@@ -7,7 +7,7 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 
 ## 1. Accounts and access
 - [x] No default accounts in production: a fresh install shows first-time setup (company + first admin)
-- [ ] kavach.vaquah.in carries finale demo accounts (emp.riya, emp.arjun, hr.ops, hr.fin, admin2; shared password) and 10 fictional samples: deactivate the accounts after the finale, and reset the vault before a real company uses it
+- [ ] vaqard.vaquah.in carries finale demo accounts (emp.riya, emp.arjun, hr.ops, hr.fin, admin2; shared password) and 10 fictional samples: deactivate the accounts after the finale, and reset the vault before a real company uses it
 - [x] Admin People page: employees, accounts, roles, deactivate, reset password (temporary, must change)
 - [x] Password policy (≥ 10 chars, not the username), Argon2id, lockout after 5 failures for 15 min
 - [x] Sessions end on password change, reset, deactivation, role change and "sign out everywhere"
@@ -20,7 +20,7 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 - [ ] Data requests: legal review of the erasure wording and of which HR records must be kept despite a request (payroll, tax)
 - [ ] Merge the per-form caps in `quota.py` with PR 25's rate limiter once both are on main
 - [x] Email sign-in code on sign-up and new browsers (`email_otp` flag, SMTP per install; `test_email_otp.py`)
-- [ ] kavach.vaquah.in email codes: verify `kavach.vaquah.in` in Resend (owner's account), add only Resend's DNS records for `kavach` at Hostinger, put the API key in `/opt/kavach/.env` as `KAVACH_SMTP_PASSWORD` (owner types it), set host/user/from, add the admin's email in People, then add `email_otp` to `KAVACH_FEATURES` and restart
+- [ ] vaqard.vaquah.in email codes: verify `vaqard.vaquah.in` in Resend (owner's account), add only Resend's DNS records for `kavach` at Hostinger, put the API key in `/opt/kavach/.env` as `KAVACH_SMTP_PASSWORD` (owner types it), set host/user/from, add the admin's email in People, then add `email_otp` to `KAVACH_FEATURES` and restart
 - [ ] Two-factor sign-in for admins (TOTP)
 - [ ] Per-IP rate limits on login, upload and search (Invaq ADR-0007 pattern)
 
@@ -36,7 +36,7 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 - [x] Server per customer priced: Hostinger KVM 1/2/4 by tier, platform fee ₹2,699 (Starter, Business), ≥ 50% worst case (pricing §0)
 - [ ] Owner confirms the platform fee and India-only hosting
 - [x] Provisioning runbook: [docs/runbooks/deploy.md](runbooks/deploy.md) (Oracle Always Free, Caddy HTTPS, Hostinger A record, setup code)
-- [x] kavach.vaquah.in live (5 Dec): Oracle Always Free server, `kavach` A record at Hostinger, Caddy HTTPS (Let's Encrypt, HSTS)
+- [x] vaqard.vaquah.in live (5 Dec): Oracle Always Free server, `vaqard` A record at Hostinger, Caddy HTTPS (Let's Encrypt, HSTS)
 - [ ] First admin created at /app with the setup code (owner)
 - [ ] GitHub token `REPLACE_WITH_READ_ONLY_TOKEN` deleted on GitHub (a copy is in the instance user-data and `/opt/kavach-bootstrap.sh`, delete that file too); updates now use the read-only deploy key (added 5 Dec)
 - [ ] Server master key `/opt/kavach/secrets/master_key` backed up offline (owner)
@@ -67,9 +67,9 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 ## 6. Apps
 - [x] Installable app on desktop (Chrome/Edge), Android (Chrome) and iPhone/iPad (Safari Add to Home Screen): manifest scoped to `/app`, install button on sign-in, steps on /download
 - [ ] Store apps, only if wanted: Google Play ($25 once) and Apple App Store ($99/year) developer accounts (owner decides, costs money), then Capacitor or Tauri wrappers around the same web app
-- [ ] Test the install on a real iPhone and Android phone against kavach.vaquah.in
+- [ ] Test the install on a real iPhone and Android phone against vaqard.vaquah.in
 
 ## Finale change (5 Dec)
-- [ ] Deploy the access-audit change to kavach.vaquah.in (needs SSH to the Oracle VM: git pull + `docker compose up -d --build`)
+- [ ] Deploy the access-audit change to vaqard.vaquah.in (needs SSH to the Oracle VM: git pull + `docker compose up -d --build`)
 - [ ] Run the full API test suite where Tesseract is installed (CI or Docker): the dev PC has no Tesseract, so the 6 scan-OCR tests were not run locally
 - [ ] Move `ssh-key-2026-12-05.key` out of the repo folder into a safe place (now git-ignored via `*.key`)

@@ -1,4 +1,4 @@
-# Kavach HTTP API (v1)
+# Vaqard HTTP API (v1)
 
 All routes are under `/api`. Every route except `POST /api/auth/login`, `POST /api/auth/otp`, `POST /api/auth/otp/resend`, `POST /api/setup`, `GET /api/health` and
 `GET /api/config` needs `Authorization: Bearer <jwt>`. Errors are JSON: `{"detail": "message"}` with

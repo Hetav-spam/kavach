@@ -44,5 +44,5 @@ off-site signed audit checkpoints, malware scanning of uploads, rate limiting on
 
 ## Compliance pointer
 DPDP Act 2023 s. 8(5) asks for reasonable security safeguards; DPDP Rules 2025 Rule 6 lists encryption, access
-control, logging and log retention (1 year). Kavach covers encryption, access control and logging; retention dates
+control, logging and log retention (1 year). Vaqard covers encryption, access control and logging; retention dates
 and a purge job are available as a switchable feature.

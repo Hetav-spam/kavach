@@ -8,7 +8,7 @@ export const SITE = {
   name: "Vaqard",
   /** The company that builds and sells Vaqard (owner, 6 Dec 2026). */
   company: "Harkeswanen",
-  origin: "https://kavach.vaquah.in",
+  origin: "https://vaqard.vaquah.in",
   tagline: "Encrypted HR document vault with OCR search, role-based access and a tamper-evident audit log.",
   dashboard: "/app",
   signIn: "/app/login",

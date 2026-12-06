@@ -7,6 +7,16 @@ from pathlib import Path
 
 VERSION = "1.0.0"
 
+# Product renamed to Vaqard (6 Dec 2026): VAQARD_* settings are accepted and win over the older KAVACH_* names,
+# which keep working so existing servers need no change. The code reads KAVACH_* until the identifier rename.
+def _accept_vaqard_names(env=os.environ) -> None:
+    for key, value in list(env.items()):
+        if key.startswith("VAQARD_"):
+            env["KAVACH_" + key[len("VAQARD_"):]] = value
+
+
+_accept_vaqard_names()
+
 ALL_FEATURES = ("watermark", "retention", "two_person_delete", "roles_ui", "types_ui", "proofs_page", "access_view",
                 "id_masking", "guide", "site", "email_otp", "rag_search",
                 # Commercial release (6 Dec, ported from Invaq): see ops.py and docs/API.md.

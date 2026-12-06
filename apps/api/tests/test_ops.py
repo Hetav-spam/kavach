@@ -267,3 +267,10 @@ def test_erasure_shreds_documents_and_closes_accounts(client):
     assert (row["name"], row["email"], row["active"]) == ("Erased employee", None, 0)
     assert client.get("/api/audit/verify", headers=admin).json()["ok"] is True  # the chain is untouched
     assert audit(client, "data_erase")[0]["detail"].startswith("EMP0142:")
+
+
+def test_vaqard_setting_names_win_over_kavach_ones():
+    from kavach.config import _accept_vaqard_names
+    env = {"KAVACH_FEATURES": "site", "VAQARD_FEATURES": "site,analytics", "KAVACH_SEED_DEMO": "0"}
+    _accept_vaqard_names(env)
+    assert env["KAVACH_FEATURES"] == "site,analytics" and env["KAVACH_SEED_DEMO"] == "0"
