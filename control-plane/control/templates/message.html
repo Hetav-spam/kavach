@@ -1,0 +1,5 @@
+{% extends "base.html" %}{% block mainclass %}narrow{% endblock %}
+{% block title %}{{ title }}{% endblock %}
+{% block body %}
+<div class="card"><h1>{{ title }}</h1><p>{{ text }}</p>{% if link %}<p><a class="btn" href="{{ link }}">Continue</a></p>{% endif %}</div>
+{% endblock %}

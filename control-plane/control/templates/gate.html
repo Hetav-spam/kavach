@@ -1,0 +1,48 @@
+{% extends "base.html" %}{% block mainclass %}narrow{% endblock %}
+{% block nav %}{% endblock %}
+{% block title %}{{ st.company }}{% endblock %}
+{% block body %}
+<h1>{{ st.company }}</h1>
+{% if error %}<div class="err" role="alert">{{ error }}</div>{% endif %}
+<div class="card" id="gate" data-slug="{{ slug }}" data-state="{{ st.state }}" data-url="{{ st.url or '' }}">
+{% if st.state == "code" %}
+  <p>If {{ email }} may open the vault after hours, a 6-digit code is on its way.</p>
+  <form method="post" action="/w/{{ slug }}/verify">
+    <input type="hidden" name="email" value="{{ email }}">
+    <label for="code">Code</label><input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required>
+    <p><button>Continue</button></p>
+  </form>
+{% elif st.state == "provisioning" %}
+  <p>Your vault is still being created. We will email the owner when it is ready.</p>
+{% elif st.state == "paused" %}
+  <p><b>This vault is paused.</b> Ask your owner to renew on the billing page.</p>
+{% elif st.state == "deleted" %}
+  <p>This vault no longer exists.</p>
+{% elif st.in_hours %}
+  <p id="msg">{% if st.state == "asleep" %}Unlocking your vault…{% else %}Starting…{% endif %}</p>
+  <div class="progress" aria-hidden="true"><i></i></div>
+  <p class="note">This usually takes under a minute. You will be taken to {{ st.url }}.</p>
+{% else %}
+  {% set ah = st.after_hours %}
+  {% if st.state == "awake" %}
+    <p>The vault is open after hours{% if ah.session_minutes_left is not none and ah.session_minutes_left is defined %} ({{ ah.session_minutes_left }} credit minutes left){% endif %}.</p>
+    <p><a class="btn" href="{{ st.url }}">Go to the vault</a></p>
+  {% elif not ah.signed_in %}
+    <p>You're outside your company's office hours ({{ st.office_hours }}). People your owner allows can open the vault now using after-hours credits.</p>
+    <form method="post" action="/w/{{ slug }}/code">
+      <label for="email">Work email</label><input id="email" name="email" type="email" required>
+      <p><button>Email me a code</button></p>
+    </form>
+  {% elif ah.minutes < 1 %}
+    <div class="warn">Your company has no after-hours credits left. Ask your admin to add credits, or use the vault during office hours ({{ st.office_hours }}).</div>
+  {% else %}
+    <p>You're outside your company's office hours ({{ st.office_hours }}). Opening the vault now uses after-hours
+    credits: <b>{{ ah.rate_per_minute / 100 }} credits per minute</b> while it is open. Your company has
+    <b>{{ ah.balance // 100 }} credits</b> left (about {{ ah.minutes // 60 }} hours {{ ah.minutes % 60 }} minutes).</p>
+    <p class="row"><button id="open" type="button">Open now</button> <a class="btn" style="background:transparent;color:var(--ink);border:1px solid var(--border)" href="/w/{{ slug }}">Cancel</a></p>
+    <p id="msg" class="note"></p>
+  {% endif %}
+{% endif %}
+</div>
+<script src="/static/gate.js"></script>
+{% endblock %}

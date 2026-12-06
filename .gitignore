@@ -25,3 +25,7 @@ graphify-out/.graphify_partition_cache.json
 
 # SSH keys for the server (never commit)
 *.key
+# control plane deploy secrets
+control-plane/deploy/control.env
+control-plane/deploy/glitchtip.env
+control-plane/deploy/secrets/

@@ -42,3 +42,8 @@
 decrypt, crypto-shred · `ocr.py` extraction/OCR · `classify.py` type rules + Ollama · `search.py` FTS5 query + snippets ·
 `auth.py` users, JWT, scope clause · `audit.py` chain + checkpoints · `watermark.py` · `seed.py`/`samples_loader.py` ·
 `main.py` routes.
+
+## Control plane (6 Dec 2026)
+Sign-up, payment, provisioning, scale-to-zero, renewals and the staff console live in a separate package,
+[control-plane/](../control-plane/README.md), with a small cell agent on every company server (Caddy → agent → app).
+Decisions: [docs/adr/](adr/README.md). Operations: [runbooks/control-plane.md](runbooks/control-plane.md).

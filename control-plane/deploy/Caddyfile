@@ -1,0 +1,18 @@
+# Control plane + GlitchTip over HTTPS (Let's Encrypt). Set CP_DOMAIN and GLITCHTIP_DOMAIN in control.env.
+{$CP_DOMAIN} {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+	request_body {
+		max_size 1MB
+	}
+	reverse_proxy web:8100
+}
+
+{$GLITCHTIP_DOMAIN} {
+	encode zstd gzip
+	header -Server
+	reverse_proxy glitchtip:8000
+}

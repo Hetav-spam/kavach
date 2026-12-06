@@ -1,0 +1,17 @@
+{% extends "staff_base.html" %}{% block title %}Dashboard{% endblock %}
+{% block body %}
+<h1>Dashboard</h1>
+<div class="grid">
+  <div class="card stat"><span>MRR (ex-GST)</span><b>Rs {{ mrr|rupees }}</b><span>{% for k, v in mrr_plan.items() %}{{ PLANS[k].name }} {{ v|rupees }}{% if not loop.last %} · {% endif %}{% endfor %}</span></div>
+  <div class="card stat"><span>Collected this month (ex-GST)</span><b>Rs {{ revenue_month|rupees }}</b></div>
+  <div class="card stat"><span>Customers by stage</span><b>{{ stages.get('active', 0) }} active</b><span>{% for k, v in stages.items() %}{{ k }} {{ v }}{% if not loop.last %} · {% endif %}{% endfor %}</span></div>
+  <div class="card stat"><span>Servers</span><b>{{ fleet.get('running', 0) }} awake</b><span>{% for k, v in fleet.items() %}{{ k }} {{ v }}{% if not loop.last %} · {% endif %}{% endfor %}</span></div>
+  <div class="card stat"><span>Sign-ups by plan</span><b>{{ plans.values()|sum }}</b><span>{% for k, v in plans.items() %}{{ PLANS[k].name }} {{ v }}{% if not loop.last %} · {% endif %}{% endfor %}</span></div>
+  <div class="card stat"><span>Unused credits (liability)</span><b>Rs {{ credit_total|rupees }}</b></div>
+</div>
+{% if stuck %}<div class="card"><h2 style="margin-top:0">Provisioning errors</h2><table>{% for r in stuck %}<tr><td><a href="/staff/customers/{{ r.company_id }}">{{ r.company_id }}</a></td><td>{{ r.attempts }} tries</td><td class="mono">{{ r.error }}</td></tr>{% endfor %}</table></div>{% endif %}
+<div class="card"><h2 style="margin-top:0">Renewals in the next 30 days</h2>
+{% if due %}<table><tr><th>Company</th><th>Plan</th><th>Ends</th></tr>{% for r in due %}<tr><td><a href="/staff/customers/{{ r.id }}">{{ r.name }}</a></td><td>{{ PLANS[r.plan].name }}</td><td>{{ r.period_end|ist('%d %b %Y') }}</td></tr>{% endfor %}</table>{% else %}<p class="note">None.</p>{% endif %}</div>
+<div class="card"><h2 style="margin-top:0">Overdue</h2>
+{% if overdue %}<table><tr><th>Company</th><th>Stage</th><th>Ended</th></tr>{% for r in overdue %}<tr><td><a href="/staff/customers/{{ r.id }}">{{ r.name }}</a></td><td><span class="pill {{ r.stage }}">{{ r.stage }}</span></td><td>{{ r.period_end|ist('%d %b %Y') }}</td></tr>{% endfor %}</table>{% else %}<p class="note">None.</p>{% endif %}</div>
+{% endblock %}

@@ -1,0 +1,32 @@
+name: Release images
+
+# Tag v1.2.3 -> pushes the app, cell agent and control plane images to GHCR. Company servers pull
+# CP_INSTALL_IMAGE / CP_AGENT_IMAGE with a read-only (packages:read) token.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  push:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build and push
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REF: ${{ github.ref_name }}
+        run: |
+          owner="$(echo "${GITHUB_REPOSITORY_OWNER}" | tr '[:upper:]' '[:lower:]')"
+          tag="${REF#v}"
+          echo "$GH_TOKEN" | docker login ghcr.io -u "${GITHUB_ACTOR}" --password-stdin
+          docker buildx create --use
+          docker buildx build --platform linux/arm64,linux/amd64 --push -t "ghcr.io/${owner}/vaqard:${tag}" .
+          docker buildx build --platform linux/arm64,linux/amd64 --push -f control-plane/cellagent/Dockerfile \
+            -t "ghcr.io/${owner}/vaqard-cell-agent:${tag}" control-plane
+          docker buildx build --platform linux/arm64,linux/amd64 --push -t "ghcr.io/${owner}/vaqard-control:${tag}" control-plane

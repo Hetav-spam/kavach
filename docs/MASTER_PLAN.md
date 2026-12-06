@@ -3,7 +3,7 @@
 Living plan. **Update after every change**: task added, started, finished, decision made.
 Brief: [MASTER_PROMPT.md](MASTER_PROMPT.md) · Log: [chat-log.md](chat-log.md) · Checklist: [FINALE_CHECKLIST.md](FINALE_CHECKLIST.md)
 
-_Last updated: 5 Dec 2026, finale change round_
+_Last updated: 6 Dec 2026, control plane (payment, provisioning, lifecycle)_
 
 ## Timeline
 | When | What |
@@ -56,8 +56,10 @@ _Last updated: 5 Dec 2026, finale change round_
 | 7.3 | Final-round change, web: file links `#/doc/<id>` + Copy link, refusal screen, audit Outcome column + filter, `docs/CHANGE_NOTE.md`, `access.test.ts` | Lead (kavach-01) | ✅ on harsh_branch, committed (tsc, vitest 32/32, vite build) |
 | 6.5 | Provisioning runbook, email resets/invites, rate limits, legal pages, export/delete (LAUNCH_CHECKLIST.md) | Lead | ⏳ |
 | 5.2 | Product track like Invaq: store builds (Play, App Store) of the installable app, BillDesk | Lead | ⏳ owner decides on developer accounts |
+| 8.2 | Control plane (`control-plane/`, ADR 0001–0006): pay-first sign-up (Razorpay, UPI), GST invoices, Oracle provisioning per company, cell agent (licence, read-only, activity), scale-to-zero with office hours + 15-min warm-up, wake gate, after-hours credits (per started minute, monthly cap, 20/10/0% alerts, daily summary), Always on, renewal lifecycle (−30…+90, signed deletion certificate), PostgreSQL records DB with append-only ledgers, staff console (TOTP, roles, audit, Excel), self-hosted GlitchTip; 41 tests on SQLite + PostgreSQL | Control-plane thread | ✅ PR; waiting on owner: gateway choice, Razorpay + Oracle accounts (OWNER_SETUP_GUIDE.md) |
 
 ## Decisions
+- **6 Dec: control plane is its own package** (`control-plane/`, outside the pnpm workspace, own CI) so the seven open app PRs and the Vaqard rename are untouched. Read-only and activity tracking live in a cell agent in front of the app. Gateway: Razorpay proposed (owner to confirm vs BillDesk/Cashfree), behind one module. After-hours access = owner-managed email list until the app's permission matrix can sync it. Records DB: PostgreSQL with append-only credit ledger, lifecycle log and staff audit. Crash reports: self-hosted GlitchTip 6. Details: docs/adr/.
 - **5 Dec finale change, on by default (owner):** the access audit is the requested core behaviour, so it is not behind a `KAVACH_FEATURES` flag (an exception to the CLAUDE.md rule). Outcome lives in the existing `action`/`detail` fields; the audit table and hash chain are unchanged. Two sessions work on `harsh_branch` only, split by files (API+docs / web).
 - **Backend in Python (FastAPI)**, not TypeScript like Invaq: the deck promises Tesseract + PyMuPDF; Python has the best
   bindings. Monorepo shape, docs and CI style follow Invaq.

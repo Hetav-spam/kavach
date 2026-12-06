@@ -1,0 +1,7 @@
+{% extends "staff_base.html" %}{% block title %}Servers{% endblock %}
+{% block body %}
+<h1>Servers</h1>
+<div class="card"><table><tr><th>Company</th><th>State</th><th>Host</th><th>Size</th><th>Version</th><th>Heartbeat</th><th>Last activity</th></tr>
+{% for r in rows %}<tr><td><a href="/staff/customers/{{ r.company_id }}">{{ r.name }}</a></td><td><span class="pill {{ r.state }}">{{ r.state }}</span></td><td>{{ r.hostname }}<br><span class="note">{{ r.public_ip }}</span></td><td>{{ r.ocpus }} / {{ r.memory_gb }} GB / {{ r.disk_gb }} GB</td><td>{{ r.version }}</td><td>{{ r.last_heartbeat|ist }}</td><td>{{ r.last_activity|ist }}</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

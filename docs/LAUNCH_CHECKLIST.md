@@ -41,8 +41,19 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 - [ ] Update procedure (pull image, migrate, roll back) tested on a staging install
 
 ## 4. Billing
-- [ ] Plans and seat limits enforced by the API (Invaq `packages/billing` pattern)
-- [ ] BillDesk checkout + signed webhook (owner setting up the account); invoices with GST
+- [x] Control plane built (`control-plane/`, ADR 0001–0006): pay first then provision, renewal reminders −30/−14/−7/−3/−1, grace 7 days, read-only to day 30, stop day 30, delete day 90 with a signed certificate; wake gate; after-hours credits; Always on; staff console
+- [ ] Owner confirms the gateway (Razorpay proposed; BillDesk/Cashfree alternatives) and opens the Harkeswanen merchant account (KYC)
+- [ ] Razorpay test-mode run end to end: sign-up → UPI test payment → server ready email → wake → renewal → credit pack; then live keys
+- [ ] Razorpay webhook `/webhooks/razorpay` with `payment.captured`, `order.paid`, `payment.failed` and a secret
+- [ ] Oracle Pay As You Go tenancy: compartment `vaqard-companies`, VCN/subnet (80/443 only), OCI DNS zone `vault.vaqard.vaquah.in` delegated from Hostinger by NS records, provisioner user with the least-privilege policy (runbook control-plane.md §1)
+- [ ] Measure VM wake time on Oracle Mumbai (target < 60 s) and confirm whether reserved public IPs are billed
+- [ ] Control-plane server: deploy compose (web, worker, PostgreSQL, GlitchTip, Caddy), signing key backed up offline, first staff owner with TOTP, nightly encrypted `pg_dump` to Object Storage (Hyderabad) + restore drill
+- [ ] GHCR images published by tagging a release (`release-images.yml`, arm64); packages:read token for company servers
+- [ ] Seller details for GST invoices (legal name, GSTIN, state code, address); SAC 998315 checked by the accountant
+- [ ] Alembic migrations for the records database before the first schema change after launch
+- [ ] App follow-ups after the rename: banner from `/_cell/status`, after-hours permission synced from the permission matrix, cloud-AI admin switch + Gemini → Ollama fallback in the app
+- [ ] Nightly encrypted backups of each company server (and their deletion on day 90)
+- [ ] UPI AutoPay mandates for automatic renewal (RBI pre-debit notice)
 - [ ] Trial length and what happens when it ends
 
 ## 5. CI/CD and security

@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}Billing{% endblock %}
+{% block navright %}<form method="post" action="/billing/logout"><button class="ghost" style="color:#fff">Sign out</button></form>{% endblock %}
+{% block body %}
+<h1>{{ comp.name }}</h1>
+{% if msg %}<div class="ok" role="status">{{ msg }}</div>{% endif %}
+{% if err %}<div class="err" role="alert">{{ err }}</div>{% endif %}
+{% if sub.stage == "grace" %}<div class="warn">Your plan ended on {{ end }}. Everything works until day 7, then the vault becomes read-only. Renew below.</div>
+{% elif sub.stage == "read_only" %}<div class="err">Read-only since day 8: no uploads or new accounts. The server shuts down on day 30. Renew below.</div>
+{% elif sub.stage == "stopped" %}<div class="err">Your vault is paused. Data is kept until day 90 after {{ end }}, then permanently deleted. Renew to restore it in about 10 minutes.</div>
+{% elif day is not none and day >= -7 %}<div class="warn">Your plan renews on {{ end }}.</div>{% endif %}
+
+<div class="grid">
+  <div class="card stat"><span>Plan</span><b>{{ plan.name }}</b><span>{{ sub.seats }} employees, {{ sub.cycle }}{% if sub.always_on %}, Always on{% endif %}</span></div>
+  <div class="card stat"><span>Status</span><b><span class="pill {{ sub.stage }}">{{ sub.stage|replace('_',' ') }}</span></b><span>Paid until {{ end }}{% if sub.cancel_at_period_end %} · cancelled{% endif %}</span></div>
+  <div class="card stat"><span>Monthly (ex-GST)</span><b>Rs {{ monthly|rupees }}</b><span>{% if sub.cycle == 'yearly' %}billed yearly{% else %}billed monthly{% endif %}</span></div>
+  <div class="card stat"><span>Server</span><b>{% if srv %}<span class="pill {{ srv.state }}">{{ srv.state }}</span>{% else %}—{% endif %}</b><span>{% if srv %}{{ srv.hostname }}{% endif %}</span></div>
+</div>
+
+<div class="card">
+  <h2 style="margin-top:0">Renew</h2>
+  {% if sub.pending_change %}<p class="note">At renewal: {{ sub.pending_change }}</p>{% endif %}
+  <form method="post" action="/billing/renew"><input type="hidden" name="csrf" value="{{ csrf }}"><button>Renew now (UPI, card, net banking)</button></form>
+</div>
+
+<div class="card">
+  <h2 style="margin-top:0">Change plan or employees</h2>
+  <p class="note">Upgrades apply now and are charged for the rest of the period. Downgrades and fewer employees apply at renewal.</p>
+  <form method="post" action="/billing/plan" class="row"><input type="hidden" name="csrf" value="{{ csrf }}">
+    <div><label for="plan">Plan</label><select id="plan" name="plan">{% for p in PLANS.values() %}<option value="{{ p.key }}" {% if p.key == sub.plan %}selected{% endif %}>{{ p.name }} ({{ p.min_seats }}–{{ p.max_seats }})</option>{% endfor %}</select></div>
+    <div><label for="seats">Employees</label><input id="seats" name="seats" type="number" value="{{ sub.seats }}" min="1"></div>
+    <div style="align-self:end"><button>Update</button></div>
+  </form>
+</div>
+
+{% if plan.sleeps %}
+<div class="card">
+  <h2 style="margin-top:0">Office hours</h2>
+  <p>{{ hours_text }} ({{ comp.office_hours.tz }}). {% if not hours_ok %}<span class="note">{{ hours_lock }}.</span>{% endif %}</p>
+  {% if hours_ok %}
+  <form method="post" action="/billing/hours"><input type="hidden" name="csrf" value="{{ csrf }}">
+    <div class="days">{% for d in ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"] %}<label><input type="checkbox" name="days" value="{{ loop.index0 }}" {% if loop.index0 in comp.office_hours.days %}checked{% endif %}>{{ d }}</label>{% endfor %}</div>
+    <div class="row"><div><label for="start">Start</label><input id="start" type="time" name="start" value="{{ comp.office_hours.start }}"></div>
+    <div><label for="end">End</label><input id="end" type="time" name="end" value="{{ comp.office_hours.end }}"></div></div>
+    <label for="holidays">Holidays (YYYY-MM-DD, separated by spaces)</label><input id="holidays" name="holidays" value="{{ comp.office_hours.holidays|join(' ') }}">
+    <p class="note">After saving, office hours are locked for 30 days.</p>
+    <p><button>Save office hours</button></p>
+  </form>
+  {% endif %}
+
+  <h2>Always on</h2>
+  {% if sub.always_on %}
+    <p>On: the server never sleeps.</p>
+    <form method="post" action="/billing/always-on"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="off"><button class="ghost">Turn off at renewal</button></form>
+  {% else %}
+    <p>Rs {{ plan.always_on_price|rupees }} a month: no office-hours limits and no credits. Charged for the rest of this period now.</p>
+    <form method="post" action="/billing/always-on"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="on"><button>Add Always on</button></form>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h2 style="margin-top:0">After-hours credits</h2>
+  <p><b>{{ (balance // 100) }} credits</b> left (about {{ (balance // plan.credit_rate // 60) if plan.credit_rate else 0 }} hours). Rate: {{ plan.credit_rate / 100 }} credits a minute while the server is open after hours, per started minute. This month: {{ used // 100 }} used; never more than Rs {{ plan.always_on_price|rupees }} a month.</p>
+  <form method="post" action="/billing/credits" class="row"><input type="hidden" name="csrf" value="{{ csrf }}">
+    <div><select name="pack" aria-label="Credit pack">{% for k in PACKS.values() %}<option value="{{ k.key }}">{{ k.key|capitalize }}: Rs {{ k.price|rupees }} → {{ k.credits // 100 }} credits</option>{% endfor %}</select></div>
+    <div><button>Buy credits</button></div>
+  </form>
+  <p class="note">Packs are valid for 12 months. Prices exclude GST.</p>
+  {% if ledger %}<table><tr><th>When</th><th>Credits</th><th>What</th></tr>
+  {% for l in ledger %}<tr><td>{{ l.ts|ist('%d %b %Y %H:%M') }}</td><td>{{ '%+.1f' % (l.delta / 100) }}</td><td>{{ l.reason|replace('_',' ') }} {{ l.note }}</td></tr>{% endfor %}</table>{% endif %}
+
+  <h2>Who can open after hours</h2>
+  <p class="note">The owner always can. People here sign in at the wake page with an emailed code.</p>
+  <table>{% for p in after_hours %}<tr><td>{{ p.email }}</td><td>{{ p.name }}</td><td>
+    <form method="post" action="/billing/after-hours"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="remove"><input type="hidden" name="email" value="{{ p.email }}"><button class="ghost">Remove</button></form></td></tr>{% endfor %}</table>
+  <form method="post" action="/billing/after-hours" class="row"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="add">
+    <div><input name="email" type="email" placeholder="hr.lead@company.in" aria-label="Email" required></div>
+    <div><input name="name" placeholder="Name" aria-label="Name"></div><div><button>Add</button></div>
+  </form>
+</div>
+{% endif %}
+
+<div class="card">
+  <h2 style="margin-top:0">Invoices</h2>
+  {% if invoices %}<table><tr><th>Number</th><th>Date</th><th>Total</th></tr>
+  {% for i in invoices %}<tr><td><a href="/billing/invoices/{{ i.number }}">{{ i.number }}</a></td><td>{{ i.issued_at|ist('%d %b %Y') }}</td><td>Rs {{ i.total|rupees }}</td></tr>{% endfor %}</table>
+  {% else %}<p class="note">No invoices yet.</p>{% endif %}
+</div>
+
+<div class="card">
+  <h2 style="margin-top:0">Cancel or delete</h2>
+  {% if sub.stage == "stopped" and not comp.export_used %}
+  <form method="post" action="/billing/export"><input type="hidden" name="csrf" value="{{ csrf }}"><p>Open the paused vault read-only for 48 hours to export your files (once).</p><button>Open a 48-hour export window</button></form>
+  {% endif %}
+  <form method="post" action="/billing/cancel"><input type="hidden" name="csrf" value="{{ csrf }}">
+  {% if sub.cancel_at_period_end %}<input type="hidden" name="action" value="undo"><p>Cancelled: runs until {{ end }}, then grace, read-only, stop on day 30 and deletion on day 90.</p><button class="ghost">Undo cancellation</button>
+  {% else %}<input type="hidden" name="action" value="cancel"><p>Cancelling keeps everything until {{ end }}; then the usual timeline applies.</p><button class="ghost">Cancel at end of period</button>{% endif %}
+  </form>
+  <form method="post" action="/billing/delete"><input type="hidden" name="csrf" value="{{ csrf }}">
+    <p><b>Delete permanently now.</b> The server, its disk and every document are destroyed. This cannot be undone. Type <b>{{ comp.name }}</b> to confirm.</p>
+    <div class="row"><div><input name="confirm" aria-label="Company name" required></div><div><button class="danger">Delete everything</button></div></div>
+  </form>
+</div>
+<p class="note">Signed in as {{ me }}.</p>
+{% endblock %}

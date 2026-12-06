@@ -1,0 +1,43 @@
+/* Control plane pages: Vaqard "Armour" tokens (subset), no external fonts. */
+:root{--navy:#203864;--blue:#1564C0;--ink:#132549;--ink2:#2C3A55;--muted:#4A5872;--bg:#F4F7FB;--surface:#fff;
+--subtle:#EEF3FA;--border:#DCE3EE;--success:#1F6B4A;--success-soft:#E7F4EC;--warning:#8A4B0B;--warning-soft:#FDF3E3;
+--danger:#B42318;--danger-soft:#FDECEA;--gold:#D9B45A;--r:10px}
+@media (prefers-color-scheme:dark){:root{--ink:#E8EEF8;--ink2:#C9D3E1;--muted:#9AA8C0;--bg:#0B1526;--surface:#132549;
+--subtle:#16264A;--border:#2A3F6B;--success-soft:#123327;--warning-soft:#3A2A10;--danger-soft:#3D1512}}
+*{box-sizing:border-box}body{margin:0;font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+color:var(--ink);background:var(--bg)}
+a{color:var(--blue)}header.top{background:var(--navy);color:#fff;border-bottom:3px solid var(--gold)}
+header.top .in{max-width:1100px;margin:auto;padding:14px 20px;display:flex;gap:20px;align-items:center}
+header.top b{font-size:18px;letter-spacing:.3px}header.top nav{display:flex;gap:16px;flex-wrap:wrap;flex:1}
+header.top a{color:#DCE6F5;text-decoration:none}header.top a:hover{color:#fff}
+main{max-width:1100px;margin:auto;padding:24px 20px 60px}main.narrow{max-width:620px}
+h1{font-size:26px;margin:.2em 0 .6em}h2{font-size:18px;margin:1.6em 0 .6em}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:18px 20px;margin:0 0 16px}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.stat b{display:block;font-size:24px}.stat span{color:var(--muted);font-size:13px}
+label{display:block;font-weight:600;margin:12px 0 4px;font-size:14px}
+input,select,textarea{width:100%;padding:9px 11px;border:1px solid #828DA1;border-radius:8px;font:inherit;
+background:var(--surface);color:var(--ink)}input[type=checkbox]{width:auto;margin-right:6px}
+.row{display:flex;gap:12px;flex-wrap:wrap}.row>*{flex:1;min-width:140px}
+.days label{display:inline-flex;align-items:center;font-weight:400;margin-right:10px}
+button,.btn{display:inline-block;background:var(--navy);color:#fff;border:0;border-radius:8px;padding:10px 16px;
+font:inherit;font-weight:600;cursor:pointer;text-decoration:none}button.ghost{background:transparent;color:var(--blue);
+border:1px solid var(--border)}button.danger{background:var(--danger)}button:focus-visible,a:focus-visible,
+input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.note{color:var(--muted);font-size:13px}.err{background:var(--danger-soft);color:var(--danger);padding:10px 14px;
+border-radius:8px;margin:0 0 14px}.ok{background:var(--success-soft);color:var(--success);padding:10px 14px;
+border-radius:8px;margin:0 0 14px}.warn{background:var(--warning-soft);color:var(--warning);padding:10px 14px;
+border-radius:8px;margin:0 0 14px}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:8px 6px;
+border-bottom:1px solid var(--border);vertical-align:top}th{color:var(--muted);font-weight:600}
+.pill{display:inline-block;padding:1px 9px;border-radius:99px;background:var(--subtle);font-size:12px;font-weight:600}
+.pill.active,.pill.running,.pill.live{background:var(--success-soft);color:var(--success)}
+.pill.grace,.pill.read_only,.pill.starting,.pill.stopping{background:var(--warning-soft);color:var(--warning)}
+.pill.stopped,.pill.deleted,.pill.failed{background:var(--danger-soft);color:var(--danger)}
+.plans{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.plans label{border:1px solid var(--border);border-radius:var(--r);padding:12px;font-weight:400;cursor:pointer}
+.plans input{width:auto}.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;word-break:break-all}
+.progress{height:8px;background:var(--subtle);border-radius:99px;overflow:hidden}.progress i{display:block;height:100%;
+width:30%;background:var(--blue);animation:p 1.6s ease-in-out infinite}@keyframes p{0%{margin-left:-30%}100%{margin-left:100%}}
+@media (prefers-reduced-motion:reduce){.progress i{animation:none;width:100%}}
+@media print{header.top,.noprint{display:none}body{background:#fff}.card{border:0}}
