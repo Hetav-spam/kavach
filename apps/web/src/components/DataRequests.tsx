@@ -7,7 +7,7 @@ import { useToast } from "./Toast";
 
 const LABEL = { export: "Copy of my data", erase: "Erase my data" } as const;
 
-/** Account page card: an employee asks HR for a copy of their data or its erasure (KAVACH_FEATURES=data_requests). */
+/** Account page card: an employee asks HR for a copy of their data or its erasure (VAQARD_FEATURES=data_requests). */
 export function MyDataCard() {
   const toast = useToast();
   const [items, setItems] = useState<DataRequest[]>([]);

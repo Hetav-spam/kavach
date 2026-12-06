@@ -1,4 +1,4 @@
-# Kavach: one image = API + built web app. Build from the repo root: docker build -t kavach .
+# Vaqard: one image = API + built web app. Build from the repo root: docker build -t vaqard .
 # Base images come from Google's public Docker Hub mirror (mirror.gcr.io) so a shared venue Wi-Fi IP does not hit
 # Docker Hub's anonymous pull limit. Same official images.
 
@@ -9,26 +9,26 @@ RUN npm install -g pnpm@10.28.0
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/web/package.json apps/web/
 COPY apps/api/package.json apps/api/
-RUN pnpm install --frozen-lockfile --filter @kavach/web
+RUN pnpm install --frozen-lockfile --filter @vaqard/web
 COPY apps/web apps/web
-RUN pnpm --filter @kavach/web build
+RUN pnpm --filter @vaqard/web build
 
 # Python 3.12: PyMuPDF 2.x needs onnxruntime, which has no wheels for 3.15 yet (Dependabot bumps passed alone, failed together).
 FROM mirror.gcr.io/library/python:3.12-slim AS api
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
-    KAVACH_DATA_DIR=/data KAVACH_WEB_DIST=/app/web KAVACH_MASTER_KEY_FILE=/run/secrets/master_key
+    VAQARD_DATA_DIR=/data VAQARD_WEB_DIST=/app/web VAQARD_MASTER_KEY_FILE=/run/secrets/master_key
 RUN apt-get update \
  && apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-eng fonts-dejavu-core \
  && rm -rf /var/lib/apt/lists/* \
- && useradd --uid 10001 --create-home kavach \
- && mkdir -p /data && chown kavach /data
+ && useradd --uid 10001 --create-home vaqard \
+ && mkdir -p /data && chown vaqard /data
 WORKDIR /app
 COPY apps/api/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY apps/api/ .
 COPY --from=web /src/apps/web/dist /app/web
 RUN python scripts/make_samples.py
-USER kavach
+USER vaqard
 EXPOSE 8000
 HEALTHCHECK --interval=15s --timeout=5s --start-period=60s CMD python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/api/health').status==200 else 1)"
-CMD ["python", "-m", "uvicorn", "kavach.asgi:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["python", "-m", "uvicorn", "vaqard.asgi:app", "--host", "0.0.0.0", "--port", "8000"]

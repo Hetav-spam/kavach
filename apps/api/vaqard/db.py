@@ -119,7 +119,7 @@ CREATE TABLE IF NOT EXISTS approval_requests (
 );
 CREATE INDEX IF NOT EXISTS idx_approval_requests ON approval_requests(requester, action, status);
 
--- Email one-time codes (KAVACH_FEATURES=email_otp): a pending sign-in waiting for the code sent to the user's email.
+-- Email one-time codes (VAQARD_FEATURES=email_otp): a pending sign-in waiting for the code sent to the user's email.
 CREATE TABLE IF NOT EXISTS login_challenges (
     id TEXT PRIMARY KEY,                  -- random, given to the browser; the code itself is stored only as a hash
     username TEXT NOT NULL,
@@ -193,7 +193,7 @@ class Database:
         "failed_logins": "INTEGER NOT NULL DEFAULT 0",
         "locked_until": "TEXT",
         "created_at": "TEXT",
-        "email": "TEXT",                                      # where sign-in codes go (KAVACH_FEATURES=email_otp)
+        "email": "TEXT",                                      # where sign-in codes go (VAQARD_FEATURES=email_otp)
         "approvals_override": "TEXT",  # JSON list replacing the role's approval rules for this person; NULL = role's
         "totp_secret": "TEXT",                                # two-factor (totp.py): sealed authenticator secret
         "totp_pending": "TEXT",                               # sealed secret shown at enrolment, not yet confirmed

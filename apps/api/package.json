@@ -1,12 +1,12 @@
 {
-  "name": "@kavach/api",
+  "name": "@vaqard/api",
   "private": true,
   "version": "1.0.0",
   "description": "Python FastAPI backend. Turbo wrapper: needs a Python 3.12+ venv with requirements-dev.txt (see README).",
   "scripts": {
-    "dev": "python3 -m uvicorn kavach.asgi:app --reload --port 8000",
-    "test": "KAVACH_OLLAMA_DISABLED=1 python3 -m pytest -q",
-    "lint": "python3 -m compileall -q kavach scripts tests",
+    "dev": "python3 -m uvicorn vaqard.asgi:app --reload --port 8000",
+    "test": "VAQARD_OLLAMA_DISABLED=1 python3 -m pytest -q",
+    "lint": "python3 -m compileall -q vaqard scripts tests",
     "samples": "python3 scripts/make_samples.py",
     "keys": "python3 scripts/init_secrets.py"
   }

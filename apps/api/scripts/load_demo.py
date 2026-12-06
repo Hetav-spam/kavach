@@ -1,4 +1,4 @@
-"""Show the load-aware search switch (KAVACH_FEATURES=rag_search) to a panel.
+"""Show the load-aware search switch (VAQARD_FEATURES=rag_search) to a panel.
 
 Fires bursts of concurrent searches and prints which path answered each one (fts, rag, rag cached).
 Usage: python scripts/load_demo.py --url https://kavach.example --user admin [--query "relocation bonus"] [--burst 16]

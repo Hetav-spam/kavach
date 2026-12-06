@@ -1,4 +1,4 @@
-"""Leak tracer (KAVACH_FEATURES=leak_tracer).
+"""Leak tracer (VAQARD_FEATURES=leak_tracer).
 
 Every copy that leaves the vault already carries a visible "who · when" stamp. With the leak tracer each copy also
 gets its own trace code (``ref K7Q2-M9XD``): printed in the visible stamp, so it survives printing and photos that

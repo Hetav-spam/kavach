@@ -67,7 +67,7 @@ export function ForcedPasswordChange() {
   );
 }
 
-/** Admins must turn on two-factor sign-in before they can use Vaqard (KAVACH_ADMIN_2FA, on by default). */
+/** Admins must turn on two-factor sign-in before they can use Vaqard (VAQARD_ADMIN_2FA, on by default). */
 export function ForcedTwoFactor() {
   const { logout } = useAuth();
   return (

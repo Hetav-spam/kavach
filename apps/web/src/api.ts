@@ -14,7 +14,7 @@ export interface User {
   search_scope: SearchScope;
   must_change_password?: boolean;
   totp_enabled?: boolean;
-  /** Admins must use an authenticator app (KAVACH_ADMIN_2FA). */
+  /** Admins must use an authenticator app (VAQARD_ADMIN_2FA). */
   totp_required?: boolean;
   /** The role's display name, as the company named it (e.g. "Head of department"). */
   role_label?: string;
@@ -112,7 +112,7 @@ export interface TraceResult {
   candidates: { code: string; found_by: string }[];
 }
 
-/** GET /api/me/progress (KAVACH_FEATURES=guide): everything is computed by the server from the audit log. */
+/** GET /api/me/progress (VAQARD_FEATURES=guide): everything is computed by the server from the audit log. */
 export interface ProgressTask {
   id: string;
   label: string;
@@ -185,7 +185,7 @@ export interface AppConfig {
   setup_needed: boolean;
   /** Admin setting (screen_protect): where documents may open. Null when the feature is off. */
   protected_viewing?: ProtectedViewing | null;
-  /** Public install: first-run setup needs the server's KAVACH_SETUP_CODE. */
+  /** Public install: first-run setup needs the server's VAQARD_SETUP_CODE. */
   setup_code_required?: boolean;
   setup_locked?: boolean;
   recovery_key_pending?: boolean;
@@ -249,14 +249,14 @@ export interface SearchResponse {
   scope: SearchScope;
   total: number;
   results: SearchHit[];
-  /** KAVACH_FEATURES=rag_search: which path answered (FTS5 under low load, Haystack RAG under high load). */
+  /** VAQARD_FEATURES=rag_search: which path answered (FTS5 under low load, Haystack RAG under high load). */
   path?: "fts" | "rag";
   cached?: boolean;
   answer?: string | null;
   reason?: string;
 }
 
-/** KAVACH_FEATURES=rag_search: which engine answers searches, and why (admin). */
+/** VAQARD_FEATURES=rag_search: which engine answers searches, and why (admin). */
 export type SearchMode = "auto" | "always" | "off";
 export interface SearchStatus {
   mode: SearchMode;
@@ -450,8 +450,19 @@ export function auditOutcome(e: { action: string; detail?: string | null }): Aud
 
 // ---------------------------------------------------------------- token + events
 
-const TOKEN_KEY = "kavach.token";
-const DEVICE_KEY = "kavach.device";
+const TOKEN_KEY = "vaqard.token";
+const DEVICE_KEY = "vaqard.device";
+
+/** Renamed from Kavach (6 Dec 2026): carry this browser's verified-device id and guide progress over, once. */
+export function migrateStorage(store: Storage = localStorage): void {
+  const old = Array.from({ length: store.length }, (_, i) => store.key(i)).filter((k): k is string => !!k?.startsWith("kavach."));
+  for (const key of old) {
+    const next = "vaqard." + key.slice("kavach.".length);
+    if (store.getItem(next) === null) store.setItem(next, store.getItem(key) ?? "");
+    store.removeItem(key);
+  }
+}
+try { migrateStorage(); } catch { /* storage blocked: nothing to carry over */ }
 
 /** Random id for this browser, kept in localStorage: the server skips the emailed code on a browser it has verified. */
 export function deviceId(): string {
@@ -520,7 +531,7 @@ export async function raw(path: string, init: RequestInit = {}, opts: { silent?:
   if (token) headers.set("Authorization", `Bearer ${token}`);
   if (init.body && typeof init.body === "string") headers.set("Content-Type", "application/json");
   const app = nativePlatform();
-  if (app) headers.set("X-Kavach-Client", app); // the server tells the apps apart by Origin; this splits macOS/Linux
+  if (app) headers.set("X-Vaqard-Client", app); // the server tells the apps apart by Origin; this splits macOS/Linux
   let res: Response;
   try {
     res = await fetch(`${serverBase()}/api${path}`, { ...init, headers });
@@ -546,7 +557,7 @@ export async function raw(path: string, init: RequestInit = {}, opts: { silent?:
 }
 
 /** Fired after a request that can tick a guide task or milestone, so the guide refetches /api/me/progress. */
-export const PROGRESS_EVENT = "kavach:progress";
+export const PROGRESS_EVENT = "vaqard:progress";
 const COUNTS_FOR_PROGRESS = (method: string, path: string) =>
   method !== "GET" ? !path.startsWith("/auth/") : /^\/(audit\/verify\?record|my-access|search|documents\/[^/]+\/(view|download))/.test(path);
 

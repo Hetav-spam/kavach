@@ -38,9 +38,9 @@ services:
       redis: {condition: service_started}
     env_file: [app.env]
     environment:
-      KAVACH_REDIS_URL: redis://redis:6379/0
-      KAVACH_REDIS_PASSWORD_FILE: /run/secrets/redis_password
-      KAVACH_TRUST_PROXY: "1"
+      VAQARD_REDIS_URL: redis://redis:6379/0
+      VAQARD_REDIS_PASSWORD_FILE: /run/secrets/redis_password
+      VAQARD_TRUST_PROXY: "1"
     networks: [default, cache]
     volumes:
       - ./data:/data
@@ -174,22 +174,22 @@ def app_env(s: Settings, *, setup_code: str, hostname: str, cloud_ai: bool, cras
     if not crash_reports or not s.cell_sentry_dsn:
         features = [f for f in features if f != "error_reports"]
     env = {
-        "KAVACH_SEED_DEMO": "0",
-        "KAVACH_SETUP_CODE": setup_code,
-        "KAVACH_DOMAIN": hostname,
-        "KAVACH_FEATURES": ",".join(features),
-        "KAVACH_AI_PROVIDER": "none",
+        "VAQARD_SEED_DEMO": "0",
+        "VAQARD_SETUP_CODE": setup_code,
+        "VAQARD_DOMAIN": hostname,
+        "VAQARD_FEATURES": ",".join(features),
+        "VAQARD_AI_PROVIDER": "none",
     }
     if cloud_ai:  # off by default; the company admin turns it on (masked excerpts only, via llm_guard)
-        env.update({"KAVACH_AI_PROVIDER": "gemini", "GEMINI_MODEL": s.ai_primary_model,
-                    "GEMINI_API_KEY": s.gemini_api_key, "KAVACH_AI_FALLBACK": "ollama",
+        env.update({"VAQARD_AI_PROVIDER": "gemini", "GEMINI_MODEL": s.ai_primary_model,
+                    "GEMINI_API_KEY": s.gemini_api_key, "VAQARD_AI_FALLBACK": "ollama",
                     "OLLAMA_URL": s.ollama_url, "OLLAMA_API_KEY": s.ollama_api_key,
                     "OLLAMA_MODEL": s.ai_fallback_model})
     if crash_reports and s.cell_sentry_dsn:
-        env["KAVACH_SENTRY_DSN"] = s.cell_sentry_dsn
+        env["VAQARD_SENTRY_DSN"] = s.cell_sentry_dsn
     if s.cell_smtp_host and s.cell_smtp_password:
-        env.update({"KAVACH_SMTP_HOST": s.cell_smtp_host, "KAVACH_SMTP_USER": s.cell_smtp_user,
-                    "KAVACH_SMTP_PASSWORD": s.cell_smtp_password, "KAVACH_SMTP_FROM": s.cell_smtp_from})
+        env.update({"VAQARD_SMTP_HOST": s.cell_smtp_host, "VAQARD_SMTP_USER": s.cell_smtp_user,
+                    "VAQARD_SMTP_PASSWORD": s.cell_smtp_password, "VAQARD_SMTP_FROM": s.cell_smtp_from})
     return env
 
 

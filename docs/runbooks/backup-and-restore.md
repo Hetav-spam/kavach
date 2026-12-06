@@ -17,10 +17,10 @@ owner and stored offline. Harkeswanen keeps no copy. See [key-recovery.md](key-r
 ```sh
 cd /opt/kavach
 VOL=$(sudo docker volume ls -q | grep kavach-data)
-sudo docker compose -f docker-compose.yml -f deploy/docker-compose.prod.yml stop kavach   # consistent SQLite copy
+sudo docker compose -f docker-compose.yml -f deploy/docker-compose.prod.yml stop vaqard   # consistent SQLite copy
 sudo docker run --rm -v "$VOL":/data:ro -v /opt/backups:/out mirror.gcr.io/library/alpine \
   tar czf /out/kavach-data-$(date +%F-%H%M).tgz -C /data .
-sudo docker compose -f docker-compose.yml -f deploy/docker-compose.prod.yml start kavach
+sudo docker compose -f docker-compose.yml -f deploy/docker-compose.prod.yml start vaqard
 ```
 Copy the `.tgz` off the server (for example `scp` to an encrypted drive). The vault files are already encrypted; the
 database holds OCR text and names in plain form, so treat the archive as confidential.
@@ -29,7 +29,7 @@ database holds OCR text and names in plain form, so treat the archive as confide
 1. Install the same or a newer Vaqard version ([deploy.md](deploy.md)) but do **not** run first-time setup.
 2. Put the original key in `secrets/master_key` (mode 400, owner 10001): open the sealed kit with
    `scripts/open_kit.py`, or rebuild it from shares with `scripts/recover_key.py` ([key-recovery.md](key-recovery.md)).
-3. Stop `kavach`, unpack the archive into the data volume (empty it first), start again.
+3. Stop `vaqard`, unpack the archive into the data volume (empty it first), start again.
 4. Check: sign in, open a document, Audit → Verify chain. A key mismatch is refused at start with a clear message.
 
 ## Restore drill

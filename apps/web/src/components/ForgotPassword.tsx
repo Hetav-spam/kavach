@@ -2,7 +2,7 @@ import { useState, type FormEvent } from "react";
 import { ops } from "../ops";
 import { Modal } from "./Modal";
 
-/** "Forgot password?" on the sign-in screen (KAVACH_FEATURES=email_invites). Same answer whether or not the account exists. */
+/** "Forgot password?" on the sign-in screen (VAQARD_FEATURES=email_invites). Same answer whether or not the account exists. */
 export function ForgotPassword() {
   const [open, setOpen] = useState(false);
   const [login, setLogin] = useState("");

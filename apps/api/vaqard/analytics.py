@@ -1,4 +1,4 @@
-"""In-app action tracking (KAVACH_FEATURES=analytics), the Invaq product-analytics idea kept on the company's server.
+"""In-app action tracking (VAQARD_FEATURES=analytics), the Invaq product-analytics idea kept on the company's server.
 
 The web app sends screen views and named button presses. Stored per event: day, role, event name, screen and a
 pseudonymous actor (HMAC of the username with a server secret), never a document, a search term, a name or an IP.

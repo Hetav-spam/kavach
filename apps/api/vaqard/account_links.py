@@ -1,4 +1,4 @@
-"""Invite and password-reset links by email (KAVACH_FEATURES=email_invites), as Invaq does with Resend.
+"""Invite and password-reset links by email (VAQARD_FEATURES=email_invites), as Invaq does with Resend.
 
 The link carries a random token; only its HMAC is stored. Invites last 72 hours, resets 30 minutes. A link works once,
 and stops working if the password changes or an admin resets it in the meantime (it is tied to token_version).
@@ -20,7 +20,7 @@ from .audit import now_iso
 from .auth import User, hash_password, password_problem
 from .quota import client_ip
 
-log = logging.getLogger("kavach")
+log = logging.getLogger("vaqard")
 TTL = {"invite": timedelta(hours=72), "reset": timedelta(minutes=30)}
 
 SCHEMA = """

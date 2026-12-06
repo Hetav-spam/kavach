@@ -234,7 +234,7 @@ ${ctaBand()}`;
   return { path: "/pricing", title: "Pricing", description, body };
 }
 
-/** Contact sales. The form shows only when the install has KAVACH_FEATURES=contact_sales (site.js checks). */
+/** Contact sales. The form shows only when the install has VAQARD_FEATURES=contact_sales (site.js checks). */
 function contact(): SitePage {
   const field = (name: string, label: string, attrs: string) =>
     `<label class="kv-field"><span>${label}</span><input name="${name}" ${attrs}></label>`;

@@ -1680,16 +1680,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "kavach-desktop"
-version = "1.0.0"
-dependencies = [
- "serde",
- "sysinfo",
- "tauri",
- "tauri-build",
-]
-
-[[package]]
 name = "keyboard-types"
 version = "0.8.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3609,6 +3599,16 @@ dependencies = [
  "js-sys",
  "serde_core",
  "wasm-bindgen",
+]
+
+[[package]]
+name = "vaqard-desktop"
+version = "1.0.0"
+dependencies = [
+ "serde",
+ "sysinfo",
+ "tauri",
+ "tauri-build",
 ]
 
 [[package]]

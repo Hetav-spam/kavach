@@ -16,7 +16,7 @@ const Ctx = createContext<ProgressCtx>({ progress: null, enabled: false });
 export const useProgress = () => useContext(Ctx);
 
 /**
- * Loads GET /api/me/progress (KAVACH_FEATURES=guide) and refetches after any request that can tick a task.
+ * Loads GET /api/me/progress (VAQARD_FEATURES=guide) and refetches after any request that can tick a task.
  * New steps get a toast, new milestones the shield toast, the first milestone and a finished checklist the card.
  */
 export function ProgressProvider({ children }: { children: ReactNode }) {

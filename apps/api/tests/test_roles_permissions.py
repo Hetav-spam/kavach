@@ -7,9 +7,9 @@ import sqlite3
 import pytest
 from fastapi.testclient import TestClient
 
-from kavach.config import Settings
-from kavach.crypto import write_master_secret
-from kavach.main import create_app
+from vaqard.config import Settings
+from vaqard.crypto import write_master_secret
+from vaqard.main import create_app
 
 PW = "correct horse battery"
 

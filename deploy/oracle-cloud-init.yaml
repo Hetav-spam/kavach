@@ -27,11 +27,11 @@ write_files:
       cd /opt/kavach
       git remote set-url origin https://github.com/Hetav-spam/kavach.git   # forget the token
       cat > .env <<ENV
-      KAVACH_AI_PROVIDER=none
-      KAVACH_SEED_DEMO=0
-      KAVACH_SETUP_CODE=${SETUP_CODE}
-      KAVACH_FEATURES=site,guide,proofs_page,access_view,id_masking,watermark,two_person_delete
-      KAVACH_DOMAIN=vaqard.vaquah.in
+      VAQARD_AI_PROVIDER=none
+      VAQARD_SEED_DEMO=0
+      VAQARD_SETUP_CODE=${SETUP_CODE}
+      VAQARD_FEATURES=site,guide,proofs_page,access_view,id_masking,watermark,two_person_delete
+      VAQARD_DOMAIN=vaqard.vaquah.in
       ENV
       chmod 600 .env
       docker compose -f docker-compose.yml -f deploy/docker-compose.prod.yml up -d --build

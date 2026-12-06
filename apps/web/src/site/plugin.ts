@@ -1,5 +1,5 @@
 // Vite plugin: after the dashboard build, writes the public website into dist/site/ (design: "Public website").
-// The API serves it at / when KAVACH_FEATURES has `site`; the dashboard then lives at /app. Without the flag the
+// The API serves it at / when VAQARD_FEATURES has `site`; the dashboard then lives at /app. Without the flag the
 // files are simply unused. Every page is checked here, so a build never ships one without its heading or frame.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -29,9 +29,9 @@ export function checkPage(p: SitePage, html: string): void {
   if (/\sstyle="/.test(html)) fail("inline style attribute");
 }
 
-export function kavachSite(root: string): Plugin {
+export function vaqardSite(root: string): Plugin {
   return {
-    name: "kavach-site",
+    name: "vaqard-site",
     apply: "build",
     generateBundle() {
       const emit = (fileName: string, source: string | Uint8Array) => this.emitFile({ type: "asset", fileName, source });

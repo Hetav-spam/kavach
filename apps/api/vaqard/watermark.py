@@ -70,7 +70,7 @@ def watermark_docx(data: bytes, text: str) -> bytes:
 
 def apply(data: bytes, mime: str, username: str, when: str, action: str = "download",
           ref: str = "") -> tuple[bytes, str]:
-    """`ref`: the copy's trace code (KAVACH_FEATURES=leak_tracer), printed in the stamp."""
+    """`ref`: the copy's trace code (VAQARD_FEATURES=leak_tracer), printed in the stamp."""
     text = stamp_text(username, when, action, ref)
     try:
         if mime == "application/pdf":

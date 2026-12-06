@@ -1,4 +1,4 @@
-"""Screenshot protection, server side (KAVACH_FEATURES=screen_protect). See docs/runbooks/native-apps.md.
+"""Screenshot protection, server side (VAQARD_FEATURES=screen_protect). See docs/runbooks/native-apps.md.
 
 The native apps protect the screen themselves (FLAG_SECURE on Android, the secure layer on iOS/iPadOS, capture
 exclusion on Windows). The server does two things:
@@ -15,7 +15,7 @@ from __future__ import annotations
 import time
 from collections import defaultdict, deque
 
-# Origin -> platform. "desktop" is macOS or Linux (same Tauri origin); the X-Kavach-Client header says which.
+# Origin -> platform. "desktop" is macOS or Linux (same Tauri origin); the X-Vaqard-Client header says which.
 APP_ORIGINS = {
     "https://app.vaqard.invalid": "android",
     "capacitor://app.vaqard.invalid": "ios",

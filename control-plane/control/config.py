@@ -68,7 +68,7 @@ class Settings:
     gemini_api_key: str = ""
     ollama_url: str = "https://ollama.com"
     ollama_api_key: str = ""
-    # Features every company server gets (KAVACH_FEATURES / VAQARD_FEATURES)
+    # Features every company server gets (VAQARD_FEATURES / VAQARD_FEATURES)
     cell_features: str = "site,guide,proofs_page,access_view,id_masking,watermark,two_person_delete,error_reports"
     alert_email: str = ""           # Harkeswanen ops inbox: stuck provisioning, failed deletions
     staff_ip_allow: tuple[str, ...] = field(default_factory=tuple)  # optional allow-list for /staff

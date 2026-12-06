@@ -6,8 +6,8 @@ import logging
 from fastapi.testclient import TestClient
 from test_proofs import _settings
 
-from kavach.logfilter import NoQueryStrings
-from kavach.main import create_app
+from vaqard.logfilter import NoQueryStrings
+from vaqard.main import create_app
 
 AADHAAR = "2345 6789 0124"  # Verhoeff-valid, fictional
 

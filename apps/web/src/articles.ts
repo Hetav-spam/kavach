@@ -1,6 +1,6 @@
 /**
  * "How Vaqard works": the articles shown in the Guide drawer and on the website's Help page (one source, so they
- * never drift). Plain data written from the real system: every algorithm named here is in apps/api/kavach/crypto.py
+ * never drift). Plain data written from the real system: every algorithm named here is in apps/api/vaqard/crypto.py
  * or audit.py. Inline `code` and **bold** are the only markup.
  */
 export interface Article {

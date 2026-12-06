@@ -9,7 +9,7 @@ const config: CapacitorConfig = {
   server: {
     // Gives the app its own origin (https://app.vaqard.invalid on Android, capacitor://app.vaqard.invalid on iOS).
     // ".invalid" can never be a real site, so no browser page can send this Origin: the server uses it to tell the
-    // protected apps from a browser (kavach/capture.py).
+    // protected apps from a browser (vaqard/capture.py).
     hostname: "app.vaqard.invalid",
     androidScheme: "https",
   },

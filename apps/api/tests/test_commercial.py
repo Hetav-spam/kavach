@@ -11,11 +11,11 @@ from docx import Document
 from fastapi.testclient import TestClient
 from PIL import Image
 
-from kavach import otp
-from kavach.config import Settings, load_settings
-from kavach.crypto import write_master_secret
-from kavach.main import create_app
-from kavach.ocr import DOCX_MIME
+from vaqard import otp
+from vaqard.config import Settings, load_settings
+from vaqard.crypto import write_master_secret
+from vaqard.main import create_app
+from vaqard.ocr import DOCX_MIME
 
 PW = "Correct-Horse-42"
 PASSPHRASE = "orion vault kit 2026"
@@ -50,7 +50,7 @@ def test_fresh_install_without_a_proper_setup_code_is_locked(tmp_path, code):
     cfg = c.get("/api/config").json()
     assert cfg["setup_needed"] and cfg["setup_code_required"] and cfg["setup_locked"]
     r = c.post("/api/setup", json={**SETUP, "setup_code": code})
-    assert r.status_code == 403 and "KAVACH_SETUP_CODE" in r.json()["detail"]
+    assert r.status_code == 403 and "VAQARD_SETUP_CODE" in r.json()["detail"]
     assert c.get("/api/config").json()["setup_needed"]  # nobody could register a company
 
 
@@ -158,7 +158,7 @@ def test_every_type_is_watermarked_on_view_and_download_even_with_the_flag_off(t
 
 
 def test_legacy_watermark_flag_is_still_accepted(monkeypatch):
-    monkeypatch.setenv("KAVACH_FEATURES", "watermark,retention")
+    monkeypatch.setenv("VAQARD_FEATURES", "watermark,retention")
     s = load_settings()
     assert s.on("watermark") and s.on("retention") and "watermark" not in s.features
 
@@ -199,11 +199,11 @@ def test_security_headers(tmp_path):
 # ---- email sign-in codes -------------------------------------------------------------------------------------------
 
 def test_email_codes_turn_on_when_mail_is_configured(monkeypatch):
-    monkeypatch.delenv("KAVACH_FEATURES", raising=False)
-    monkeypatch.setenv("KAVACH_SMTP_HOST", "smtp.resend.com")
-    monkeypatch.setenv("KAVACH_SMTP_FROM", "Kavach <no-reply@kavach.example>")
+    monkeypatch.delenv("VAQARD_FEATURES", raising=False)
+    monkeypatch.setenv("VAQARD_SMTP_HOST", "smtp.resend.com")
+    monkeypatch.setenv("VAQARD_SMTP_FROM", "Kavach <no-reply@kavach.example>")
     assert load_settings().on("email_otp")
-    monkeypatch.setenv("KAVACH_EMAIL_OTP", "0")
+    monkeypatch.setenv("VAQARD_EMAIL_OTP", "0")
     assert not load_settings().on("email_otp")
 
 

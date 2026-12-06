@@ -1,13 +1,13 @@
 # Run everything: docker compose up --build   → http://localhost:8080
 # First start creates the master key in ./secrets/master_key (kept out of git and out of the image)
-# and a password for the private Redis cache. A fresh install opens first-time setup only with KAVACH_SETUP_CODE
-# (one company per install, no public sign-up). Demo data only with KAVACH_SEED_DEMO=1.
+# and a password for the private Redis cache. A fresh install opens first-time setup only with VAQARD_SETUP_CODE
+# (one company per install, no public sign-up). Demo data only with VAQARD_SEED_DEMO=1.
 
 services:
   keygen:
     # One-shot: creates the 32-byte master key and the Redis password if missing. Never overwrites either.
     build: .
-    image: kavach:local
+    image: vaqard:local
     user: "0:0"
     command: ["sh", "-c", "python scripts/init_secrets.py /secrets/master_key /secrets/redis_password && chown 10001 /secrets/master_key /secrets/redis_password && chmod 400 /secrets/master_key /secrets/redis_password"]
     volumes:
@@ -15,7 +15,7 @@ services:
     restart: "no"
 
   redis:
-    # The RAG search cache (KAVACH_FEATURES=rag_search), local to this install: password, private network,
+    # The RAG search cache (VAQARD_FEATURES=rag_search), local to this install: password, private network,
     # no published port, nothing written to disk (values are also encrypted by Kavach before they reach Redis).
     image: mirror.gcr.io/library/redis:8-alpine
     depends_on:
@@ -33,8 +33,8 @@ services:
       - no-new-privileges:true
     restart: unless-stopped
 
-  kavach:
-    image: kavach:local
+  vaqard:
+    image: vaqard:local
     depends_on:
       keygen:
         condition: service_completed_successfully
@@ -42,40 +42,40 @@ services:
         condition: service_started
     networks: [default, cache]
     ports:
-      - "${KAVACH_PORT:-8080}:8000"
+      - "${VAQARD_PORT:-${KAVACH_PORT:-8080}}:8000"
     environment:
-      KAVACH_FEATURES: ${KAVACH_FEATURES:-}
-      KAVACH_SEED_DEMO: ${KAVACH_SEED_DEMO:-0}
-      KAVACH_SETUP_CODE: ${KAVACH_SETUP_CODE:-}
-      KAVACH_AI_PROVIDER: ${KAVACH_AI_PROVIDER:-ollama}
+      VAQARD_FEATURES: ${VAQARD_FEATURES:-${KAVACH_FEATURES:-}}
+      VAQARD_SEED_DEMO: ${VAQARD_SEED_DEMO:-${KAVACH_SEED_DEMO:-0}}
+      VAQARD_SETUP_CODE: ${VAQARD_SETUP_CODE:-${KAVACH_SETUP_CODE:-}}
+      VAQARD_AI_PROVIDER: ${VAQARD_AI_PROVIDER:-${KAVACH_AI_PROVIDER:-ollama}}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.8-flash}
       GEMINI_EMBED_MODEL: ${GEMINI_EMBED_MODEL:-gemini-embedding-001}
-      # KAVACH_FEATURES=rag_search: load-aware RAG search (see docs/FINAL_ROUND_CHANGES.md)
-      KAVACH_RAG_MODE: ${KAVACH_RAG_MODE:-auto}
-      KAVACH_RAG_OCR_BUSY: ${KAVACH_RAG_OCR_BUSY:-2}
-      KAVACH_RAG_SEARCH_BUSY: ${KAVACH_RAG_SEARCH_BUSY:-8}
-      KAVACH_RAG_CACHE_TTL: ${KAVACH_RAG_CACHE_TTL:-300}
-      KAVACH_REDIS_URL: ${KAVACH_REDIS_URL:-redis://redis:6379/0}
-      KAVACH_REDIS_PASSWORD_FILE: /run/secrets/redis_password
-      KAVACH_RATE_LIMITS: ${KAVACH_RATE_LIMITS:-1}
-      KAVACH_TRUST_PROXY: ${KAVACH_TRUST_PROXY:-0}
-      KAVACH_EMAIL_OTP: ${KAVACH_EMAIL_OTP:-1}
+      # VAQARD_FEATURES=rag_search: load-aware RAG search (see docs/FINAL_ROUND_CHANGES.md)
+      VAQARD_RAG_MODE: ${VAQARD_RAG_MODE:-${KAVACH_RAG_MODE:-auto}}
+      VAQARD_RAG_OCR_BUSY: ${VAQARD_RAG_OCR_BUSY:-${KAVACH_RAG_OCR_BUSY:-2}}
+      VAQARD_RAG_SEARCH_BUSY: ${VAQARD_RAG_SEARCH_BUSY:-${KAVACH_RAG_SEARCH_BUSY:-8}}
+      VAQARD_RAG_CACHE_TTL: ${VAQARD_RAG_CACHE_TTL:-${KAVACH_RAG_CACHE_TTL:-300}}
+      VAQARD_REDIS_URL: ${VAQARD_REDIS_URL:-${KAVACH_REDIS_URL:-redis://redis:6379/0}}
+      VAQARD_REDIS_PASSWORD_FILE: /run/secrets/redis_password
+      VAQARD_RATE_LIMITS: ${VAQARD_RATE_LIMITS:-${KAVACH_RATE_LIMITS:-1}}
+      VAQARD_TRUST_PROXY: ${VAQARD_TRUST_PROXY:-${KAVACH_TRUST_PROXY:-0}}
+      VAQARD_EMAIL_OTP: ${VAQARD_EMAIL_OTP:-${KAVACH_EMAIL_OTP:-1}}
       OLLAMA_URL: ${OLLAMA_URL:-https://ollama.com}
       OLLAMA_API_KEY: ${OLLAMA_API_KEY:-}
       OLLAMA_MODEL: ${OLLAMA_MODEL:-gemma4:31b}
-      KAVACH_SMTP_HOST: ${KAVACH_SMTP_HOST:-}
-      KAVACH_SMTP_PORT: ${KAVACH_SMTP_PORT:-587}
-      KAVACH_SMTP_USER: ${KAVACH_SMTP_USER:-}
-      KAVACH_SMTP_PASSWORD: ${KAVACH_SMTP_PASSWORD:-}
-      KAVACH_SMTP_FROM: ${KAVACH_SMTP_FROM:-}
-      KAVACH_SMTP_TLS: ${KAVACH_SMTP_TLS:-starttls}
-      # Commercial features (apps/api/kavach/ops.py)
-      KAVACH_PUBLIC_URL: ${KAVACH_PUBLIC_URL:-}
-      KAVACH_SUPPORT_EMAIL: ${KAVACH_SUPPORT_EMAIL:-}
-      KAVACH_SALES_EMAIL: ${KAVACH_SALES_EMAIL:-}
-      KAVACH_SENTRY_DSN: ${KAVACH_SENTRY_DSN:-}
-      KAVACH_ENV: ${KAVACH_ENV:-production}
+      VAQARD_SMTP_HOST: ${VAQARD_SMTP_HOST:-${KAVACH_SMTP_HOST:-}}
+      VAQARD_SMTP_PORT: ${VAQARD_SMTP_PORT:-${KAVACH_SMTP_PORT:-587}}
+      VAQARD_SMTP_USER: ${VAQARD_SMTP_USER:-${KAVACH_SMTP_USER:-}}
+      VAQARD_SMTP_PASSWORD: ${VAQARD_SMTP_PASSWORD:-${KAVACH_SMTP_PASSWORD:-}}
+      VAQARD_SMTP_FROM: ${VAQARD_SMTP_FROM:-${KAVACH_SMTP_FROM:-}}
+      VAQARD_SMTP_TLS: ${VAQARD_SMTP_TLS:-${KAVACH_SMTP_TLS:-starttls}}
+      # Commercial features (apps/api/vaqard/ops.py)
+      VAQARD_PUBLIC_URL: ${VAQARD_PUBLIC_URL:-${KAVACH_PUBLIC_URL:-}}
+      VAQARD_SUPPORT_EMAIL: ${VAQARD_SUPPORT_EMAIL:-${KAVACH_SUPPORT_EMAIL:-}}
+      VAQARD_SALES_EMAIL: ${VAQARD_SALES_EMAIL:-${KAVACH_SALES_EMAIL:-}}
+      VAQARD_SENTRY_DSN: ${VAQARD_SENTRY_DSN:-${KAVACH_SENTRY_DSN:-}}
+      VAQARD_ENV: ${VAQARD_ENV:-${KAVACH_ENV:-production}}
     volumes:
       - kavach-data:/data                 # ciphertext + SQLite only
       - ./secrets:/run/secrets:ro          # master key, mounted read-only like a Docker secret

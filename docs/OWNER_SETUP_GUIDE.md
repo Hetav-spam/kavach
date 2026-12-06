@@ -11,7 +11,7 @@ Recovery Kit and SSH keys offline.
 1. **Email sign-in codes (Resend).** Details: [runbooks/deploy.md › Email sign-in codes](runbooks/deploy.md).
    1. resend.com → API Keys → Create API key → Permission **Sending access**, Domain: the sending domain already
       verified there → Create, and copy the key (shown once).
-   2. On the server: `sudo nano /opt/kavach/.env`, and set `KAVACH_SMTP_PASSWORD=<the key>` with the host, user and
+   2. On the server: `sudo nano /opt/kavach/.env`, and set `VAQARD_SMTP_PASSWORD=<the key>` with the host, user and
       from lines given in the runbook. Save.
    3. Restart with the update command in the runbook. Email codes switch on by themselves once SMTP host and from are set.
    4. In the app, People → add your email to your account → send a test email. Then sign in from a private window:
@@ -75,8 +75,8 @@ typed by Claude: keys go straight from the provider's page into the server's env
    shows (TXT/MX for `send.vaqard` and the DKIM `resend._domainkey.vaqard`) at Hostinger → **Verify**.
 2. **API keys** → Create → name `vaqard-server`, permission **Sending access**, domain `vaqard.vaquah.in` → copy once.
 3. On the server: `sudo nano /opt/kavach/.env` and set
-   `KAVACH_SMTP_HOST=smtp.resend.com`, `KAVACH_SMTP_PORT=587`, `KAVACH_SMTP_USER=resend`,
-   `KAVACH_SMTP_PASSWORD=<the key>`, `KAVACH_SMTP_FROM=Vaqard <no-reply@vaqard.vaquah.in>`; add `email_otp` to
-   `KAVACH_FEATURES`; then `docker compose -f docker-compose.yml -f deploy/docker-compose.prod.yml up -d`.
+   `VAQARD_SMTP_HOST=smtp.resend.com`, `VAQARD_SMTP_PORT=587`, `VAQARD_SMTP_USER=resend`,
+   `VAQARD_SMTP_PASSWORD=<the key>`, `VAQARD_SMTP_FROM=Vaqard <no-reply@vaqard.vaquah.in>`; add `email_otp` to
+   `VAQARD_FEATURES`; then `docker compose -f docker-compose.yml -f deploy/docker-compose.prod.yml up -d`.
 4. Make sure your admin account has an email address (People page), sign out and in from a private window: a code
    arrives.

@@ -1,4 +1,4 @@
-"""Load-aware search (KAVACH_FEATURES=rag_search).
+"""Load-aware search (VAQARD_FEATURES=rag_search).
 
 Low load: the normal path (Tesseract OCR at upload, SQLite FTS5 + bm25 at search) stays exactly as it is.
 High load: search switches to a RAG path built on Haystack:
@@ -8,8 +8,8 @@ High load: search switches to a RAG path built on Haystack:
 with results cached in the install's own Redis (a private container, no public port) for a short TTL, so repeated
 queries under load cost one local GET. Cached values are encrypted (AES-256-GCM, key derived from the master key).
 
-"High load" (configurable, see RagConfig): uploads being OCR'd right now >= KAVACH_RAG_OCR_BUSY (default 2), OR
-searches running right now >= KAVACH_RAG_SEARCH_BUSY (default 8). One uvicorn process, so in-process counters are exact.
+"High load" (configurable, see RagConfig): uploads being OCR'd right now >= VAQARD_RAG_OCR_BUSY (default 2), OR
+searches running right now >= VAQARD_RAG_SEARCH_BUSY (default 8). One uvicorn process, so in-process counters are exact.
 
 Safety rules (same as the rest of Kavach):
 - Role filter first: the set of document ids the user may open comes from `visible_clause()` (the same SQL gate used
@@ -19,7 +19,7 @@ Safety rules (same as the rest of Kavach):
   and the guarded answer, are sealed in Redis (AES-256-GCM, bound to the key: a tampered or foreign entry is a miss),
   and every hit is re-authorised against the user's current scope on read.
 - Relevance gate: a file is listed only if it matches a query word (BM25) or is semantically close
-  (KAVACH_RAG_MIN_SIMILARITY). Dense retrieval alone always returns *something*, which used to list a user's own
+  (VAQARD_RAG_MIN_SIMILARITY). Dense retrieval alone always returns *something*, which used to list a user's own
   salary slip for a query that only named another employee.
 - Names or IDs of employees outside the user's scope in the query: semantic-only hits are dropped (only exact word
   matches in the user's own files remain), no AI answer is generated, and the search audit row says so.
@@ -55,7 +55,7 @@ from .db import Database  # noqa: E402
 from .llm_guard import LlmGuard, redact  # noqa: E402
 from .search import _END, _START, _TOKEN, safe_snippet  # noqa: E402
 
-log = logging.getLogger("kavach.rag")
+log = logging.getLogger("vaqard.rag")
 GEMINI = "https://generativelanguage.googleapis.com/v1beta/models"
 MODES = ("auto", "always", "off")
 CHUNK, OVERLAP = 900, 150
@@ -91,15 +91,15 @@ class RagConfig:
 
     @classmethod
     def from_env(cls) -> "RagConfig":
-        mode = os.environ.get("KAVACH_RAG_MODE", "auto").strip().lower()
-        return cls(mode=mode if mode in MODES else "auto", ocr_busy=max(1, _int("KAVACH_RAG_OCR_BUSY", 2)),
-                   search_busy=max(1, _int("KAVACH_RAG_SEARCH_BUSY", 8)),
-                   cache_ttl=max(10, _int("KAVACH_RAG_CACHE_TTL", 300)), top_k=max(1, _int("KAVACH_RAG_TOP_K", 25)),
-                   answer=os.environ.get("KAVACH_RAG_ANSWER", "1") != "0",
+        mode = os.environ.get("VAQARD_RAG_MODE", "auto").strip().lower()
+        return cls(mode=mode if mode in MODES else "auto", ocr_busy=max(1, _int("VAQARD_RAG_OCR_BUSY", 2)),
+                   search_busy=max(1, _int("VAQARD_RAG_SEARCH_BUSY", 8)),
+                   cache_ttl=max(10, _int("VAQARD_RAG_CACHE_TTL", 300)), top_k=max(1, _int("VAQARD_RAG_TOP_K", 25)),
+                   answer=os.environ.get("VAQARD_RAG_ANSWER", "1") != "0",
                    embed_model=os.environ.get("GEMINI_EMBED_MODEL", "gemini-embedding-001"),
                    embed_dim=_int("GEMINI_EMBED_DIM", 768),
                    gen_model=os.environ.get("GEMINI_MODEL", "gemini-3.8-flash"),
-                   min_similarity=_float("KAVACH_RAG_MIN_SIMILARITY", 0.72))
+                   min_similarity=_float("VAQARD_RAG_MIN_SIMILARITY", 0.72))
 
 
 # ---- load ----------------------------------------------------------------------------------------------------------
@@ -135,19 +135,19 @@ class LoadMeter:
 
 # ---- cache -----------------------------------------------------------------------------------------------------------
 class TTLCache:
-    """Local Redis when KAVACH_REDIS_URL is set (the `redis` service in docker-compose); else an in-process TTL map.
+    """Local Redis when VAQARD_REDIS_URL is set (the `redis` service in docker-compose); else an in-process TTL map.
 
     Redis runs next to Kavach on a private network with a password and no published port. Values are sealed with
     AES-256-GCM (key derived from the master key, bound to the cache key) so even a Redis dump reveals nothing.
     """
 
     def __init__(self, seal_key: bytes | None = None, client=None):
-        self.url = os.environ.get("KAVACH_REDIS_URL", "").strip()
+        self.url = os.environ.get("VAQARD_REDIS_URL", "").strip()
         self._redis = client
         if self._redis is None and self.url:
             import redis  # only when configured
 
-            pw_file = os.environ.get("KAVACH_REDIS_PASSWORD_FILE", "")
+            pw_file = os.environ.get("VAQARD_REDIS_PASSWORD_FILE", "")
             password = open(pw_file).read().strip() if pw_file and os.path.exists(pw_file) else None
             self._redis = redis.Redis.from_url(self.url, password=password, socket_timeout=1.0,
                                                socket_connect_timeout=1.0, decode_responses=False)
