@@ -1,5 +1,5 @@
 /**
- * "How Kavach works": the articles shown in the Guide drawer and on the website's Help page (one source, so they
+ * "How Vaqard works": the articles shown in the Guide drawer and on the website's Help page (one source, so they
  * never drift). Plain data written from the real system: every algorithm named here is in apps/api/kavach/crypto.py
  * or audit.py. Inline `code` and **bold** are the only markup.
  */
@@ -37,7 +37,7 @@ export const ARTICLES: Article[] = [
   {
     id: "scans",
     title: "Searching scanned documents",
-    intro: "At upload, Kavach reads the text of PDFs and Word files, and runs Tesseract OCR on scans and phone photos. The text is indexed, then the file is encrypted.",
+    intro: "At upload, Vaqard reads the text of PDFs and Word files, and runs Tesseract OCR on scans and phone photos. The text is indexed, then the file is encrypted.",
     outro: "Search shows highlighted snippets, only from files you are allowed to open. Every search is logged with its query.",
   },
   {

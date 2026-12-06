@@ -7,21 +7,28 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 
 ## 1. Accounts and access
 - [x] No default accounts in production: a fresh install shows first-time setup (company + first admin)
-- [ ] kavach.vaquah.in carries finale demo accounts (emp.riya, emp.arjun, hr.ops, hr.fin, admin2; shared password) and 10 fictional samples: deactivate the accounts after the finale, and reset the vault before a real company uses it
+- [ ] vaqard.vaquah.in carries finale demo accounts (emp.riya, emp.arjun, hr.ops, hr.fin, admin2; shared password) and 10 fictional samples: deactivate the accounts after the finale, and reset the vault before a real company uses it
 - [x] Admin People page: employees, accounts, roles, deactivate, reset password (temporary, must change)
 - [x] Company-defined role ladder and permission matrix (Roles and permissions page; `test_roles_permissions.py`); employees upload only on an HR upload request
 - [ ] kavach.vaquah.in: after deploying the roles PR, check the live roles upgraded (Roles and permissions page shows Employee, HR, Admin with view/download ticked) and the old employee-upload switch is gone
 - [x] Password policy (≥ 10 chars, not the username), Argon2id, lockout after 5 failures for 15 min
 - [x] Sessions end on password change, reset, deactivation, role change and "sign out everywhere"
-- [ ] Email for password reset and invites (Resend, as Invaq) instead of admin-typed temporary passwords
+- [x] Email for password reset and invites (`email_invites` flag, `test_ops.py`)
+- [ ] Turn on `email_invites` per install: set `KAVACH_PUBLIC_URL` (the install's https address) and SMTP
+- [x] Upload-request email (`email_invites`): the employee's active accounts with an email get the request and a link to Upload (`test_ops.py`)
+- [ ] Support inbox: create the Harkeswanen support and sales mailboxes, set `KAVACH_SUPPORT_EMAIL` / `KAVACH_SALES_EMAIL`, turn on `support` (every install) and `contact_sales` (the website install only)
+- [ ] GlitchTip: stand it up (production plan thread), create one project per install, set `KAVACH_SENTRY_DSN`, turn on `error_reports`; add an uptime monitor on `https://<install>/api/health/ready`
+- [ ] Decide `analytics` (usage tracking) per customer and mention it in their DPA; `experiments` only on the website install
+- [ ] Data requests: legal review of the erasure wording and of which HR records must be kept despite a request (payroll, tax)
+- [ ] Merge the per-form caps in `quota.py` with PR 25's rate limiter once both are on main
 - [x] Email sign-in code on sign-up and new browsers (`email_otp` flag, SMTP per install; `test_email_otp.py`)
-- [x] Email sender `no-reply-kavach@vaquah.in`: `vaquah.in` added to Resend and its DKIM/SPF/MX/return-path records added at Hostinger (6 Dec)
-- [ ] kavach.vaquah.in email codes: create a sending-only Resend key for `vaquah.in`, put it in `/opt/kavach/.env` as `KAVACH_SMTP_PASSWORD` (owner types it) with `KAVACH_SMTP_HOST=smtp.resend.com`, `KAVACH_SMTP_USER=resend`, `KAVACH_SMTP_FROM=Kavach <no-reply-kavach@vaquah.in>`, add the admin's email in People, restart, send a test email
+- [x] Email sender `no-reply-vaqard@vaquah.in` (was no-reply-kavach before the rename): `vaquah.in` added to Resend and its DKIM/SPF/MX/return-path records added at Hostinger (6 Dec)
+- [ ] vaqard.vaquah.in email codes: create a sending-only Resend key for `vaquah.in`, put it in `/opt/kavach/.env` as `KAVACH_SMTP_PASSWORD` (owner types it) with `KAVACH_SMTP_HOST=smtp.resend.com`, `KAVACH_SMTP_USER=resend`, `KAVACH_SMTP_FROM=Vaqard <no-reply-vaqard@vaquah.in>`, add the admin's email in People, restart, send a test email
 - [ ] Two-factor sign-in for admins (TOTP)
 - [x] Per-IP rate limits on login, codes, setup and all API calls; per-user limits on upload, search, view/download (`ratelimit.py`, `test_commercial.py`)
 - [x] No public sign-up: setup needs `KAVACH_SETUP_CODE` (12+ characters); a different master key cannot start an existing vault
 - [x] Recovery key step after setup (download once, confirm last 8 characters, never shown again)
-- [ ] kavach.vaquah.in: after deploying this release the admin sees the recovery key step once; download it there, then confirm
+- [ ] vaqard.vaquah.in: after deploying this release the admin sees the recovery key step once; download it there, then confirm
 - [ ] Each install: `KAVACH_SETUP_CODE` of 12+ characters in `/opt/kavach/.env` before first start (provisioning)
 
 
@@ -41,7 +48,7 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 - [x] Server per customer priced: Hostinger KVM 1/2/4 by tier, platform fee ₹2,699 (Starter, Business), ≥ 50% worst case (pricing §0)
 - [ ] Owner confirms the platform fee and India-only hosting
 - [x] Provisioning runbook: [docs/runbooks/deploy.md](runbooks/deploy.md) (Oracle Always Free, Caddy HTTPS, Hostinger A record, setup code)
-- [x] kavach.vaquah.in live (5 Dec): Oracle Always Free server, `kavach` A record at Hostinger, Caddy HTTPS (Let's Encrypt, HSTS)
+- [x] vaqard.vaquah.in live (5 Dec): Oracle Always Free server, `vaqard` A record at Hostinger, Caddy HTTPS (Let's Encrypt, HSTS)
 - [ ] First admin created at /app with the setup code (owner)
 - [ ] GitHub token `REPLACE_WITH_READ_ONLY_TOKEN` deleted on GitHub (a copy is in the instance user-data and `/opt/kavach-bootstrap.sh`, delete that file too); updates now use the read-only deploy key (added 5 Dec)
 - [ ] Server master key `/opt/kavach/secrets/master_key` backed up offline (owner)
@@ -90,6 +97,9 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 - [ ] Load-test the high-load thresholds (`KAVACH_RAG_OCR_BUSY`, `KAVACH_RAG_SEARCH_BUSY`) on the real server size
 
 ## 6. Apps
+- [x] Installable app on desktop (Chrome/Edge), Android (Chrome) and iPhone/iPad (Safari Add to Home Screen): manifest scoped to `/app`, install button on sign-in, steps on /download
+- [ ] Store apps, only if wanted: Google Play ($25 once) and Apple App Store ($99/year) developer accounts (owner decides, costs money), then Capacitor or Tauri wrappers around the same web app
+- [ ] Test the install on a real iPhone and Android phone against vaqard.vaquah.in
 - [x] ~~Installable web app~~ replaced by native apps (owner, 6 Dec): Capacitor (Android, iPhone, iPad) and Tauri (Windows, macOS, Linux) around the same web app, ID `com.vaqard.app`, screenshot protection per platform ([runbook](runbooks/native-apps.md)); the in-app "Install" button is gone
 - [x] CI builds every app on each change to `apps/mobile` or `apps/desktop` (`Native apps` workflow: APK, iOS simulator build, Windows/macOS/Linux installers, all unsigned)
 - [ ] Android release: create the Play upload key (owner keeps it, never in git), signed AAB, Play Console listing for `com.vaqard.app` (privacy policy URL, data safety form: no data collected by the app itself), internal testing track first
@@ -101,6 +111,6 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 - [ ] Optional later: app attestation (Play Integrity, App Attest) so "apps only" can't be faked by a script with a stolen token
 
 ## Finale change (5 Dec)
-- [ ] Deploy the access-audit change to kavach.vaquah.in (needs SSH to the Oracle VM: git pull + `docker compose up -d --build`)
+- [ ] Deploy the access-audit change to vaqard.vaquah.in (needs SSH to the Oracle VM: git pull + `docker compose up -d --build`)
 - [ ] Run the full API test suite where Tesseract is installed (CI or Docker): the dev PC has no Tesseract, so the 6 scan-OCR tests were not run locally
 - [ ] Move `ssh-key-2026-12-05.key` out of the repo folder into a safe place (now git-ignored via `*.key`)

@@ -184,10 +184,10 @@ class Alerts:
             " WHERE COALESCE(u.active, 1) = 1 AND u.email IS NOT NULL AND u.email != '' AND r.permissions LIKE '%admin.manage%'")]
         if not to:
             return
-        subject = f"Kavach {severity} alert: {RULE_TEXT.get(rule, rule)}"
+        subject = f"Vaqard {severity} alert: {RULE_TEXT.get(rule, rule)}"
         text = (f"{self.company()}\n\nAlert #{alert_id} ({severity}) at {ts} UTC:\n"
                 f"account '{username}' {RULE_TEXT.get(rule, rule)}.\n\n"
-                "Sign in to Kavach and open Alerts for the details. This email deliberately holds no file names.\n")
+                "Sign in to Vaqard and open Alerts for the details. This email deliberately holds no file names.\n")
 
         def send() -> None:
             try:

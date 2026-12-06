@@ -6,6 +6,7 @@ import { ApiError } from "../api";
 import { StackedLogo, Wordmark } from "../components/Logo";
 import { useProtectionFacts } from "../components/BrandCard";
 import { OtpStep } from "../components/OtpStep";
+import { ForgotPassword } from "../components/ForgotPassword";
 import { isNativeApp, serverBase, setServer } from "../native";
 
 export function Login() {
@@ -47,10 +48,10 @@ export function Login() {
 
   return (
     <div className="login-split">
-      <section className="login-panel" aria-label="About Kavach">
+      <section className="login-panel" aria-label="About Vaqard">
         <div className="stripe" aria-hidden="true"><i /><i /><i /></div>
         {config?.features.site ? (
-          <a href="/" aria-label="Kavach website"><Wordmark size={34} onDark /></a>
+          <a href="/" aria-label="Vaqard website"><Wordmark size={34} onDark /></a>
         ) : (
           <Wordmark size={34} onDark />
         )}
@@ -89,6 +90,7 @@ export function Login() {
             {busy ? <><span className="spinner" /> Signing in…</> : "Sign in"}
           </button>
         </form>
+        {config?.features.email_invites && <p style={{ marginTop: 12, textAlign: "center" }}><ForgotPassword /></p>}
         <p className="login-foot"><Lock size={14} /> Every sign-in is recorded in the audit log.</p>
 
         {demo && (

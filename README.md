@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="apps/web/public/site/brand/kavach-horizontal.svg" alt="Kavach" width="260">
+  <img src="apps/web/public/site/brand/vaqard-horizontal.svg" alt="Vaqard" width="260">
 </p>
 
 <p align="center">
@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="https://kavach.vaquah.in">Website</a> ·
+  <a href="https://vaqard.vaquah.in">Website</a> ·
   <a href="docs/SECURITY_NOTE.md">Security</a> ·
   <a href="docs/ARCHITECTURE.md">Architecture</a> ·
   <a href="docs/API.md">API</a> ·
@@ -25,10 +25,10 @@
 
 ---
 
-## Why Kavach
+## Why Vaqard
 
 HR teams keep the most sensitive files a company has: identity proofs, salaries, appraisals and exit letters. They
-usually sit in shared drives where anyone with the link can open them and nobody can say who did. Kavach gives each
+usually sit in shared drives where anyone with the link can open them and nobody can say who did. Vaqard gives each
 company its own vault on its own server, with encryption, role-based access and a tamper-evident log that the company
 can verify itself.
 
@@ -49,7 +49,7 @@ can verify itself.
 
 ## Security at a glance
 
-| Layer | What Kavach uses | Where |
+| Layer | What Vaqard uses | Where |
 |---|---|---|
 | File contents | AES-256-GCM, 256-bit key and 96-bit nonce per file | `apps/api/kavach/crypto.py` |
 | File keys | ML-KEM-768 + X25519 hybrid wrap (Python `cryptography`) | `apps/api/kavach/crypto.py` |
@@ -58,7 +58,7 @@ can verify itself.
 | Audit log | SHA3-256 hash chain, database triggers block UPDATE and DELETE, ML-DSA-65 signed checkpoints | `apps/api/kavach/audit.py` |
 
 Read the full model and its limits in [docs/SECURITY_NOTE.md](docs/SECURITY_NOTE.md). To report a vulnerability, see
-[Security disclosure](https://kavach.vaquah.in/security-disclosure).
+[Security disclosure](https://vaqard.vaquah.in/security-disclosure).
 
 ## Architecture
 
@@ -586,11 +586,12 @@ and UPDATE and DELETE on the audit log are blocked while the chain still verifie
 Planned work is tracked in [docs/MASTER_PLAN.md](docs/MASTER_PLAN.md) and [docs/LAUNCH_CHECKLIST.md](docs/LAUNCH_CHECKLIST.md):
 email invites and password reset, TOTP for admins, billing, and app-store builds of the installable app.
 
-## Team
+## Company
 
-Built by **2AM Coders** (Hetav Shah, Harsh Khanna, Kahan Dave) for IMS Hackathon 2026, Nucleii & PMO track, problem NUC-09.
+Vaqard is a product of **Harkeswanen**. It started as an entry to IMS Hackathon 2026 (Nucleii & PMO track, problem
+NUC-09) and is now developed as a commercial product.
 
 ## License
 
-Proprietary. Copyright © 2026 the Kavach team. All rights reserved. Built on open-source dependencies; sample data is
+Proprietary. Copyright © 2026 Harkeswanen. All rights reserved. Built on open-source dependencies; sample data is
 fictional.

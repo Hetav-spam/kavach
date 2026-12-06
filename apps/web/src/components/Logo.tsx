@@ -1,10 +1,10 @@
-// The original Kavach logo (scale-armour shield + Inter SemiBold wordmark) from the brand kit:
+// The original Vaqard logo (scale-armour shield + Inter SemiBold wordmark) from the brand kit:
 // /mnt/project-files/kavach/design/kavach-logo-kit.zip → svg/. Do not redraw or recolour it.
-import markUrl from "../assets/brand/kavach-mark.svg";
-import wordmarkDarkUrl from "../assets/brand/kavach-wordmark.svg";
-import wordmarkWhiteUrl from "../assets/brand/kavach-wordmark-white.svg";
-import stackedUrl from "../assets/brand/kavach-stacked.svg";
-import stackedOnDarkUrl from "../assets/brand/kavach-stacked-on-dark.svg";
+import markUrl from "../assets/brand/vaqard-mark.svg";
+import wordmarkDarkUrl from "../assets/brand/vaqard-wordmark.svg";
+import wordmarkWhiteUrl from "../assets/brand/vaqard-wordmark-white.svg";
+import stackedUrl from "../assets/brand/vaqard-stacked.svg";
+import stackedOnDarkUrl from "../assets/brand/vaqard-stacked-on-dark.svg";
 
 const MARK_RATIO = 409 / 439; // width / height of the mark's viewBox
 const STACKED_RATIO = 739 / 669;
@@ -20,7 +20,7 @@ export function ShieldIcon({ size = 28 }: { size?: number }) {
 export function Wordmark({ size = 28, onDark }: { size?: number; onDark?: boolean }) {
   const h = Math.round(size * 0.595);
   return (
-    <span className="wordmark" style={{ gap: Math.round(size * 0.374) }} role="img" aria-label="Kavach">
+    <span className="wordmark" style={{ gap: Math.round(size * 0.374) }} role="img" aria-label="Vaqard">
       <ShieldIcon size={size} />
       {onDark === undefined ? (
         <span>
@@ -40,7 +40,7 @@ export function Wordmark({ size = 28, onDark }: { size?: number; onDark?: boolea
 export function StackedLogo({ height = 96 }: { height?: number }) {
   const w = Math.round(height * STACKED_RATIO);
   return (
-    <span role="img" aria-label="Kavach">
+    <span role="img" aria-label="Vaqard">
       <img className="light-only" src={stackedUrl} width={w} height={height} alt="" aria-hidden="true" />
       <img className="dark-only" src={stackedOnDarkUrl} width={w} height={height} alt="" aria-hidden="true" />
     </span>

@@ -1,4 +1,4 @@
-# Kavach HTTP API (v1)
+# Vaqard HTTP API (v1)
 
 All routes are under `/api`. Every route except `POST /api/auth/login`, `POST /api/auth/otp`, `POST /api/auth/otp/resend`, `POST /api/setup`, `GET /api/health` and
 `GET /api/config` needs `Authorization: Bearer <jwt>`. Errors are JSON: `{"detail": "message"}` with
@@ -77,7 +77,7 @@ audit row ends `; approved ticket #n`. `GET /api/me` adds `approvals`.
 | Method | Path | Body | Notes |
 |---|---|---|---|
 | GET | `/api/upload-requests` | – | `upload.request` holders: requests in scope; others: their own open ones |
-| POST | `/api/upload-requests` | `{employee_id, doc_type?, note?, days 1-30}` | `upload.request`, employee in scope with an active account; `upload_request` |
+| POST | `/api/upload-requests` | `{employee_id, doc_type?, note?, days 1-30}` | `upload.request`, employee in scope with an active account; `upload_request`. With `email_invites`, the employee is emailed in the background |
 | POST | `/api/upload-requests/{id}/cancel` | – | `upload_request_cancel` |
 
 Employees without `doc.upload` upload only with `request_id` (form field) of an open, unexpired request for their own
@@ -157,3 +157,18 @@ A download/view of a file whose ciphertext was modified returns **409** (GCM tag
 | `site` | no API route: `/` and the site pages serve `dist/site/*.html`, the dashboard moves to `/app` and `/app/*` (with its app manifest and icons at `/app/site.webmanifest`, so it installs as an app scoped to `/app`), unknown paths get the site's 404 page |
 | `email_otp` | `POST /api/auth/otp`, `POST /api/auth/otp/resend`; see Auth above |
 | `id_masking` | no new route: Aadhaar (Verhoeff-checked) and PAN numbers are masked in the search index at upload; upload response gains `masked: {aadhaar, pan}`. The encrypted original is unchanged |
+
+## Commercial features (ported from Invaq, 6 Dec 2026; `apps/api/kavach/ops.py`)
+Each flag is off by default; routes do not exist (404) while it is off. Flags that need settings refuse to start without them.
+
+| Flag | Needs | Routes |
+|---|---|---|
+| `analytics` | - | `POST /api/events {events: [{name, screen}]}` (signed in; max 50; names `^[a-z][a-z0-9_.]{1,47}$`, invalid ones dropped; 3,000 per person per day). `GET /api/analytics/summary?days=30` (admin) → `{events, people, daily[], top_actions[], screens[], roles[]}`; logs `analytics_view`. Actor stored as an HMAC, never the username; rows kept 180 days |
+| `experiments` | - | `POST /api/x/event {experiment, variant: a-d, visitor: hex, kind: view\|convert}` (public; unique per visitor; a conversion needs a view of the same variant; 300 per IP per day; max 20 experiments). `GET /api/experiments` (admin) → per variant views, conversions, rate, two-proportion p-value vs A, `winner` once ≥ 100 views each and p < 0.05 |
+| `contact_sales` | SMTP, `KAVACH_SALES_EMAIL` | `POST /api/sales/contact {name, email, company, employees, phone?, plan, message?, website (honeypot), started_at}` → 204; 5 per IP per hour, 100 per day; no auto-reply. `GET /api/sales/leads` (admin) |
+| `support` | SMTP, `KAVACH_SUPPORT_EMAIL` | `POST /api/support {kind: help\|bug\|idea, subject, message, page, client}` (signed in) → `{ref: "KV-XXXXXX", emailed}`; Aadhaar/PAN masked; copy to the account's own email; 10 per person per day; logs `support_ticket`. `GET /api/support/tickets` (admin, no message text) |
+| `email_invites` | SMTP, `KAVACH_PUBLIC_URL` | `POST /api/users/{username}/invite` (admin; 72 h link; 5 per account per day; logs `invite_sent`). `POST /api/auth/forgot {login}` → always 204 (30 min link; 3 per account and 10 per IP per hour; logs `reset_requested`). `POST /api/auth/link {token}` → `{purpose, name, username}` or 410. `POST /api/auth/set-password {token, password}` → 204; single use, dies on any password change; logs `password_reset`. Dashboard route `#/set-password?t=` |
+| `error_reports` | `KAVACH_SENTRY_DSN` | Server errors go to GlitchTip through sentry-sdk with user, headers, bodies, query strings, locals and breadcrumbs off and emails/tokens/IDs masked (`errors.scrub`). `POST /api/client-errors {message, stack, path, ua}` (public, 30 per IP per hour) for browser errors |
+| `data_requests` | - | `GET/POST /api/me/data-requests {kind: export\|erase, note}` (employee). `GET /api/data-requests`, `POST /api/data-requests/{id}/reject {reason}` (admin). `GET /api/employees/{id}/export.zip` (admin; documents decrypted and stamped, records, audit entries; logs `data_export`). `POST /api/employees/{id}/erase {confirm: id}` (admin; crypto-shreds documents, closes and strips accounts; audit log kept; logs `data_erase`) |
+
+Always on: `GET /api/health/ready` → 200 `{ok, version, checks: {database, vault, disk}}` or 503, for uptime monitors.

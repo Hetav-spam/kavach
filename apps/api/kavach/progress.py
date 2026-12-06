@@ -59,7 +59,7 @@ def tasks_for(db: Database, user: User, watermark: bool, access_view: bool = Tru
         start = _first(db, "1=1", ())  # demo installs have no setup entry: they start at the first audit entry
         return [
             _task("company", "Create the company", _first(db, "action = 'setup'", ()) or start,
-                  "Done when Kavach was set up.", "#/documents"),
+                  "Done when Vaqard was set up.", "#/documents"),
             _task("hr", "Add HR staff", _first(db, "action = 'user_create' AND detail LIKE '%role=hr%'", ())
                   or (start if any_hr else None), "People, then Add person with the HR role.", "#/people"),
             _task("employees", "Add employees", _first(db, "action = 'employee_create'", ())

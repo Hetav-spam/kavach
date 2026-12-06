@@ -7,6 +7,7 @@ import { RoleBadge } from "./Badges";
 import { ScreenTip, Tour } from "./Guide";
 import { GuideDrawer } from "./GuideDrawer";
 import { ProgressProvider, useProgress } from "./Progress";
+import { openHelp } from "./HelpDialog";
 
 /** Tour anchors (design: Tour) for the nav entries that have one. */
 const ANCHOR: Partial<Record<Route, string>> = {
@@ -43,6 +44,8 @@ export function useNav(): NavItem[] {
     !!f?.two_person_delete && can("doc.delete") && { route: "deletions", label: "Deletion requests", place: "menu" },
     (can("roles.manage") || can("people.manage")) && { route: "roles", label: "Roles and permissions", place: "menu" },
     !!f?.types_ui && can("admin.manage") && { route: "types", label: "Document types", place: "menu" },
+    can("admin.manage") && !!(f?.analytics || f?.data_requests || f?.support || f?.experiments || f?.contact_sales)
+      && { route: "insights", label: "Insights", place: "menu" },
     { route: "account", label: "Account and sessions", place: "menu" },
   ];
   return items.filter((x): x is NavItem => !!x);
@@ -150,6 +153,11 @@ function AccountMenu({ route, items, phoneExtra, onGuide }: { route: Route; item
               <Compass size={16} /> Guide
             </button>
           )}
+          {config?.features.support && (
+            <button role="menuitem" onClick={() => { openHelp(); setOpen(false); }} data-track="help_open">
+              <LifeBuoy size={16} /> Help and feedback
+            </button>
+          )}
           <button role="menuitem" onClick={logout}>
             <LogOut size={16} /> Sign out
           </button>
@@ -242,7 +250,7 @@ function Shell({ route, children }: { route: Route; children: ReactNode }) {
       <div className="stripe" aria-hidden="true"><i /><i /><i /></div>
       <header className="topbar">
         <div className="topbar-inner">
-          <a href="#/documents" className="brand-link" aria-label="Kavach, go to Documents">
+          <a href="#/documents" className="brand-link" aria-label="Vaqard, go to Documents">
             <Wordmark size={28} />
           </a>
           <nav className="topnav" aria-label="Main">

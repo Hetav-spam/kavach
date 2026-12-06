@@ -103,7 +103,7 @@ def open_request_count(db: Database, employee_id: str | None) -> int:
 
 
 def mount(app: FastAPI, db: Database, audit: AuditLog, require: Callable, current_user: Callable,
-          doc_types: Callable[[], dict]) -> None:
+          doc_types: Callable[[], dict], on_request: Callable[[dict], None] | None = None) -> None:
 
     @app.exception_handler(Denied)
     async def denied(_: Request, exc: Denied):
@@ -293,7 +293,10 @@ def mount(app: FastAPI, db: Database, audit: AuditLog, require: Callable, curren
                                                                   body.note.strip(), user.username, now_iso(), expires))
         audit.record(user.username, user.role, "upload_request",
                      detail=f"#{cur.lastrowid} for {body.employee_id} type={body.doc_type or 'any'} days={body.days}")
-        return req_json(db.one(f"{_REQ} WHERE q.id = ?", (cur.lastrowid,)))
+        created = req_json(db.one(f"{_REQ} WHERE q.id = ?", (cur.lastrowid,)))
+        if on_request:
+            on_request(created)
+        return created
 
     @app.post("/api/upload-requests/{req_id}/cancel")
     def cancel_request(req_id: int, user: Annotated[User, Depends(require("upload.request"))]):

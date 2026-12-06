@@ -4,8 +4,8 @@
 #   GITHUB_TOKEN: a fine-grained token, repository Hetav-spam/kavach only, "Contents: Read-only". Delete it on
 #                 GitHub once the site is up (the server keeps no copy: the clone's remote is reset below).
 #   SETUP_CODE:   a code you choose (12+ characters). The empty production vault's first-run setup at
-#                 https://kavach.vaquah.in/app asks for it, so nobody else can create the first admin.
-# Then add one DNS record at Hostinger: A  kavach  <the instance's public IP>. Nothing else in vaquah.in changes.
+#                 https://vaqard.vaquah.in/app asks for it, so nobody else can create the first admin.
+# Then add one DNS record at Hostinger: A  vaqard  <the instance's public IP>. Nothing else in vaquah.in changes.
 package_update: true
 packages: [git, ca-certificates, curl, netfilter-persistent]
 write_files:
@@ -31,7 +31,7 @@ write_files:
       KAVACH_SEED_DEMO=0
       KAVACH_SETUP_CODE=${SETUP_CODE}
       KAVACH_FEATURES=site,guide,proofs_page,access_view,id_masking,watermark,two_person_delete
-      KAVACH_DOMAIN=kavach.vaquah.in
+      KAVACH_DOMAIN=vaqard.vaquah.in
       ENV
       chmod 600 .env
       docker compose -f docker-compose.yml -f deploy/docker-compose.prod.yml up -d --build
