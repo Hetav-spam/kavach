@@ -17,6 +17,7 @@ def _accept_vaqard_names(env=os.environ) -> None:
 
 _accept_vaqard_names()
 
+# roles_ui no longer gates anything (the Roles page is on for roles.manage); kept so existing values still parse.
 ALL_FEATURES = ("retention", "two_person_delete", "roles_ui", "types_ui", "proofs_page", "access_view",
                 "id_masking", "guide", "site", "email_otp", "rag_search",
                 # Commercial release (6 Dec, ported from Invaq): see ops.py and docs/API.md.

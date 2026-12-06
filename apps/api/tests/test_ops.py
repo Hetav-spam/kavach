@@ -274,3 +274,17 @@ def test_vaqard_setting_names_win_over_kavach_ones():
     env = {"KAVACH_FEATURES": "site", "VAQARD_FEATURES": "site,analytics", "KAVACH_SEED_DEMO": "0"}
     _accept_vaqard_names(env)
     assert env["KAVACH_FEATURES"] == "site,analytics" and env["KAVACH_SEED_DEMO"] == "0"
+
+
+def test_upload_request_emails_the_employee(client, outbox):
+    set_email(client, "emp.riya", "riya@orion.example")
+    r = client.post("/api/upload-requests", headers=login(client, "hr.ops"),
+                    json={"employee_id": "EMP0142", "doc_type": "ID proof", "note": "PAN card please", "days": 3})
+    assert r.status_code == 201, r.text
+    for _ in range(50):
+        if outbox:
+            break
+        time.sleep(0.05)
+    mail = outbox[-1]
+    assert mail["to"] == "riya@orion.example" and "asked you to upload" in mail["subject"]
+    assert "ID proof (PAN card please)" in mail["body"] and "https://hr.example/#/upload" in mail["body"]

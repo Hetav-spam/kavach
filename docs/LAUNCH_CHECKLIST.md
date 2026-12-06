@@ -9,11 +9,13 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 - [x] No default accounts in production: a fresh install shows first-time setup (company + first admin)
 - [ ] vaqard.vaquah.in carries finale demo accounts (emp.riya, emp.arjun, hr.ops, hr.fin, admin2; shared password) and 10 fictional samples: deactivate the accounts after the finale, and reset the vault before a real company uses it
 - [x] Admin People page: employees, accounts, roles, deactivate, reset password (temporary, must change)
+- [x] Company-defined role ladder and permission matrix (Roles and permissions page; `test_roles_permissions.py`); employees upload only on an HR upload request
+- [ ] kavach.vaquah.in: after deploying the roles PR, check the live roles upgraded (Roles and permissions page shows Employee, HR, Admin with view/download ticked) and the old employee-upload switch is gone
 - [x] Password policy (≥ 10 chars, not the username), Argon2id, lockout after 5 failures for 15 min
 - [x] Sessions end on password change, reset, deactivation, role change and "sign out everywhere"
 - [x] Email for password reset and invites (`email_invites` flag, `test_ops.py`)
 - [ ] Turn on `email_invites` per install: set `KAVACH_PUBLIC_URL` (the install's https address) and SMTP
-- [ ] Wire the upload-request email (`mailer.upload_request`) into HR upload requests once PR 24 is merged
+- [x] Upload-request email (`email_invites`): the employee's active accounts with an email get the request and a link to Upload (`test_ops.py`)
 - [ ] Support inbox: create the Harkeswanen support and sales mailboxes, set `KAVACH_SUPPORT_EMAIL` / `KAVACH_SALES_EMAIL`, turn on `support` (every install) and `contact_sales` (the website install only)
 - [ ] GlitchTip: stand it up (production plan thread), create one project per install, set `KAVACH_SENTRY_DSN`, turn on `error_reports`; add an uptime monitor on `https://<install>/api/health/ready`
 - [ ] Decide `analytics` (usage tracking) per customer and mention it in their DPA; `experiments` only on the website install

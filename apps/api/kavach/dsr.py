@@ -19,7 +19,7 @@ from cryptography.exceptions import InvalidTag
 from fastapi import Depends, FastAPI, HTTPException, Response
 from pydantic import BaseModel, Field
 
-from . import watermark
+from . import access, watermark
 from .audit import now_iso
 from .auth import User, hash_password
 from .vault import VaultError, crypto_shred, open_plaintext
@@ -153,8 +153,10 @@ def register(app: FastAPI, ctx) -> None:
             raise HTTPException(409, "You cannot erase your own record. Ask another admin.")
         admins = db.all("SELECT u.employee_id, r.permissions FROM users u JOIN roles r ON r.name = u.role"
                         " WHERE u.active = 1")
-        if not any("admin.manage" in json.loads(r["permissions"]) and r["employee_id"] != employee_id for r in admins):
-            raise HTTPException(409, "Vaqard needs at least one active admin")
+        held = set().union(*(json.loads(r["permissions"]) for r in admins if r["employee_id"] != employee_id))
+        missing = [p for p in access.KEEP_HELD if p not in held]
+        if missing:
+            raise HTTPException(409, f"At least one other active account must keep {' and '.join(missing)}")
         ids = [r["id"] for r in db.all("SELECT id FROM documents WHERE owner_employee_id = ?", (employee_id,))]
         for doc_id in ids:
             crypto_shred(db, settings, doc_id)

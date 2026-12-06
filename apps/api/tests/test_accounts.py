@@ -93,7 +93,7 @@ def test_deactivate_ends_sessions_and_last_admin_is_protected(client):
     assert client.patch("/api/users/meera", headers=h, json={"active": False}).status_code == 200
     assert client.get("/api/me", headers=mh).status_code == 401
     assert login(client, "meera", "temp-pass-M-2026").status_code == 401
-    assert client.patch("/api/users/asha", headers=h, json={"role": "hr"}).status_code == 409
+    assert client.patch("/api/users/asha", headers=h, json={"role": "hr"}).status_code == 403  # own role: someone above
     assert client.patch("/api/users/asha", headers=h, json={"active": False}).status_code == 409
 
 
@@ -114,7 +114,7 @@ def test_employee_transfer_moves_documents_scope(client):
     assert doc["department"] == "Operations"
 
 
-def test_non_admin_cannot_manage_people(client):
+def test_hr_manages_only_lower_levels_in_their_department(client):
     h = setup(client)
     client.post("/api/users", headers=h, json={"username": "hr1", "name": "Hr One", "role": "hr",
                                                "department": "HR", "temporary_password": "temp-pass-H-2026"})
@@ -123,9 +123,17 @@ def test_non_admin_cannot_manage_people(client):
     t = client.post("/api/me/password", headers=hh, json={"current_password": "temp-pass-H-2026",
                                                           "new_password": "real-pass-H-2026"}).json()["token"]
     hh = {"Authorization": f"Bearer {t}"}
-    assert client.get("/api/users", headers=hh).status_code == 403
+    assert [u["username"] for u in client.get("/api/users", headers=hh).json()] == ["asha", "hr1"]  # HR dept only
     assert client.post("/api/employees", headers=hh,
-                       json={"employee_id": "E9", "name": "X Y", "department": "HR"}).status_code == 403
+                       json={"employee_id": "E9", "name": "X Y", "department": "Finance"}).status_code == 403
+    assert client.post("/api/employees", headers=hh,
+                       json={"employee_id": "E9", "name": "X Y", "department": "HR"}).status_code == 201
+    new = {"username": "x.y", "name": "X Y", "department": "HR", "employee_id": "E9", "temporary_password": "temp-pass-X-2026"}
+    assert client.post("/api/users", headers=hh, json={**new, "role": "hr"}).status_code == 403  # own level
+    assert client.post("/api/users", headers=hh, json={**new, "role": "employee"}).status_code == 201
+    assert client.post("/api/users/asha/reset-password", headers=hh,
+                       json={"temporary_password": "temp-pass-Z-2026"}).status_code == 403  # above HR
+    assert [r["name"] for r in client.get("/api/role-names", headers=hh).json()] == ["employee", "clerk"]
 
 
 def test_setup_code_guards_a_public_fresh_install(tmp_path):
