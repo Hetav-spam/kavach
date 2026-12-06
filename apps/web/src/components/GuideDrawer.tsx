@@ -19,7 +19,7 @@ function Line({ text }: { text: string }) {
   );
 }
 
-/** One "How Kavach works" article (shared with the website's Help page), plus the reader's own scope where it helps. */
+/** One "How Vaqard works" article (shared with the website's Help page), plus the reader's own scope where it helps. */
 function ArticleBody({ a }: { a: Article }) {
   const { user } = useAuth();
   const scope = user?.search_scope === "all" ? "every department" : user?.search_scope === "dept" ? `the ${user.department ?? "your"} department` : "your own files";
@@ -81,7 +81,7 @@ export function GuideDrawer({ onClose }: { onClose: () => void }) {
                 </button>
               </section>
               <section className="kv-drawer-sec">
-                <h3>How Kavach works</h3>
+                <h3>How Vaqard works</h3>
                 {ARTICLES.map((a) => (
                   <button key={a.id} className="kv-topic" onClick={() => setOpen(a)}>
                     {ICONS[a.id]} {a.title} <ChevronRight className="kv-meta" />

@@ -1,4 +1,5 @@
-// The website's only script (served as /site/site.js): menus, the signed-in swap and the pricing toggle.
+// The website's only script (served as /site/site.js): menus, the signed-in swap, the pricing toggle, the contact-sales
+// form (KAVACH_FEATURES=contact_sales) and A/B tests (KAVACH_FEATURES=experiments).
 // Kept as a string so the build writes it as a file; the pages carry no inline script.
 export const SITE_JS = `(() => {
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -37,6 +38,63 @@ export const SITE_JS = `(() => {
       for (const o of $$("[data-billing]")) o.setAttribute("aria-pressed", String(o === b));
       for (const p of $$("[data-monthly]")) p.textContent = p.dataset[period];
     });
+  }
+  const needsApi = $$("[data-exp]").length || document.querySelector("[data-contact]");
+  if (!needsApi) return;
+  fetch("/api/config").then((r) => (r.ok ? r.json() : null)).then((cfg) => {
+    const f = (cfg && cfg.features) || {};
+    if (f.contact_sales) contactForm();
+    if (f.experiments) experiments();
+  }).catch(() => {});
+
+  function contactForm() {
+    const form = document.querySelector("[data-contact]");
+    if (!form) return;
+    const shown = Date.now();
+    form.hidden = false;
+    for (const el of $$("[data-contact-off]")) el.hidden = true;
+    const status = form.querySelector("[data-contact-status]");
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const d = new FormData(form);
+      const body = { name: d.get("name"), email: d.get("email"), company: d.get("company"),
+        employees: Number(d.get("employees")), phone: d.get("phone") || "", plan: d.get("plan"),
+        message: d.get("message") || "", website: d.get("website") || "", started_at: shown };
+      const button = form.querySelector("button");
+      button.disabled = true;
+      status.textContent = "Sending...";
+      fetch("/api/sales/contact", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+        .then((r) => r.ok ? null : r.json().then((j) => { throw new Error((j && typeof j.detail === "string" && j.detail) || "Please check the form."); }))
+        .then(() => { form.reset(); status.textContent = "Thanks. Harkeswanen's team will reply by email within one working day."; })
+        .catch((err) => { status.textContent = err.message || "Could not send. Please try again."; })
+        .finally(() => { button.disabled = false; });
+    });
+  }
+
+  // A/B tests: a random id per browser (no cookie), a stable variant per test, one view and one conversion counted.
+  function experiments() {
+    if (navigator.globalPrivacyControl || navigator.doNotTrack === "1") return;
+    let visitor = null;
+    try {
+      visitor = localStorage.getItem("kavach.visitor");
+      if (!visitor) {
+        visitor = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
+        localStorage.setItem("kavach.visitor", visitor);
+      }
+    } catch (e) { return; }
+    const send = (experiment, variant, kind) => fetch("/api/x/event", { method: "POST", keepalive: true,
+      headers: { "Content-Type": "application/json" }, body: JSON.stringify({ experiment, variant, visitor, kind }) }).catch(() => {});
+    for (const el of $$("[data-exp]")) {
+      const name = el.dataset.exp;
+      const variants = ["a"].concat(["b", "c", "d"].filter((v) => el.dataset["exp" + v.toUpperCase()]));
+      let h = 0;
+      for (const ch of visitor + name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+      const variant = variants[h % variants.length];
+      if (variant !== "a") el.textContent = el.dataset["exp" + variant.toUpperCase()];
+      el.dataset.expShown = variant;
+      send(name, variant, "view");
+      el.addEventListener("click", () => send(name, variant, "convert"));
+    }
   }
 })();
 `;

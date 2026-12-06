@@ -4,14 +4,14 @@ One entry per merged pull request, newest first. Format loosely follows Keep a C
 Flags are `KAVACH_FEATURES` names (off by default unless marked **on**).
 
 ## Unreleased (open PRs)
-- **#21 (open) Vaqard by Harkeswanen + commercial features from Invaq.** Product renamed to Vaqard (site at
-  vaqard.vaquah.in, `VAQARD_*` settings accepted); Harkeswanen named on site, legal pages and README. Seven flags:
-  `analytics`, `experiments`, `contact_sales`, `support`, `email_invites`, `error_reports` (GlitchTip), `data_requests`
-  (export ZIP / erase). `/api/health/ready`, shared `mailer.py`, per-form quotas.
 - Docs: full project doc set (this changelog, CONTRIBUTING, docs index, ADRs, data map, OWASP review, owner setup
   guide, roadmap, pricing summary, release/backup/key/incident runbooks), architecture refreshed.
 
-## 2026-12-06: commercial release (merged 6 Dec 23:03 IST to 7 Dec 02:05 IST)
+## 2026-12-06: commercial release (merged 6 Dec 23:03 IST to 7 Dec 02:22 IST)
+- **#21 Vaqard by Harkeswanen + commercial features from Invaq.** Product renamed to Vaqard (site at
+  vaqard.vaquah.in, `VAQARD_*` settings accepted); Harkeswanen named on site, legal pages and README. Seven flags:
+  `analytics`, `experiments`, `contact_sales`, `support`, `email_invites`, `error_reports` (GlitchTip), `data_requests`
+  (export ZIP / erase). `/api/health/ready`, shared `mailer.py`, per-form quotas.
 - **#27 Native apps.** Capacitor (Android, iOS/iPadOS) and Tauri (Windows, macOS, Linux) shells, app id
   `com.vaqard.app`; `screen_protect` flag with capture audit and "Where documents open" policy; PWA install removed.
 - **#26 Commercial features 1–4.** `insider_alerts` (decoys + rules), `breach_kit` (72 h DPDP / 6 h CERT-In Word kit),

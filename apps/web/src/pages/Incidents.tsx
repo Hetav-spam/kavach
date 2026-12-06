@@ -58,7 +58,7 @@ export function Incidents() {
 
   const report = async (inc: Incident) => {
     try {
-      saveBlob(await api.incidentReport(inc.id), `kavach-breach-kit-${inc.id}.docx`);
+      saveBlob(await api.incidentReport(inc.id), `vaqard-breach-kit-${inc.id}.docx`);
     } catch (err) {
       fail(err);
     }

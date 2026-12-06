@@ -139,3 +139,16 @@ a.kv-feature:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2p
   .kv-ctaband .kv-hero-cta .kv-btn{flex:1 1 auto}
   .kv-proofcard dl{grid-template-columns:96px 1fr}
 }
+
+/* Contact sales (KAVACH_FEATURES=contact_sales) */
+.kv-contact{max-width:760px}
+.kv-form{display:grid;grid-template-columns:1fr 1fr;gap:16px 20px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:28px}
+.kv-form[hidden]{display:none}
+.kv-field{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600;color:var(--ink)}
+.kv-field input,.kv-field select,.kv-field textarea{font:inherit;font-weight:400;padding:10px 12px;border:1px solid var(--border-strong);border-radius:var(--radius-md);background:var(--surface);color:var(--ink)}
+.kv-field input:focus,.kv-field select:focus,.kv-field textarea:focus{outline:2px solid var(--accent);outline-offset:1px}
+.kv-field--wide{grid-column:1/-1}
+.kv-form-status{margin-left:12px;color:var(--ink-2)}
+.kv-form-note{font-size:13px;color:var(--ink-muted);margin:0}
+.kv-hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+@media (max-width:640px){.kv-form{grid-template-columns:1fr;padding:20px}}

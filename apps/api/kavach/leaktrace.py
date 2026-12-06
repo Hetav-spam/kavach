@@ -210,7 +210,7 @@ def routes(app: FastAPI, db: Database, audit: AuditLog, require: Callable, featu
             audit.record(user.username, user.role, "leak_trace", c["doc_id"], c["doc_name"],
                          f"{source}: trace={best['code']} → {c['action']} by {c['username']} at {c['ts']} (audit #{c['id']})")
         else:
-            audit.record(user.username, user.role, "leak_trace", detail=f"{source}: no Kavach trace code found")
+            audit.record(user.username, user.role, "leak_trace", detail=f"{source}: no Vaqard trace code found")
         return {"found": bool(best), "match": best, "candidates": matches, "chain_ok": chain_ok}
 
     @app.post("/api/leaks/trace", dependencies=on)

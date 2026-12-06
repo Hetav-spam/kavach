@@ -39,7 +39,7 @@ export function Setup() {
 
   return (
     <div className="login-split">
-      <section className="login-panel" aria-label="About Kavach setup">
+      <section className="login-panel" aria-label="About Vaqard setup">
         <div className="stripe" aria-hidden="true"><i /><i /><i /></div>
         <Wordmark size={34} onDark />
         <div className="login-panel-copy">
@@ -65,12 +65,12 @@ export function Setup() {
           ) : (
             <form className="stack" onSubmit={submit}>
               <div>
-                <h2>Set up Kavach</h2>
+                <h2>Set up Vaqard</h2>
                 <p className="muted">Each new user gets a temporary password that they must change at first sign-in.</p>
               </div>
               {config?.setup_locked && (
                 <div className="callout callout-bad" role="alert">
-                  Setup is locked on this server. Your Kavach provider sets a setup code (KAVACH_SETUP_CODE, at least 12
+                  Setup is locked on this server. Your Vaqard provider sets a setup code (KAVACH_SETUP_CODE, at least 12
                   characters) when the server is prepared for your company, then gives it to you.
                 </div>
               )}
