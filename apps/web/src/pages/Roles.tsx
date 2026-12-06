@@ -1,6 +1,6 @@
 import { Fragment, useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
-import { api, ApiError, type Permission, type Role, type SearchScope } from "../api";
+import { api, ApiError, APPROVABLE, type Permission, type Role, type SearchScope } from "../api";
 import { useAuth } from "../auth";
 import { PageHeader } from "../components/Layout";
 import { useToast } from "../components/Toast";
@@ -17,7 +17,7 @@ export function Roles() {
   const [perms, setPerms] = useState<Permission[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [nr, setNr] = useState({ label: "", search_scope: "dept" as SearchScope, below: "", description: "" });
+  const [nr, setNr] = useState({ label: "", search_scope: "dept" as SearchScope, below: "", description: "", approvals: [] as string[] });
 
   const load = useCallback(async () => {
     try {
@@ -70,13 +70,20 @@ export function Roles() {
     void run(() => api.updateRole(r.name, { permissions: next }), `${label(r)}: ${has ? "removed" : "added"} ${p}`);
   };
 
+  const toggleRule = (r: Role, a: string) => {
+    const has = (r.approvals ?? []).includes(a);
+    const next = has ? (r.approvals ?? []).filter((x) => x !== a) : [...(r.approvals ?? []), a];
+    void run(() => api.updateRole(r.name, { approvals: next }), `${label(r)}: ${a} ${has ? "no longer needs" : "now needs"} approval`);
+  };
+  const myRank = ladder.find((r) => r.name === user?.role)?.rank ?? 0;
+
   const add = async (e: FormEvent) => {
     e.preventDefault();
     const name = nr.label.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 30);
     const body = { name: /^[a-z]/.test(name) ? name : `r-${name}`, label: nr.label.trim(), search_scope: nr.search_scope,
-      permissions: ["doc.read"], description: nr.description.trim(), ...(nr.below ? { below: nr.below } : {}) };
+      permissions: ["doc.read", ...nr.approvals], approvals: nr.approvals, description: nr.description.trim(), ...(nr.below ? { below: nr.below } : {}) };
     if (await run(() => api.createRole(body), `${body.label} added. Tick what it may do in the matrix.`)) {
-      setNr({ label: "", search_scope: "dept", below: "", description: "" });
+      setNr({ label: "", search_scope: "dept", below: "", description: "", approvals: [] });
     }
   };
 
@@ -168,6 +175,40 @@ export function Roles() {
         )}
       </div>
 
+      <div className="card">
+        <h3>Needs approval from above</h3>
+        <p className="muted small">
+          Fixed options per level. When ticked, people at that level must ask first, and someone higher who can do the same
+          action in their department approves each time (for example, a clerk's uploads approved by HR or the HOD).
+          Only levels below yours can be changed, and only for actions the role is allowed.
+        </p>
+        {roles !== null && (
+          <div className="table-wrap">
+            <table className="table matrix">
+              <thead><tr><th>Action</th>{ladder.map((r) => <th key={r.name} className="center">{label(r)}</th>)}</tr></thead>
+              <tbody>
+                {APPROVABLE.map(([a, text]) => (
+                  <tr key={a}>
+                    <td>{text}<div className="muted small mono">{a}</div></td>
+                    {ladder.map((r) => {
+                      const held = r.permissions.includes(a);
+                      return (
+                        <td key={r.name} className="center">
+                          {held ? (
+                            <input type="checkbox" checked={(r.approvals ?? []).includes(a)} aria-label={`${label(r)}: ${a} needs approval`}
+                              disabled={busy || !manage || (r.rank ?? 0) >= myRank} onChange={() => toggleRule(r, a)} />
+                          ) : <span className="muted">–</span>}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
       {manage && (
         <form className="card stack" onSubmit={add}>
           <h3>Add a role</h3>
@@ -192,6 +233,19 @@ export function Roles() {
               <input className="input" value={nr.description} maxLength={200} onChange={(e) => setNr({ ...nr, description: e.target.value })} />
             </label>
           </div>
+          <fieldset className="field">
+            <span>Needs approval from above for (optional)</span>
+            <div className="checks">
+              {APPROVABLE.filter(([a]) => mine(a) && (nr.search_scope !== "own" || a === "doc.view" || a === "doc.download")).map(([a, text]) => (
+                <label key={a} className="check">
+                  <input type="checkbox" checked={nr.approvals.includes(a)}
+                    onChange={() => setNr({ ...nr, approvals: nr.approvals.includes(a) ? nr.approvals.filter((x) => x !== a) : [...nr.approvals, a] })} />
+                  <span>{text}</span>
+                </label>
+              ))}
+            </div>
+            <small className="muted">Ticking one also gives the role that action. Add more actions in the grid afterwards.</small>
+          </fieldset>
           <button className="btn btn-primary" disabled={busy || nr.label.trim().length < 2}><Plus size={16} /> Add role</button>
         </form>
       )}

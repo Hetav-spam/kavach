@@ -55,6 +55,21 @@ once so every role keeps exactly what it could do before.
 | POST | `/api/roles/order` | `{names: [lowest … highest]}` | roles above yours must not move; `role_order` |
 | DELETE | `/api/roles/{name}` | – | 204; 409 while any account has it; never your own role; `role_delete` |
 
+## Approval rules and tickets
+Fixed options per level (`roles.approvals`): any of `doc.upload`, `doc.view`, `doc.download`, `doc.retype` that the role
+holds can be set to need approval each time. Only someone ranked above the role changes its rules (`role_update` detail
+`+approval:doc.upload`). A fresh install sets Clerk uploads to need approval. Without an approved ticket the action is
+refused (403) with an audit row (`denied` / `view_denied` / `download_denied`, detail `needs an approved request`).
+
+| Method | Path | Body | Notes |
+|---|---|---|---|
+| GET | `/api/approvals` | – | `{mine, to_decide, rules}` |
+| POST | `/api/approvals` | `{action, doc_id? \| employee_id?, reason}` | target must be in your scope; 422 if nobody above you can approve; `approval_request` |
+| POST | `/api/approvals/{id}/approve` · `/reject` | – | someone ranked above the requester who holds the action and covers the department; `approval_approve` / `approval_reject` |
+
+An approved ticket allows that action on that document (or upload for that employee) once, within 7 days; the action's
+audit row ends `; approved ticket #n`. `GET /api/me` adds `approvals`.
+
 ## Upload requests
 | Method | Path | Body | Notes |
 |---|---|---|---|
@@ -118,7 +133,7 @@ Quotes in `q` make a phrase; otherwise all words must match (prefix match on the
 
 Actions: `login`, `login_failed`, `upload`, `view`, `download`, `search`, `retype`, `denied`, `delete_request`,
 `delete_approve`, `delete_reject`, `purge`, `seal`, `role_create`, `type_create`, `tamper_detected`, `proofs_run`, `setup`, `user_create`, `user_update`, `password_reset`, `password_change`, `sign_out_all`,
-`employee_create`, `employee_update`, `role_update`, `role_order`, `role_delete`, `upload_request`, `upload_request_cancel`.
+`employee_create`, `employee_update`, `role_update`, `role_order`, `role_delete`, `upload_request`, `upload_request_cancel`, `approval_request`, `approval_approve`, `approval_reject`.
 A role without `doc.view`/`doc.download` gets 403 and a `view_denied`/`download_denied` row (`denied: role lacks doc.view`);
 its search results carry no snippets. `login_failed` details say why (wrong password, unknown user, locked, deactivated).
 

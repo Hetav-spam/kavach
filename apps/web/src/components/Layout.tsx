@@ -34,6 +34,9 @@ export function useNav(): NavItem[] {
     !!f?.proofs_page && can("audit.read") && { route: "proofs", label: "Security", place: "main" },
     !!f?.access_view && !!user?.employee_id && { route: "access", label: "Who opened my files", place: "main" },
     can("people.manage") && { route: "people", label: "People", place: "menu" },
+    // Anyone whose level has approval rules asks here; anyone holding an approvable action may approve for lower levels.
+    (!!user?.approvals?.length || ["doc.upload", "doc.view", "doc.download", "doc.retype"].some(can)) &&
+      { route: "approvals", label: "Approvals", place: "menu" },
     !!f?.two_person_delete && can("doc.delete") && { route: "deletions", label: "Deletion requests", place: "menu" },
     (can("roles.manage") || can("people.manage")) && { route: "roles", label: "Roles and permissions", place: "menu" },
     !!f?.types_ui && can("admin.manage") && { route: "types", label: "Document types", place: "menu" },

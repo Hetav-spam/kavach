@@ -55,6 +55,7 @@ _Last updated: 5 Dec 2026, finale change round_
 | 7.2 | **Finale change (judges):** Employee sees own docs, HR sees department; every list/search filtered; direct file links refused; one audit row per view/download, allowed or denied (`view_denied`/`download_denied`, `?outcome=` filter, scope on search rows) | Lead (API) | ✅ 8 tests in `test_access_audit.py` |
 | 7.3 | Final-round change, web: file links `#/doc/<id>` + Copy link, refusal screen, audit Outcome column + filter, `docs/CHANGE_NOTE.md`, `access.test.ts` | Lead (kavach-01) | ✅ on harsh_branch, committed (tsc, vitest 32/32, vite build) |
 | 8.1 | Commercial roles (owner, 6 Dec): company-defined ladder (rank), no built-in admin (setup names the top role), permission matrix (doc.read/view/download/upload/retype/delete, upload.request, audit.read/export, people/roles/admin.manage) with guardrails, upload requests (employee uploads only when HR asks), people.manage by level + department | Lead | ✅ PR |
+| 8.2 | Approval rules per level (owner, 6 Dec): actions a role holds can need a higher-level approval each time (Clerk uploads by default); Approvals page; set only from above | Lead | ✅ PR 24 |
 | 6.5 | Provisioning runbook, email resets/invites, rate limits, legal pages, export/delete (LAUNCH_CHECKLIST.md) | Lead | ⏳ |
 | 5.2 | Product track like Invaq: store builds (Play, App Store) of the installable app, BillDesk | Lead | ⏳ owner decides on developer accounts |
 

@@ -440,6 +440,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if not self_upload and user.search_scope != "all" and owner["department"] != user.department:
             audit.record(user.username, user.role, "denied", detail=f"upload for {owner_employee_id} outside dept")
             raise HTTPException(403, "You can only upload for your own department")
+        ticket = 0 if self_upload else org.take_approval(db, user, "doc.upload", employee_id=owner_employee_id)
+        if ticket is None:
+            audit.record(user.username, user.role, "denied",
+                         detail=f"upload for {owner_employee_id}: needs an approved request")
+            raise HTTPException(403, "Your role needs approval before each upload. Ask on the Approvals page.")
         if expires_at:
             if not settings.on("retention"):
                 expires_at = None
@@ -456,6 +461,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                                                  owner_employee_id=owner_employee_id, uploaded_by=user.username,
                                                  doc_type=doc_type or None, expires_at=expires_at)
         except VaultError as exc:
+            if ticket:  # give the approval back so the upload can be retried
+                with db.tx() as c:
+                    c.execute("UPDATE approval_requests SET status = 'approved', used_at = NULL WHERE id = ?", (ticket,))
             if req:  # give the request back so the employee can try again
                 with db.tx() as c:
                     c.execute("UPDATE upload_requests SET status = 'open', closed_by = NULL, closed_at = NULL"
@@ -471,7 +479,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         masked = f"; masked aadhaar={stored.masked['aadhaar']} pan={stored.masked['pan']}" if stored.masked else ""
         audit.record(user.username, user.role, "upload", doc["id"], doc["filename"],
                      f"type={c.doc_type} via {c.source}; scan={doc['is_scan']}; ocr_chars={doc['ocr_chars']}{masked}"
-                     + (f"; self-submitted for request #{req['id']}" if req else ""))
+                     + (f"; self-submitted for request #{req['id']}" if req else "")
+                     + (f"; approved ticket #{ticket}" if ticket else ""))
         return {**doc, "classification": {"doc_type": c.doc_type, "source": c.source, "confidence": c.confidence,
                                           "matched": c.matched}, "masked": stored.masked}
 
@@ -480,10 +489,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         doc = visible_doc(user, doc_id)
         if body.doc_type not in doc_types(db):
             raise HTTPException(422, "Unknown document type")
+        ticket = org.take_approval(db, user, "doc.retype", doc_id=doc_id)
+        if ticket is None:
+            audit.record(user.username, user.role, "denied", doc_id, doc["filename"], "retype: needs an approved request")
+            raise HTTPException(403, "Your role needs approval to change this type. Ask on the Approvals page.")
         with db.tx() as c:
             c.execute("UPDATE documents SET doc_type = ?, type_source = 'manual', type_confidence = 1 WHERE id = ?",
                       (body.doc_type, doc_id))
-        audit.record(user.username, user.role, "retype", doc_id, doc["filename"], f"{doc['doc_type']} → {body.doc_type}")
+        audit.record(user.username, user.role, "retype", doc_id, doc["filename"], f"{doc['doc_type']} → {body.doc_type}"
+                     + (f"; approved ticket #{ticket}" if ticket else ""))
         return _doc_json(db.one(f"{DOC_COLUMNS} WHERE d.id = ?", (doc_id,)))
 
     def _serve(doc_id: str, user: User, action: str) -> Response:
@@ -493,6 +507,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                          f"denied: role lacks doc.{action}")
             raise HTTPException(403, f"Your role is not allowed to {action} documents")
         doc = visible_doc(user, doc_id, action)
+        ticket = org.take_approval(db, user, f"doc.{action}", doc_id=doc_id)
+        if ticket is None:
+            audit.record(user.username, user.role, f"{action}_denied", doc_id, doc["filename"],
+                         "denied: needs an approved request")
+            raise HTTPException(403, f"Your role needs approval to {action} this document. Ask on the Approvals page.")
         try:
             data, row = open_plaintext(db, keys, settings, doc_id)
         except InvalidTag:
@@ -502,11 +521,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             audit.record(user.username, user.role, f"{action}_denied", doc_id, doc["filename"],
                          "denied: ciphertext missing")
             raise HTTPException(410, "Ciphertext missing from the vault")
-        mime, detail = row["mime"], "allowed"
+        mime, detail = row["mime"], "allowed" + (f"; approved ticket #{ticket}" if ticket else "")
         if action == "download" and settings.on("watermark"):
             when = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
             data, mime = watermark.apply(data, mime, user.username, when)
-            detail = "allowed; watermarked"
+            detail += "; watermarked"
         audit.record(user.username, user.role, action, doc_id, doc["filename"], detail)
         disp = "attachment" if action == "download" else "inline"
         filename = doc["filename"] if mime == row["mime"] else doc["filename"].rsplit(".", 1)[0] + ".png"

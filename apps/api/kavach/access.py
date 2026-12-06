@@ -36,6 +36,18 @@ NEEDS_READ = frozenset({"doc.view", "doc.download", "doc.retype", "doc.delete"})
 # At least one active account must keep these, so the company can never lock itself out.
 KEEP_HELD = ("people.manage", "roles.manage")
 
+# Fixed options per level ("approval rules"): an action the role holds can be set to need a ticket approved by
+# someone higher on the ladder first, e.g. a clerk files documents only after HR or the HOD approves. Each approved
+# ticket allows that one action once.
+APPROVABLE: tuple[tuple[str, str], ...] = (
+    ("doc.upload", "Upload a document for an employee"),
+    ("doc.view", "Open a document"),
+    ("doc.download", "Download a document"),
+    ("doc.retype", "Change a document's type"),
+)
+APPROVABLE_NAMES = frozenset(a for a, _ in APPROVABLE)
+APPROVAL_DAYS = 7  # a ticket, pending or approved, lapses after this
+
 PERM_VERSION = "2"
 
 
@@ -56,6 +68,16 @@ def problems(scope: str, permissions: set[str]) -> list[str]:
     if permissions & NEEDS_READ and "doc.read" not in permissions:
         out.append("Opening, downloading, retyping or deleting documents needs doc.read")
     return out
+
+
+def approval_problems(approvals: set[str], permissions: set[str]) -> list[str]:
+    bad = approvals - APPROVABLE_NAMES
+    if bad:
+        return [f"These actions cannot need approval: {', '.join(sorted(bad))}"]
+    missing = approvals - permissions
+    if missing:
+        return [f"Tick the permission first: {', '.join(sorted(missing))}"]
+    return []
 
 
 def role_row(c: sqlite3.Connection, name: str) -> sqlite3.Row | None:
@@ -83,7 +105,8 @@ def all_roles(c: sqlite3.Connection) -> list[dict]:
 
 def role_json(r: sqlite3.Row) -> dict:
     d = {"name": r["name"], "label": r["label"] or r["name"], "rank": r["rank"], "search_scope": r["search_scope"],
-         "description": r["description"] or "", "permissions": sorted(json.loads(r["permissions"]))}
+         "description": r["description"] or "", "permissions": sorted(json.loads(r["permissions"])),
+         "approvals": sorted(json.loads(r["approvals"] or "[]"))}
     if "members" in r.keys():
         d["members"] = r["members"]
     return d

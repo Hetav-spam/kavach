@@ -15,6 +15,8 @@ export interface User {
   role_label?: string;
   /** Level on the company's role ladder; higher is more senior. */
   rank?: number;
+  /** Actions this role may do only with an approved ticket (approval rules set from above). */
+  approvals?: string[];
   /** Open upload requests HR has sent to this person (from /me only). */
   open_upload_requests?: number;
 }
@@ -288,6 +290,8 @@ export interface Role {
   /** Position on the ladder: higher is more senior. */
   rank?: number;
   members?: number;
+  /** Actions that need a higher-level approval each time (fixed options per level). */
+  approvals?: string[];
   /** The signed-in manager may give this role to someone. */
   assignable?: boolean;
   /** The signed-in user may edit this role (roles.manage, at or below their level). */
@@ -299,6 +303,32 @@ export interface Permission {
   group: string;
   description: string;
 }
+
+export interface ApprovalTicket {
+  id: number;
+  requester: string;
+  requester_role: string;
+  action: string;
+  doc_id: string | null;
+  doc_name: string | null;
+  employee_id: string | null;
+  employee_name: string | null;
+  department: string;
+  reason: string;
+  status: "pending" | "approved" | "rejected" | "used" | "cancelled";
+  expired: boolean;
+  decided_by: string | null;
+  created_at: string;
+  expires_at: string;
+}
+
+/** Actions a level can be set to do only after approval from above. */
+export const APPROVABLE: [string, string][] = [
+  ["doc.upload", "Upload a document"],
+  ["doc.view", "Open a document"],
+  ["doc.download", "Download a document"],
+  ["doc.retype", "Change a document's type"],
+];
 
 export interface UploadRequest {
   id: number;
@@ -326,6 +356,7 @@ export const AUDIT_ACTIONS = [
   "proofs_run", "tamper_detected", "setup", "user_create", "user_update", "password_reset", "password_change",
   "sign_out_all", "employee_create", "employee_update", "otp_sent", "search_mode", "llm_call", "audit_export", "setting_change",
   "role_update", "role_order", "role_delete", "upload_request", "upload_request_cancel",
+  "approval_request", "approval_approve", "approval_reject",
 ] as const;
 
 /** Result of an access to a file, as the change request asks: allowed or denied. Other actions have none. */
@@ -521,10 +552,16 @@ export const api = {
   roles: async () => asList<Role>(await json<unknown>("/roles")),
   permissions: () => json<Permission[]>("/permissions"),
   createRole: (r: Role & { below?: string }) => json<Role>("/roles", post(r), { silent: true }),
-  updateRole: (name: string, patch: Partial<Pick<Role, "label" | "search_scope" | "permissions" | "description">>) =>
+  updateRole: (name: string, patch: Partial<Pick<Role, "label" | "search_scope" | "permissions" | "description" | "approvals">>) =>
     json<Role>(`/roles/${encodeURIComponent(name)}`, { method: "PATCH", body: JSON.stringify(patch) }, { silent: true }),
   orderRoles: (names: string[]) => json<Role[]>("/roles/order", post({ names }), { silent: true }),
   deleteRole: (name: string) => json<void>(`/roles/${encodeURIComponent(name)}`, { method: "DELETE" }, { silent: true }),
+
+  approvals: () => json<{ mine: ApprovalTicket[]; to_decide: ApprovalTicket[]; rules: string[] }>("/approvals"),
+  askApproval: (b: { action: string; doc_id?: string; employee_id?: string; reason: string }) =>
+    json<ApprovalTicket>("/approvals", post(b), { silent: true }),
+  decideApproval: (id: number, approve: boolean) =>
+    json<ApprovalTicket>(`/approvals/${id}/${approve ? "approve" : "reject"}`, post(), { silent: true }),
 
   uploadRequests: () => json<UploadRequest[]>("/upload-requests"),
   createUploadRequest: (r: { employee_id: string; doc_type?: string | null; note?: string; days?: number }) =>

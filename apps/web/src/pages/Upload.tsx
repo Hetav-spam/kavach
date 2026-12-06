@@ -133,6 +133,9 @@ function UploadForm() {
       <PageHeader title={selfOnly ? "Requested documents" : "Upload"} subtitle={selfOnly
         ? "HR asked you for these documents. Each upload goes to your own record, is encrypted before it is stored, and is marked as submitted by you."
         : "Files are classified, OCR-indexed and encrypted with a fresh per-file key before they touch disk."} />
+      {!selfOnly && user?.approvals?.includes("doc.upload") && (
+        <div className="callout">Your level needs approval before each upload. <a href="#/approvals?action=doc.upload">Ask on the Approvals page</a>, then upload here once it is approved.</div>
+      )}
       {waiting && <div className="card empty"><h3>Nothing requested right now</h3><p className="small">When HR asks you for a document, it appears here.</p></div>}
 
       {!waiting && <div className="grid-2">

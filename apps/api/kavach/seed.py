@@ -73,9 +73,9 @@ DEMO_TOP_ROLE = {"name": "admin", "label": "Administrator", "rank": 100, "search
 
 
 def _insert_role(c, r: dict) -> None:
-    c.execute("INSERT OR IGNORE INTO roles (name, search_scope, permissions, rank, label, description)"
-              " VALUES (?,?,?,?,?,?)", (r["name"], r["search_scope"], json.dumps(sorted(r["permissions"])), r["rank"],
-                                        r["label"], r.get("description", "")))
+    c.execute("INSERT OR IGNORE INTO roles (name, search_scope, permissions, rank, label, description, approvals)"
+              " VALUES (?,?,?,?,?,?,?)", (r["name"], r["search_scope"], json.dumps(sorted(r["permissions"])), r["rank"],
+                                          r["label"], r.get("description", ""), json.dumps(r.get("approvals", []))))
 
 
 def seed_config(db: Database) -> None:

@@ -72,6 +72,7 @@ def test_matrix_change_takes_effect_at_once_and_is_audited(client):
 
 
 def test_list_without_open_hides_text_in_search(client):
+    assert client.patch("/api/roles/clerk", json={"approvals": []}).status_code == 200  # see test_approvals.py
     clerk = person(client, "kunal", "clerk")
     person(client, "meera", "employee", emp="MEERA")
     up = client.post("/api/documents", headers=clerk, data={"owner_employee_id": "MEERA"},

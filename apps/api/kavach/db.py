@@ -100,6 +100,25 @@ CREATE TABLE IF NOT EXISTS upload_requests (
 );
 CREATE INDEX IF NOT EXISTS idx_upload_requests_emp ON upload_requests(employee_id, status);
 
+-- Approval tickets: a role whose approval rules cover an action asks someone higher on the ladder first.
+-- An approved ticket allows that one action once (status 'used' after it).
+CREATE TABLE IF NOT EXISTS approval_requests (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    requester TEXT NOT NULL,
+    action TEXT NOT NULL,                  -- doc.upload | doc.view | doc.download | doc.retype
+    doc_id TEXT,                           -- view, download, retype
+    employee_id TEXT,                      -- upload: whose record
+    department TEXT NOT NULL,              -- of the document or employee: approvers must cover it
+    reason TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','approved','rejected','used','cancelled')),
+    decided_by TEXT,
+    decided_at TEXT,
+    created_at TEXT NOT NULL,
+    expires_at TEXT NOT NULL,
+    used_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_approval_requests ON approval_requests(requester, action, status);
+
 -- Email one-time codes (KAVACH_FEATURES=email_otp): a pending sign-in waiting for the code sent to the user's email.
 CREATE TABLE IF NOT EXISTS login_challenges (
     id TEXT PRIMARY KEY,                  -- random, given to the browser; the code itself is stored only as a hash
@@ -178,7 +197,8 @@ class Database:
     }
 
     # The role ladder (access.py): rank orders roles from lowest to highest; label is the name people see.
-    _ROLE_COLUMNS = {"rank": "INTEGER", "label": "TEXT", "description": "TEXT"}
+    _ROLE_COLUMNS = {"rank": "INTEGER", "label": "TEXT", "description": "TEXT",
+                     "approvals": "TEXT"}  # JSON list: actions this role may do only with an approved ticket
 
     def _migrate(self) -> None:
         for table, columns in (("users", self._USER_COLUMNS), ("roles", self._ROLE_COLUMNS)):

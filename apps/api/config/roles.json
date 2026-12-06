@@ -1,12 +1,12 @@
 {
-  "_note": "Starting ladder for a new company, lowest to highest (rank). Each company edits it on the Roles page: rename, reorder, add (e.g. director), remove, and tick permissions per role. No administrator role is built in: the first account's role is created at setup with the title the company chooses. search_scope: own | dept | all.",
+  "_note": "Starting ladder for a new company, lowest to highest (rank). Each company edits it on the Roles page: rename, reorder, add (e.g. director), remove, and tick permissions per role. \"approvals\" lists actions the role may do only after someone higher approves each time. No administrator role is built in: the first account's role is created at setup with the title the company chooses. search_scope: own | dept | all.",
   "roles": [
     {"name": "employee", "label": "Employee", "rank": 10, "search_scope": "own",
      "description": "Sees and downloads their own documents; uploads only when HR asks.",
      "permissions": ["doc.read", "doc.view", "doc.download"]},
     {"name": "clerk", "label": "Clerk", "rank": 20, "search_scope": "dept",
-     "description": "Files documents for the department; can see the list but not open files.",
-     "permissions": ["doc.read", "doc.upload", "doc.retype"]},
+     "description": "Files documents for the department after HR or the HOD approves each upload; sees the list but cannot open files.",
+     "permissions": ["doc.read", "doc.upload", "doc.retype"], "approvals": ["doc.upload"]},
     {"name": "hr", "label": "HR", "rank": 30, "search_scope": "dept",
      "description": "Manages the department's records, employees and upload requests.",
      "permissions": ["doc.read", "doc.view", "doc.download", "doc.upload", "doc.retype", "upload.request", "people.manage"]},

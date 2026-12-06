@@ -14,7 +14,7 @@ from pydantic import BaseModel, Field
 
 from . import access
 from .audit import AuditLog, now_iso
-from .auth import User
+from .auth import User, can_open, load_user
 from .db import Database
 
 _ROLE_NAME = r"^[a-z][a-z0-9_-]{1,30}$"
@@ -27,6 +27,7 @@ class RoleBody(BaseModel):
     search_scope: str = Field(pattern=r"^(own|dept|all)$")
     permissions: list[str] = Field(default_factory=list, max_length=len(access.PERMISSIONS))
     description: str = Field("", max_length=200)
+    approvals: list[str] = Field(default_factory=list, max_length=len(access.APPROVABLE))
     below: str | None = Field(None, max_length=32)  # place the new role just below this one (default: top of yours)
 
 
@@ -35,6 +36,7 @@ class RolePatch(BaseModel):
     search_scope: str | None = Field(None, pattern=r"^(own|dept|all)$")
     permissions: list[str] | None = Field(None, max_length=len(access.PERMISSIONS))
     description: str | None = Field(None, max_length=200)
+    approvals: list[str] | None = Field(None, max_length=len(access.APPROVABLE))
 
 
 class OrderBody(BaseModel):
@@ -54,6 +56,30 @@ class Denied(Exception):
     def __init__(self, user: User, what: str):
         super().__init__(what)
         self.user, self.what = user, what
+
+
+class ApprovalBody(BaseModel):
+    action: str = Field(pattern=r"^doc\.(upload|view|download|retype)$")
+    doc_id: str | None = Field(None, max_length=64)
+    employee_id: str | None = Field(None, pattern=_EMP_ID)
+    reason: str = Field(min_length=3, max_length=300)
+
+
+def take_approval(db: Database, user: User, action: str, *, doc_id: str | None = None,
+                  employee_id: str | None = None) -> int | None:
+    """For a role whose approval rules cover `action`: use up one approved ticket for exactly this action and target.
+    Returns the ticket id, or None when there is none (the caller refuses and audits). Roles without the rule: 0."""
+    if action not in user.approvals:
+        return 0
+    target, value = ("doc_id", doc_id) if doc_id else ("employee_id", employee_id)
+    with db.tx() as c:
+        row = c.execute(f"SELECT id FROM approval_requests WHERE requester = ? AND action = ? AND {target} = ?"
+                        " AND status = 'approved' AND expires_at > ? ORDER BY id LIMIT 1",
+                        (user.username, action, value, now_iso())).fetchone()
+        if row is None:
+            return None
+        c.execute("UPDATE approval_requests SET status = 'used', used_at = ? WHERE id = ?", (now_iso(), row["id"]))
+    return row["id"]
 
 
 def slug(label: str) -> str:
@@ -124,6 +150,9 @@ def mount(app: FastAPI, db: Database, audit: AuditLog, require: Callable, curren
     def create_role(body: RoleBody, user: Annotated[User, Depends(require("roles.manage"))]):
         perms = set(body.permissions)
         check_grant(user, body.search_scope, perms)
+        bad = access.approval_problems(set(body.approvals), perms)
+        if bad:
+            raise HTTPException(422, "; ".join(bad))
         with db.tx() as c:
             if access.role_row(c, body.name):
                 raise HTTPException(409, "A role with that name already exists")
@@ -134,13 +163,15 @@ def mount(app: FastAPI, db: Database, audit: AuditLog, require: Callable, curren
             if access.rank_of(c, anchor) > user.rank:
                 deny(user, "cannot place a role above your own level")
             order.insert(order.index(anchor), body.name)
-            c.execute("INSERT INTO roles (name, search_scope, permissions, rank, label, description)"
-                      " VALUES (?,?,?,0,?,?)", (body.name, body.search_scope, json.dumps(sorted(perms)),
-                                                (body.label or body.name).strip(), body.description.strip()))
+            c.execute("INSERT INTO roles (name, search_scope, permissions, rank, label, description, approvals)"
+                      " VALUES (?,?,?,0,?,?,?)", (body.name, body.search_scope, json.dumps(sorted(perms)),
+                                                  (body.label or body.name).strip(), body.description.strip(),
+                                                  json.dumps(sorted(body.approvals))))
             _renumber(c, order)
             out = access.role_json(access.role_row(c, body.name))
         audit.record(user.username, user.role, "role_create",
-                     detail=f"{body.name} scope={body.search_scope} below={anchor} perms={','.join(sorted(perms)) or '-'}")
+                     detail=f"{body.name} scope={body.search_scope} below={anchor} perms={','.join(sorted(perms)) or '-'}"
+                            f" approvals={','.join(sorted(body.approvals)) or '-'}")
         return out
 
     def _renumber(c, order: list[str]) -> None:
@@ -162,15 +193,25 @@ def mount(app: FastAPI, db: Database, audit: AuditLog, require: Callable, curren
             scope = changes.get("search_scope") or row["search_scope"]
             perms = set(changes["permissions"]) if changes.get("permissions") is not None else old
             check_grant(user, scope, perms, old)
-            c.execute("UPDATE roles SET label = ?, search_scope = ?, permissions = ?, description = ? WHERE name = ?",
+            old_appr = set(json.loads(row["approvals"] or "[]"))
+            appr = set(changes["approvals"]) if changes.get("approvals") is not None else old_appr & perms
+            if changes.get("approvals") is not None and appr != old_appr and row["rank"] >= user.rank:
+                # Approval rules bind a level from above: nobody loosens or sets the rules of their own level.
+                deny(user, f"cannot change the approval rules of {name}: only someone above it can")
+            bad = access.approval_problems(appr, perms)
+            if bad:
+                raise HTTPException(422, "; ".join(bad))
+            c.execute("UPDATE roles SET label = ?, search_scope = ?, permissions = ?, description = ?, approvals = ?"
+                      " WHERE name = ?",
                       ((changes.get("label") or row["label"] or name).strip(), scope, json.dumps(sorted(perms)),
                        (changes["description"] if changes.get("description") is not None else row["description"] or "").strip(),
-                       name))
+                       json.dumps(sorted(appr)), name))
             problem = access.lockout_problem(c)
             if problem:
                 raise HTTPException(409, problem)
             out = access.role_json(access.role_row(c, name))
         diff = [f"+{p}" for p in sorted(perms - old)] + [f"-{p}" for p in sorted(old - perms)]
+        diff += [f"+approval:{a}" for a in sorted(appr - old_appr)] + [f"-approval:{a}" for a in sorted(old_appr - appr)]
         if scope != row["search_scope"]:
             diff.append(f"scope {row['search_scope']} → {scope}")
         if changes.get("label") and changes["label"].strip() != row["label"]:
@@ -266,3 +307,91 @@ def mount(app: FastAPI, db: Database, audit: AuditLog, require: Callable, curren
                 raise HTTPException(409, "This request is already closed")
         audit.record(user.username, user.role, "upload_request_cancel", detail=f"#{req_id} for {row['employee_id']}")
         return req_json(db.one(f"{_REQ} WHERE q.id = ?", (req_id,)))
+
+    # ---- approval tickets ---------------------------------------------------------------------------------------
+    _APR = ("SELECT a.*, d.filename AS doc_name, e.name AS employee_name, r.label AS requester_role,"
+            " r.rank AS requester_rank FROM approval_requests a"
+            " LEFT JOIN documents d ON d.id = a.doc_id LEFT JOIN employees e ON e.employee_id = a.employee_id"
+            " JOIN users u ON u.username = a.requester JOIN roles r ON r.name = u.role")
+
+    def may_decide(user: User, row) -> bool:
+        """Someone higher on the ladder who holds the permission themself and covers the department."""
+        return (row["requester"] != user.username and user.can(row["action"]) and user.rank > row["requester_rank"]
+                and (user.search_scope == "all" or user.department == row["department"]))
+
+    def apr_json(row) -> dict:
+        d = dict(row)
+        d["expired"] = d["status"] in ("pending", "approved") and d["expires_at"] <= now_iso()
+        return d
+
+    @app.get("/api/approvals")
+    def list_approvals(user: Annotated[User, Depends(current_user)]):
+        """Your own tickets, and the pending ones you may decide."""
+        mine = db.all(f"{_APR} WHERE a.requester = ? ORDER BY a.id DESC LIMIT 100", (user.username,))
+        pending = db.all(f"{_APR} WHERE a.status = 'pending' AND a.expires_at > ? ORDER BY a.id", (now_iso(),))
+        return {"mine": [apr_json(r) for r in mine],
+                "to_decide": [apr_json(r) for r in pending if may_decide(user, r)],
+                "rules": sorted(user.approvals)}
+
+    @app.post("/api/approvals", status_code=201)
+    def ask_approval(body: ApprovalBody, user: Annotated[User, Depends(current_user)]):
+        if user.must_change_password:
+            raise HTTPException(403, "Change your temporary password first")
+        if body.action not in user.approvals or not user.can(body.action):
+            raise HTTPException(422, f"Your role does not need approval for {body.action}")
+        if body.action == "doc.upload":
+            if not body.employee_id:
+                raise HTTPException(422, "Choose whose record the upload is for")
+            dept = in_scope(user, body.employee_id)["department"]
+            doc_id, employee_id = None, body.employee_id
+        else:
+            doc = db.one("SELECT department FROM documents WHERE id = ?", (body.doc_id or "",))
+            if doc is None or not can_open(db, user, body.doc_id):
+                deny(user, f"approval for {body.action} on {(body.doc_id or '?')[:64]}: outside your scope")
+            dept, doc_id, employee_id = doc["department"], body.doc_id, None
+        me = db.one("SELECT r.rank FROM users u JOIN roles r ON r.name = u.role WHERE u.username = ?", (user.username,))
+        approvers = [u for u in (load_user(db, r["username"]) for r in db.all(
+            "SELECT u.username FROM users u JOIN roles r ON r.name = u.role WHERE u.active = 1 AND r.rank > ?",
+            (me["rank"],))) if u and u.can(body.action) and (u.search_scope == "all" or u.department == dept)]
+        if not approvers:
+            raise HTTPException(422, "Nobody above your level can approve this yet. Ask for someone to be added.")
+        if db.one("SELECT 1 FROM approval_requests WHERE requester = ? AND action = ? AND status = 'pending'"
+                  " AND expires_at > ? AND COALESCE(doc_id, employee_id) = ?",
+                  (user.username, body.action, now_iso(), doc_id or employee_id)):
+            raise HTTPException(409, "You already have a pending request for this")
+        expires = (datetime.now(timezone.utc) + timedelta(days=access.APPROVAL_DAYS)).isoformat(timespec="seconds")
+        with db.tx() as c:
+            cur = c.execute("INSERT INTO approval_requests (requester, action, doc_id, employee_id, department, reason,"
+                            " created_at, expires_at) VALUES (?,?,?,?,?,?,?,?)",
+                            (user.username, body.action, doc_id, employee_id, dept, body.reason.strip(), now_iso(), expires))
+        audit.record(user.username, user.role, "approval_request", doc_id, None,
+                     f"#{cur.lastrowid} {body.action} {('for ' + employee_id) if employee_id else ''}".strip()
+                     + f": {body.reason.strip()[:120]}")
+        return apr_json(db.one(f"{_APR} WHERE a.id = ?", (cur.lastrowid,)))
+
+    def decide(req_id: int, user: User, approve: bool) -> dict:
+        if user.must_change_password:
+            raise HTTPException(403, "Change your temporary password first")
+        row = db.one(f"{_APR} WHERE a.id = ?", (req_id,))
+        if row is None or row["status"] != "pending" or row["expires_at"] <= now_iso():
+            raise HTTPException(404, "No pending request with that id")
+        if not may_decide(user, row):
+            deny(user, f"decide approval #{req_id}: needs someone above {row['requester']} who holds {row['action']}")
+        expires = (datetime.now(timezone.utc) + timedelta(days=access.APPROVAL_DAYS)).isoformat(timespec="seconds")
+        with db.tx() as c:
+            cur = c.execute("UPDATE approval_requests SET status = ?, decided_by = ?, decided_at = ?,"
+                            " expires_at = CASE WHEN ? THEN ? ELSE expires_at END WHERE id = ? AND status = 'pending'",
+                            ("approved" if approve else "rejected", user.username, now_iso(), approve, expires, req_id))
+            if cur.rowcount == 0:
+                raise HTTPException(409, "Someone else just decided this request")
+        audit.record(user.username, user.role, "approval_approve" if approve else "approval_reject", row["doc_id"],
+                     row["doc_name"], f"#{req_id} {row['action']} by {row['requester']}")
+        return apr_json(db.one(f"{_APR} WHERE a.id = ?", (req_id,)))
+
+    @app.post("/api/approvals/{req_id}/approve")
+    def approve_ticket(req_id: int, user: Annotated[User, Depends(current_user)]):
+        return decide(req_id, user, True)
+
+    @app.post("/api/approvals/{req_id}/reject")
+    def reject_ticket(req_id: int, user: Annotated[User, Depends(current_user)]):
+        return decide(req_id, user, False)
