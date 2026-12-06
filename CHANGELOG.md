@@ -1,0 +1,44 @@
+# Changelog
+
+One entry per merged pull request, newest first. Format loosely follows Keep a Changelog. Dates are IST.
+Flags are `KAVACH_FEATURES` names (off by default unless marked **on**).
+
+## Unreleased (open PRs, in merge order)
+- **#21 Vaqard by Harkeswanen + commercial features from Invaq.** Product renamed to Vaqard (site at
+  vaqard.vaquah.in, `VAQARD_*` settings accepted); Harkeswanen named on site, legal pages and README. Seven flags:
+  `analytics`, `experiments`, `contact_sales`, `support`, `email_invites`, `error_reports` (GlitchTip), `data_requests`
+  (export ZIP / erase). `/api/health/ready`, shared `mailer.py`, per-form quotas.
+- **#22 Docs: commercial production plan + Oracle scale-to-zero costing** (`docs/research/costing/oracle_per_install.py`).
+- **#25 Commercial hardening (on).** Setup needs a 12+ character `KAVACH_SETUP_CODE`; one master key per install
+  (fingerprint check at start); Recovery Kit step after setup; watermark compulsory on every view and download;
+  Upstash replaced by a local password-protected Redis with sealed values; email codes on once SMTP is set; per-IP and
+  per-user rate limits; `Permissions-Policy` and COOP headers.
+- **#23 Search leak fix (on).** Name-only queries no longer list another person's files; relevance gate
+  (`KAVACH_RAG_MIN_SIMILARITY`), out-of-scope name handling, per-user HMAC cache keys, re-authorisation on cache read.
+- **#24 Company-defined roles (on).** Role ladder with no built-in admin, 12-permission matrix with guardrails,
+  upload requests (replace the #20 switch), approval rules per role and per person, Approvals page.
+- **#26 Commercial features 1–4.** `insider_alerts` (decoys + rules), `breach_kit` (72 h DPDP / 6 h CERT-In Word kit),
+  `leak_tracer` (per-copy trace code), `split_recovery` (Shamir shares, `scripts/recover_key.py`).
+- **#27 Native apps.** Capacitor (Android, iOS/iPadOS) and Tauri (Windows, macOS, Linux) shells, app id
+  `com.vaqard.app`; `screen_protect` flag with capture audit and "Where documents open" policy; PWA install removed.
+- Docs: full project doc set (this changelog, CONTRIBUTING, docs index, ADRs, data map, OWASP review, owner setup
+  guide, roadmap, pricing summary, release/backup/key/incident runbooks), architecture refreshed.
+
+## 2026-12-05 / 06: finale and first production install
+- **#20** Admin switch: employees may upload to their own record (replaced by upload requests in #24). Audit page
+  Export to Excel (`/api/audit/export.xlsx`, formula-safe cells). Search engine switch (Auto / Always RAG / Full-text).
+- **#19** Finale change (**on**): employees see their own documents, HR their department; direct links refused; one
+  audit row per view/download, allowed or denied, with an outcome filter. RAG cache key includes the visible file set.
+- **#18** Load-aware search behind `rag_search`: FTS5 under low load, Haystack RAG (Gemini embeddings + BM25) with a TTL
+  cache under high load; `llm_guard.py` as the only exit to the LLM.
+- **#17** Finale pitch pack (deck, pitch guide, demo video; files outside git). **#16** read-only deploy key for updates.
+- **#15** Email sign-in codes (`email_otp`), website polish, installable web app.
+- **#14** Deploy kit for the public install (Oracle Always Free + Caddy, Hostinger A record), setup code, prices hidden.
+- **#12** "Armour, refined" design, in-app guide (`guide`), public website (`site`).
+- **#11** Pricing for one install per company at ≥ 50% profit after its own server.
+- **#2–#13** CI safety nets (CodeQL, audits, gitleaks, pinned actions, Dependabot), production accounts and demo-only
+  mode, finale extras (`proofs_page`, `access_view`, `id_masking`), AI provider switch, dependency bumps.
+
+## 2026-12-04: v1
+- **#1** Kavach v1: AES-256-GCM per file with ML-KEM-768 + X25519 key wrap, in-memory OCR, FTS5 search scoped in SQL,
+  one role gate, append-only SHA3-256 audit chain with ML-DSA-65 checkpoints, 10 fictional samples, Docker install.
