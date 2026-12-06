@@ -7,6 +7,8 @@ Flags are `VAQARD_FEATURES` names (`KAVACH_FEATURES` before #32; old names still
 - Website shows the approved prices: Starter (new, under 50, billed for at least 10) ₹169/₹149 + ₹2,199, Basic
   (was Starter) ₹49/₹44 + ₹1,999, Business ₹79/₹69 + ₹2,499, Enterprise ₹119/₹105, Enterprise Plus ₹105/₹95, each with
   its seat minimum; compare table for all five plans; contact form uses `small` for Starter.
+- Security: `tar` forced to 8.1.4 (pnpm override) for `@capacitor/cli`, closing 20 Dependabot advisories (path escape,
+  DoS); Capacitor's template extraction checked.
 - Every Markdown file is time-stamped: a Last updated line and a dated Log from git (`scripts/doc_log.py`).
 - `docs/PRODUCTION_READINESS.md`: first dated audit (built, owner steps, security and ops gaps).
 - FUTURE_UPDATES: suggested next features (retention + legal hold, exit mode, signed acknowledgements, expiry tracker,

@@ -61,6 +61,7 @@ listed below). What is left is owner set-up (accounts, keys, servers) plus a few
 | No staging install | Updates are tested on the live server | One small staging server for update and rollback tests |
 | No external VAPT | Unknown issues before a regulated customer | Book a VAPT after the first customers |
 | Records database has no migrations | First schema change after launch is manual | Alembic before that change |
+| 20 Dependabot advisories in `tar` via `@capacitor/cli` (dev build tool) | Path escape when the CLI unpacks a template | Fixed in PR 33: pnpm override to tar 8.1.4 |
 | Repo is public until all PRs merge | Code and docs are readable by anyone (gitleaks finds no secrets) | Make it private after the last merge |
 
 <!-- doc-log:start -->
