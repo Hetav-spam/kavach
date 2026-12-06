@@ -1,0 +1,16 @@
+# ADR-0013: Native app shells (Capacitor, Tauri) with screenshot protection
+
+- Status: accepted · Date: 2026-12-06 (PR 27)
+
+## Context
+The installable web app could not block screenshots. Buyers ask for it.
+
+## Decision
+One web codebase in native shells: Capacitor for Android (`FLAG_SECURE`) and iOS/iPadOS (secure-layer rendering, cover on
+recording and in the app switcher); Tauri 2 for Windows (`WDA_EXCLUDEFROMCAPTURE`), macOS and Linux (best effort). App id
+`com.vaqard.app`. Behind `screen_protect`, admins choose where documents open (anywhere / apps only / strongest apps);
+capture attempts are audited. App origins are a policy signal, not attestation.
+
+## Consequences
+- Store accounts and signing (Play, Apple, Windows code signing) are owner steps.
+- Real-device checks are required before claiming protection on each platform.
