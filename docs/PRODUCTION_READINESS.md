@@ -8,8 +8,8 @@ details and tick boxes stay in [LAUNCH_CHECKLIST.md](LAUNCH_CHECKLIST.md). Featu
 
 ## 2026-12-07 04:45 IST: re-check after PRs 33–38
 
-Verdict unchanged: **code ready, launch waits on owner set-up.** Every PR is merged except PR 39 (owner step-by-step
-guide, docs only).
+Verdict unchanged: **code ready, launch waits on owner set-up.** Every PR is merged, including PR 39: the owner's
+step-by-step guide is [OWNER_BABY_STEPS.md](OWNER_BABY_STEPS.md).
 
 ### Gaps closed since the last audit
 - Malware scan of uploads: ClamAV, fail closed, audited (PR 37).
@@ -31,7 +31,7 @@ guide, docs only).
 | Master key offline copy | Recovery Kit download after the redeploy |
 | `/opt/kavach-bootstrap.sh` | Delete it on the server (holds a copy of the deleted token) |
 | Everything in the owner steps list below | Unchanged: Resend key, redeploy, TOTP, Razorpay, Oracle, monitoring, lawyer, demo video |
-| Repo visibility | Make it private once PR 39 merges, then the runner, then `CI_MODE` / `LINUX_RUNNER` |
+| Repo visibility | Make it private now, then the runner, then `CI_MODE` / `LINUX_RUNNER` (OWNER_BABY_STEPS.md) |
 
 Code-side gaps left: plain file names and OCR text in SQLite (SQLCipher, Phase 3), master key in a KMS/HSM (Phase 3),
 Alembic for the records database before its first schema change.

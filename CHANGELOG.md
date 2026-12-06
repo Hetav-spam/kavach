@@ -6,6 +6,7 @@ Flags are `VAQARD_FEATURES` names (`KAVACH_FEATURES` before #32; old names still
 ## Unreleased (open PRs)
 
 ## 2026-12-07: security and ops gaps closed, docs as logs
+- **#39 Owner baby steps:** `docs/OWNER_BABY_STEPS.md`, every remaining owner task one click or command at a time.
 - **#38 CI:** the ZAP baseline retries up to 3 times when ZAP itself fails to start (exit 3).
 - **#37 Security and ops:** ClamAV scan of every upload (infected → 422 + `malware_blocked` audit, scanner down → 503,
   on when `VAQARD_CLAMD_HOST` is set); nightly encrypted off-server backups for standalone installs with a copy of the

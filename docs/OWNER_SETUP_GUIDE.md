@@ -1,10 +1,12 @@
 # Owner setup guide
 
-<!-- doc-log:updated -->_Last updated 2026-12-07 03:35 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
+<!-- doc-log:updated -->_Last updated 2026-12-07 04:40 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
 
 Every step only the owner (Harsh, for Harkeswanen) can do, because it needs a personal account, money, a signature or a
 secret. Agents never do these; they add new ones here in the PR that creates them. Commands and exact settings live in
 the linked runbook; tick progress in [LAUNCH_CHECKLIST.md](LAUNCH_CHECKLIST.md).
+
+**Step-by-step version of everything below:** [OWNER_BABY_STEPS.md](OWNER_BABY_STEPS.md).
 
 Rules: type secrets yourself straight into the server's `.env`; never paste a key into chat, email or a PR. Keep the
 Recovery Kit and SSH keys offline.
@@ -86,6 +88,7 @@ typed by Claude: keys go straight from the provider's page into the server's env
 <!-- doc-log:start -->
 ## Log
 
+- 2026-12-07 04:40 IST · Docs: owner baby steps for every remaining go-live task
 - 2026-12-07 03:35 IST · Docs: time-stamp every md, production-readiness audit, next features
 - 2026-12-07 03:07 IST · Rename code identifiers to Vaqard (package, settings, workspace packages, image, service)
 - 2026-12-06 23:41 IST · Docs: sync with merged PRs 22-26, cross-links, Razorpay replaces BillDesk
