@@ -1,4 +1,8 @@
-"""Download watermark (feature flag `watermark`): stamps "user · time" on every page."""
+"""Compulsory watermark on every copy that leaves the vault (view and download): "who · when · CONFIDENTIAL".
+
+Always on since the commercial release (6 Dec 2026). Every supported type is stamped; if a file cannot be stamped
+the copy is refused (WatermarkError) instead of being sent unmarked.
+"""
 from __future__ import annotations
 
 import io
@@ -6,9 +10,16 @@ import io
 import fitz
 from PIL import Image, ImageDraw
 
+from .ocr import DOCX_MIME
 
-def stamp_text(username: str, when: str) -> str:
-    return f"Kavach · downloaded by {username} · {when} · CONFIDENTIAL"
+
+class WatermarkError(Exception):
+    """The file could not be stamped, so it must not be served."""
+
+
+def stamp_text(username: str, when: str, action: str = "download") -> str:
+    verb = "viewed" if action == "view" else "downloaded"
+    return f"Kavach · {verb} by {username} · {when} · CONFIDENTIAL"
 
 
 def watermark_pdf(data: bytes, text: str) -> bytes:
@@ -38,10 +49,36 @@ def watermark_image(data: bytes, text: str) -> tuple[bytes, str]:
     return out.getvalue(), "image/png"
 
 
-def apply(data: bytes, mime: str, username: str, when: str) -> tuple[bytes, str]:
-    text = stamp_text(username, when)
-    if mime == "application/pdf":
-        return watermark_pdf(data, text), mime
-    if mime.startswith("image/"):
-        return watermark_image(data, text)
-    return data, mime  # text/docx: returned unchanged (documented gap)
+def watermark_text(data: bytes, text: str) -> bytes:
+    line = f"[{text}]\n".encode()
+    return line + b"\n" + data + (b"" if data.endswith(b"\n") else b"\n") + b"\n" + line
+
+
+def watermark_docx(data: bytes, text: str) -> bytes:
+    from docx import Document
+
+    doc = Document(io.BytesIO(data))
+    for section in doc.sections:
+        for part in (section.header, section.footer):
+            part.is_linked_to_previous = False
+            part.add_paragraph(text)
+    doc.core_properties.comments = text
+    out = io.BytesIO()
+    doc.save(out)
+    return out.getvalue()
+
+
+def apply(data: bytes, mime: str, username: str, when: str, action: str = "download") -> tuple[bytes, str]:
+    text = stamp_text(username, when, action)
+    try:
+        if mime == "application/pdf":
+            return watermark_pdf(data, text), mime
+        if mime.startswith("image/"):
+            return watermark_image(data, text)
+        if mime == "text/plain":
+            return watermark_text(data, text), mime
+        if mime == DOCX_MIME:
+            return watermark_docx(data, text), mime
+    except Exception as exc:  # a damaged file is refused, never sent without its stamp
+        raise WatermarkError(str(exc)) from exc
+    raise WatermarkError(f"no watermark for {mime}")

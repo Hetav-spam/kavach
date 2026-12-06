@@ -110,6 +110,8 @@ export interface AppConfig {
   protected_viewing?: ProtectedViewing | null;
   /** Public install: first-run setup needs the server's KAVACH_SETUP_CODE. */
   setup_code_required?: boolean;
+  setup_locked?: boolean;
+  recovery_key_pending?: boolean;
   /** Present only when the server runs in demo mode (fictional data). */
   demo: { password: string; logins: DemoLogin[] } | null;
   doc_types: string[];
@@ -459,6 +461,9 @@ export const api = {
   auditVerify: (record = false) => json<AuditVerify>(record ? "/audit/verify?record=true" : "/audit/verify"),
   myProgress: () => json<Progress>("/me/progress", {}, { silent: true }),
   auditSeal: () => json<unknown>("/audit/seal", post()),
+  recoveryKey: async (): Promise<Blob> => (await raw("/recovery-key", {}, { silent: true })).blob(),
+  confirmRecoveryKey: (last_chars: string) =>
+    json<{ confirmed: boolean }>("/recovery-key/confirm", post({ last_chars }), { silent: true }),
   setEmployeeUpload: (allowed: boolean) =>
     json<{ employee_upload: boolean }>("/settings/employee-upload", post({ allowed })),
   setProtectedViewing: (mode: ProtectedViewing) =>
