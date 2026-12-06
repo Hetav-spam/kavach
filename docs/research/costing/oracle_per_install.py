@@ -1,40 +1,58 @@
-"""Per-install costing on Oracle Cloud paid Arm servers (6 Dec 2026), for the commercial production plan.
-Same worst-case method as per_install.py. Prices: A1 $0.01/OCPU-h, $0.0015/GB-h, block $0.0425/GB-month (storage + balanced VPU), ₹88 = $1.
+"""Per-install costing on Oracle Cloud paid Arm servers, with scale-to-zero (6 Dec 2026, owner: >= 50-60% profit).
+
+Worst case everywhere: Oracle list prices, servers awake 45% of the month (office hours + wake-ups; Enterprise and
+Enterprise Plus always on), full storage and AI quotas, every AI call on the fallback model (Gemini 3.1 Flash-Lite,
+$0.25 / $1.50 per 1M tokens) with 50% retry/buffer, overheads as at 10 customers, worst card mix (4.18%), 2% bad debt,
+10% contingency, Rs 300 per install per month for backups, monitoring, the wake gate and updates.
+Embeddings and first-pass classification run locally on the customer's server (no per-call cost).
 Run: python3 oracle_per_install.py
 """
-import math
-FX=88; H=730
-OCPU=0.01; GB=0.0015; BLK=0.0255+0.017  # block storage + balanced VPU per GB-month
-def oci(ocpu,ram,disk): return (H*(ocpu*OCPU+ram*GB)+disk*BLK)*FX
-PAY=0.0418; BAD=0.02; CONT=0.10; EXTRA=300
-def margin(p,seats,fee,server,per):
-    r=p*seats+fee; c=(server+EXTRA+per*seats)*(1+CONT)+r*(PAY+BAD); return (r-c)/r
-def minfee(p,seats,server,per):
-    f=0
-    while margin(p,seats,f,server,per)<0.5: f+=100
-    return max(f-1,0) if f else 0
-#            price annual min typ  (ocpu,ram,disk)  per-emp lines (storage, AI, QA, support, overhead)
-T={"Starter":(39,35,50,80,(1,4,50),0.77+1.85+0+1.88+4.87),
-   "Business":(79,67,75,250,(2,8,100),1.54+3.70+7.26+2.25+4.87),
-   "Enterprise":(129,110,300,700,(4,16,200),3.08+7.39+14.52+2.46+4.87),
-   "Enterprise Plus":(149,127,1500,3000,(8,32,500),3.08*2+7.39+14.52+2.46+4.87)}
-for n,(p,pa,lo,typ,spec,per) in T.items():
-    s=oci(*spec)
-    if n=="Enterprise Plus": s=s+oci(4,16,500)  # warm standby in Hyderabad
-    f=minfee(pa,lo,s,per)
-    print(f"{n:16} server ₹{s:,.0f}  minfee ₹{f}  m@min annual {margin(pa,lo,f,s,per):.1%}  m@typ monthly {margin(p,typ,f,s,per):.1%}  bill@min annual ₹{pa*lo+f:,}")
-    for fee in (1999,2499,2999):
-        print("   fee",fee, f"{margin(pa,lo,fee,s,per):.1%}")
-print("hostinger compare S/B/E 999/1199/2399")
-# cloudflare container standard-2 (1vCPU,6GiB,12GB) awake hours/day
-for hrs in (24,10,4):
-    sec=hrs*3600*30.4
-    mem=6*sec*0.0000025; cpu=0.15*sec*0.00002; disk=12*sec*0.00000007
-    print("CF awake",hrs,"h/day: $",round(mem+cpu+disk,1), "₹",round((mem+cpu+disk)*FX))
-print("---- proposal")
-P={"Starter":(49,44,2499),"Business":(89,79,3499),"Enterprise":(139,119,0),"Enterprise Plus":(149,129,0)}
-for n,(p,pa,fee) in P.items():
-    _,_,lo,typ,spec,per=T[n]; s=oci(*spec)
-    if n=="Enterprise Plus": s+=oci(4,16,500)
-    hi={"Starter":200,"Business":1000,"Enterprise":3000,"Enterprise Plus":10000}[n]
-    print(f"{n:16} min{lo} annual {margin(pa,lo,fee,s,per):.1%} monthly {margin(p,lo,fee,s,per):.1%} | typ{typ} {margin(p,typ,fee,s,per):.1%} | max{hi} {margin(p,hi,fee,s,per):.1%}  smallest bill annual ₹{pa*lo+fee:,} monthly ₹{p*lo+fee:,}")
+FX = 88          # Rs per USD
+HOURS = 730
+OCPU_H, GB_H = 0.01, 0.0015          # Ampere A1, USD per hour (billing pauses while the VM is stopped)
+DISK_GB_M = 0.0255 + 0.017           # block volume + balanced performance, USD per GB-month (billed while stopped)
+PAY, BAD, CONT, EXTRA = 0.0418, 0.02, 0.10, 300
+TARGET_MIN, TARGET_TYPICAL = 0.55, 0.60
+
+# AI per call, Rs: tokens in/out x fallback price x 1.5 buffer
+AI_IN, AI_OUT = 0.25e-6, 1.50e-6
+CLASSIFY = (900 * AI_IN + 100 * AI_OUT) * 1.5 * FX
+ANSWER = (8000 * AI_IN + 600 * AI_OUT) * 1.5 * FX
+
+
+def server(ocpu, ram, disk, awake=0.45):
+    return (HOURS * awake * (ocpu * OCPU_H + ram * GB_H) + disk * DISK_GB_M) * FX
+
+
+def margin(price, seats, fee, srv, per_emp):
+    revenue = price * seats + fee
+    cost = (srv + EXTRA + per_emp * seats) * (1 + CONT) + revenue * (PAY + BAD)
+    return (revenue - cost) / revenue
+
+
+# name: (monthly, annual, server fee, min, typical, max, server Rs, per-employee lines)
+# per-employee lines: storage, classifications x CLASSIFY, answers x ANSWER, support+onboarding, overheads
+PLANS = {
+    "Starter":         (49, 44, 1999, 50, 80, 200, server(1, 4, 50),
+                        0.77 + 10 * CLASSIFY + 0 * ANSWER + 1.88 + 4.87),
+    "Business":        (79, 69, 2499, 75, 250, 1000, server(2, 8, 100),
+                        1.54 + 20 * CLASSIFY + 5 * ANSWER + 2.25 + 4.87),
+    "Enterprise":      (119, 105, 0, 300, 700, 3000, server(4, 16, 200, awake=1.0),
+                        3.08 + 40 * CLASSIFY + 10 * ANSWER + 2.46 + 4.87),
+    "Enterprise Plus": (105, 95, 0, 1500, 3000, 10000, server(8, 32, 500, 1.0) + server(4, 16, 500, 1.0),
+                        6.16 + 40 * CLASSIFY + 10 * ANSWER + 2.46 + 4.87),
+}
+
+if __name__ == "__main__":
+    print(f"AI per call: classify Rs {CLASSIFY:.3f}, answer Rs {ANSWER:.3f}")
+    for name, (m, a, fee, lo, typ, hi, srv, per) in PLANS.items():
+        worst = margin(a, lo, fee, srv, per)
+        print(f"{name:16} server Rs {srv:7,.0f}  per-emp Rs {per:5.2f}  "
+              f"min {lo} yearly {worst:.1%} | typical {typ} monthly {margin(m, typ, fee, srv, per):.1%} | "
+              f"max {hi} {margin(m, hi, fee, srv, per):.1%} | smallest bill Rs {a * lo + fee:,}/mo"
+              f"{'' if worst >= TARGET_MIN else '  BELOW TARGET'}")
+    # Sensitivity: sleep never happens (always on) for the plans that normally sleep
+    for name in ("Starter", "Business"):
+        m, a, fee, lo, typ, hi, _, per = PLANS[name]
+        spec = {"Starter": (1, 4, 50), "Business": (2, 8, 100)}[name]
+        print(f"  {name} if never asleep: {margin(a, lo, fee, server(*spec, awake=1.0), per):.1%} at {lo} yearly")

@@ -15,6 +15,7 @@ import { AccessHistory } from "./pages/AccessHistory";
 import { People } from "./pages/People";
 import { Account, ForcedPasswordChange } from "./pages/Account";
 import { Setup } from "./pages/Setup";
+import { RecoveryKitStep } from "./pages/RecoveryKit";
 import { DocLink } from "./pages/DocLink";
 import { ShieldIcon } from "./components/Logo";
 
@@ -54,6 +55,7 @@ export function App() {
     );
   }
   if (!user) return config?.setup_needed ? <Setup /> : <Login />;
+  if (user.recovery_kit_pending) return <RecoveryKitStep />;
   if (user.must_change_password) return <ForcedPasswordChange />;
 
   const Page = PAGES[allowed ? route : "documents"];

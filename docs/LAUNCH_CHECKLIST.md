@@ -17,6 +17,9 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 - [ ] Two-factor sign-in for admins (TOTP)
 - [ ] Per-IP rate limits on login, upload and search (Invaq ADR-0007 pattern)
 
+- [x] Recovery Kit: the setup owner downloads or prints the company's master key once, confirms with its last 4 characters, then it is never shown again (`test_recovery_kit.py`)
+- [ ] kavach.vaquah.in was set up before the Recovery Kit existed: back up `/opt/kavach/secrets/master_key` offline by hand (owner)
+
 ## 2. Data protection and compliance (DPDP Act 2023)
 - [ ] Privacy policy, terms, refund policy, cookie notice pages (Invaq `apps/site` pattern); lawyer review
 - [ ] Data processing agreement template for customer companies (Kavach is their processor)
@@ -41,6 +44,9 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 - [ ] Update procedure (pull image, migrate, roll back) tested on a staging install
 
 ## 4. Billing
+- [ ] Control plane (production plan §4, §4b): pay first, then provision the company's Oracle server; scale-to-zero with the wake gate; renewal reminders (day −30/−14/−7/−3/−1), grace 7 days, read-only to day 30, server stopped on day 30, deleted on day 90 with a deletion certificate
+- [ ] Oracle Pay As You Go tenancy for Harkeswanen (Mumbai home region, Hyderabad for backups); measure VM wake time (target < 60 s)
+- [ ] Owner approves the 6 Dec prices (Starter ₹49/₹44 + ₹1,999, Business ₹79/₹69 + ₹2,499, Enterprise ₹119/₹105, Enterprise Plus ₹105/₹95; `costing/oracle_per_install.py`)
 - [ ] Plans and seat limits enforced by the API (Invaq `packages/billing` pattern)
 - [ ] BillDesk checkout + signed webhook (owner setting up the account); invoices with GST
 - [ ] Trial length and what happens when it ends
