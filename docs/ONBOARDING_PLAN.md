@@ -1,5 +1,7 @@
 # Onboarding plan: test company now, paying companies provisioned on sign-up
 
+<!-- doc-log:updated -->_Last updated 2026-12-07 20:46 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
+
 Owner, 7 Dec: use the existing Oracle instance **kavach** for the testing company and stay on Always Free while
 testing. New paying companies should get their server right away when they sign up. This page records how the pieces
 fit; the design is in ADR-0011, ADR-0016 to ADR-0022 and [runbooks/control-plane.md](runbooks/control-plane.md).
@@ -53,4 +55,7 @@ Revisit when the marketing site changes often or gets heavy traffic. Then: Verce
 500 builds a month), with `/api/*` rewritten to the app server.
 
 <!-- doc-log:start -->
+## Log
+
+- 2026-12-07 20:46 IST · Docs: onboarding and hosting plan (test company on Always Free, paying companies provisioned on sign-up, site stays on Oracle)
 <!-- /doc-log:end -->
