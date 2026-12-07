@@ -1,6 +1,6 @@
 # Master plan
 
-<!-- doc-log:updated -->_Last updated 2026-12-07 03:52 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
+<!-- doc-log:updated -->_Last updated 2026-12-07 20:46 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
 
 Living plan. **Update after every change**: task added, started, finished, decision made.
 Brief: [MASTER_PROMPT.md](MASTER_PROMPT.md) · Log: [chat-log.md](chat-log.md) · Checklist: [FINALE_CHECKLIST.md](FINALE_CHECKLIST.md)
@@ -88,6 +88,7 @@ _Last updated: 6 Dec 2026, control plane AutoPay + nightly backups_
 | 8.1 | Feature #11: native apps (Capacitor: Android, iOS, iPadOS; Tauri: Windows, macOS, Linux) with screenshot protection per platform; `screen_protect` flag: browser blur/print block, capture-attempt audit, admin "Where documents open"; CI builds all apps (`docs/runbooks/native-apps.md`) | Native apps thread | ✅ PR; Play release + device tests waiting (LAUNCH_CHECKLIST §6) |
 
 ## Decisions
+- **7 Dec: hosting.** Test company on the existing Always Free `kavach` instance; control plane on Always Free while testing; paying companies on Oracle PAYG, provisioned automatically on payment. Website stays on Oracle with the app (not Vercel) for now ([ONBOARDING_PLAN.md](ONBOARDING_PLAN.md)).
 - **6 Dec (owner): payments move to Razorpay** (replaces BillDesk), set up later. Actions minutes ran out on 6 Dec; the repo was made public the same evening so CI runs free. No Fable model for this project.
 - **6 Dec, owner: commercial product of Harkeswanen.** "2AM Coders" was the hackathon team; Harkeswanen is now the company that owns, sells and supports Kavach. Hackathon file names (decks, change note) stay as historical records.
 - **6 Dec: admin two-factor is on by default (`KAVACH_ADMIN_2FA`, off only in demo installs)**, not behind `KAVACH_FEATURES`: it closes an OWASP review gap for the commercial product. Required for `admin.manage` or `roles.manage` (the role ladder can grant anything). Uptime uses a free outside monitor (UptimeRobot, 5-minute checks), not an hourly Action, because Actions minutes on the private repo ran out; images are signed keyless with cosign so no signing key needs guarding.
@@ -133,6 +134,7 @@ _Last updated: 6 Dec 2026, control plane AutoPay + nightly backups_
 <!-- doc-log:start -->
 ## Log
 
+- 2026-12-07 20:46 IST · Docs: onboarding and hosting plan (test company on Always Free, paying companies provisioned on sign-up, site stays on Oracle)
 - 2026-12-07 03:52 IST · Close security and ops gaps: malware scan, off-server backups, restore drill, CI scans, staging
 - 2026-12-07 03:46 IST · Approved prices: under-50 Starter, Basic rename, costing re-check, CI private mode (#34)
 - 2026-12-07 03:35 IST · Docs: time-stamp every md, production-readiness audit, next features
