@@ -1,6 +1,6 @@
 # Launch checklist: everything before Kavach goes to a paying company
 
-<!-- doc-log:updated -->_Last updated 2026-12-07 03:52 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
+<!-- doc-log:updated -->_Last updated 2026-12-07 23:21 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
 
 Owner rule (from Invaq): every PR that creates something to do before production adds it here; tick an item only when
 it is done and verified. The finale (5 Dec) has its own list: [FINALE_CHECKLIST.md](FINALE_CHECKLIST.md).
@@ -91,7 +91,7 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 - [x] Website shows the approved plans (Starter, Basic, Business, Enterprise, Enterprise Plus) and flips `PRICING.published` (PR 33)
 - [ ] Website and order form say "billed for at least 50 / 75 / 300 / 1,500 employees" (website done in PR 33, with Starter's 10); seat adds pro-rata, removals at renewal; refund is first purchase only
 - [x] CI private mode built behind repo variables (`CI_MODE`, `LINUX_RUNNER`); off while public
-- [ ] If the repo goes private: follow runbooks/ci-private-mode.md (private first, then the runner, then the variables)
+- [x] Repo private; self-hosted runner `vaqard-ci` (Oracle Always Free, ARM64, label `kavach-linux`) registered as a service; `CI_MODE=private` and `LINUX_RUNNER=kavach-linux` set (7 Dec)
 - [ ] Plans and seat limits enforced by the API (Invaq `packages/billing` pattern)
 - [ ] Razorpay checkout + signed webhook (owner, 6 Dec: Razorpay replaces BillDesk); invoices with GST
 - [ ] Trial length and what happens when it ends
@@ -144,6 +144,7 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 <!-- doc-log:start -->
 ## Log
 
+- 2026-12-07 23:21 IST · Docs: CI runner live on vaqard-ci, private-mode variables set
 - 2026-12-07 03:52 IST · Close security and ops gaps: malware scan, off-server backups, restore drill, CI scans, staging
 - 2026-12-07 03:46 IST · Approved prices: under-50 Starter, Basic rename, costing re-check, CI private mode (#34)
 - 2026-12-07 03:43 IST · Docs: tick GitHub token and Dependabot owner steps done via Chrome
