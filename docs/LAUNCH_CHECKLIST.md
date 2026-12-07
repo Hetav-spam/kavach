@@ -91,7 +91,7 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 - [x] Website shows the approved plans (Starter, Basic, Business, Enterprise, Enterprise Plus) and flips `PRICING.published` (PR 33)
 - [ ] Website and order form say "billed for at least 50 / 75 / 300 / 1,500 employees" (website done in PR 33, with Starter's 10); seat adds pro-rata, removals at renewal; refund is first purchase only
 - [x] CI private mode built behind repo variables (`CI_MODE`, `LINUX_RUNNER`); off while public
-- [ ] If the repo goes private: follow runbooks/ci-private-mode.md (private first, then the runner, then the variables)
+- [x] Repo private; self-hosted runner `vaqard-ci` (Oracle Always Free, ARM64, label `kavach-linux`) registered as a service; `CI_MODE=private` and `LINUX_RUNNER=kavach-linux` set (7 Dec)
 - [ ] Plans and seat limits enforced by the API (Invaq `packages/billing` pattern)
 - [ ] Razorpay checkout + signed webhook (owner, 6 Dec: Razorpay replaces BillDesk); invoices with GST
 - [ ] Trial length and what happens when it ends
