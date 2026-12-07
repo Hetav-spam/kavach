@@ -6,7 +6,7 @@ Every step only the owner (Harsh, for Harkeswanen) can do, because it needs a pe
 secret. Agents never do these; they add new ones here in the PR that creates them. Commands and exact settings live in
 the linked runbook; tick progress in [LAUNCH_CHECKLIST.md](LAUNCH_CHECKLIST.md).
 
-**Step-by-step version of everything below:** [OWNER_BABY_STEPS.md](OWNER_BABY_STEPS.md).
+**Step-by-step version of everything below:** [OWNER_BABY_STEPS.md](OWNER_BABY_STEPS.md). Hosting and onboarding plan: [ONBOARDING_PLAN.md](ONBOARDING_PLAN.md).
 
 Rules: type secrets yourself straight into the server's `.env`; never paste a key into chat, email or a PR. Keep the
 Recovery Kit and SSH keys offline.
