@@ -20,6 +20,9 @@ Starter has the highest per-employee price so that the smallest company earns th
 as Basic at 50 (owner, 6 Dec). From 14 employees, Basic billed for 50 costs less, and the sign-up page says so.
 Control-plane keys never change: `small` = Starter, `starter` = Basic.
 
+Yearly discount off the monthly rate, rounded down on the website: Starter 11%, Basic 10%, Business 12%, Enterprise 11%,
+Enterprise Plus 9%; the toggle says "Up to 12% off". Companies outside India pay in rupees by international card.
+
 Extras: Always-on add-on (Starter and Basic ₹1,799, Business ₹3,499 a month); after-hours credits, 1 credit = ₹1 (Starter and Basic
 0.5/min, Business 1/min; packs ₹500 / ₹2,000 / ₹5,000, monthly cap at the Always-on price); storage +100 GB ₹799/month;
 AI pack ₹399; OCR backfill 10,000 pages ₹999. No free plan: a 14-day pilot on a shared sandbox with fictional data, and

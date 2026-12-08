@@ -39,6 +39,7 @@ owns it in the same PR. Each doc below names its trigger.
 | Doc | What it holds | Update when |
 |---|---|---|
 | [PRODUCTION_READINESS.md](PRODUCTION_READINESS.md) | Dated audits: what is built, owner steps left, security and ops gaps | Before each launch decision (new dated section) |
+| [RAZORPAY_SETUP.md](RAZORPAY_SETUP.md) | Razorpay in 30 baby steps: KYC, test mode, international cards, go live | A Razorpay step changes |
 | [OWNER_BABY_STEPS.md](OWNER_BABY_STEPS.md) | Every remaining owner task, one click or command at a time | An owner step is added or done |
 | [OWNER_SETUP_GUIDE.md](OWNER_SETUP_GUIDE.md) | Every manual step only the owner can do (accounts, keys, DNS) | A PR creates an owner step |
 | [LAUNCH_CHECKLIST.md](LAUNCH_CHECKLIST.md) | Everything before a paying company; ticked only when verified | A PR creates something to do before production |

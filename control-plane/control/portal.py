@@ -46,8 +46,10 @@ def signing_key(c: C) -> Response:
 # -- sign-up -------------------------------------------------------------------------------------------------------
 
 @router.get("/signup")
-def signup_form(request: Request, plan: str = "business") -> Response:
-    return page(request, "signup.html", form={"plan": plan if plan in PLANS else "business", "cycle": "yearly",
+def signup_form(request: Request, plan: str = "business", cycle: str = "yearly") -> Response:
+    """The website's Buy now buttons link here with the plan and the billing period chosen on the pricing toggle."""
+    return page(request, "signup.html", form={"plan": plan if plan in PLANS else "business",
+                                              "cycle": cycle if cycle in ("monthly", "yearly") else "yearly",
                                               "state": "", "office_hours": hours.DEFAULT}, error="")
 
 

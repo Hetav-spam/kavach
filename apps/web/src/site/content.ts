@@ -36,6 +36,24 @@ export const PRICING = {
 
 export const rupees = (n: number) => `₹${n.toLocaleString("en-IN")}`;
 
+/** Yearly discount off the monthly price, rounded down so the site never claims more than the real saving. */
+export const yearlyOff = (p: { monthly: number; yearly: number }) => Math.floor(((p.monthly - p.yearly) / p.monthly) * 100);
+export const maxYearlyOff = () => Math.max(...PRICING.plans.map(yearlyOff));
+export const minYearlyOff = () => Math.min(...PRICING.plans.map(yearlyOff));
+
+/**
+ * Buy now: the control plane's sign-up and Razorpay checkout (control-plane/, ADR 0017). `live` stays false until
+ * cp.vaqard.vaquah.in answers (OWNER_BABY_STEPS B5, RAZORPAY_SETUP.md step 24); until then the buttons say
+ * "Get started" and open the contact form with the plan chosen, so no button leads to a dead page.
+ */
+export const CHECKOUT = {
+  origin: "https://cp.vaqard.vaquah.in",
+  live: false,
+};
+
+export const buyHref = (plan: string, cycle: "monthly" | "yearly") =>
+  CHECKOUT.live ? `${CHECKOUT.origin}/signup?plan=${plan}&cycle=${cycle}` : `/contact?plan=${plan}`;
+
 export interface Feature {
   slug: string;
   icon: IconName;

@@ -69,7 +69,7 @@ export function siteFooter(): string {
     <div><img src="/site/brand/vaqard-horizontal-on-dark.svg" alt="Vaqard" width="116" height="33"><p>${esc(SITE.tagline)}</p></div>
     ${col("Product", [["/features", "Features"], ["/security", "Security"], ["/pricing", "Pricing"], ["/contact", "Contact sales"], ["/download", "Download"], [SITE.dashboard, "Dashboard"]])}
     ${col("Help", [["/help", "Guide"], ["/help#protected", "How files are protected"], ["/help#who", "Who can see what"], ["/#faq", "FAQ"]])}
-    ${col("Legal", [["/privacy", "Privacy policy"], ["/terms", "Terms of service"], ["/security-disclosure", "Security disclosure"]])}
+    ${col("Legal", [["/privacy", "Privacy policy"], ["/terms", "Terms of service"], ["/refunds", "Refund and cancellation"], ["/about", "About"], ["/security-disclosure", "Security disclosure"]])}
     <div class="kv-sitefooter-base"><span>© 2026 ${esc(SITE.company)} · Vaqard</span><span>Sample data belongs to ${esc(SITE.sampleCompany)}.</span></div>
   </div>
 </footer>`;

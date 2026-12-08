@@ -277,6 +277,9 @@ https://www.docker.com/products/docker-desktop and open it once.
 If you'd rather not click, sign in and tell Claude "set up the monitor". It can do steps 2–4 in Chrome.
 
 ### B4. Razorpay account, KYC and keys
+**Fuller version:** [RAZORPAY_SETUP.md](RAZORPAY_SETUP.md) has all 30 Razorpay steps, including international
+cards and the reviewer test account. Follow it where the two differ.
+
 Razorpay checks the website during KYC. Before you start, make sure the live site shows Privacy, Terms, Refund
 policy, Contact and prices (see B7, then ask Claude to publish the prices).
 1. Open https://dashboard.razorpay.com/signup and sign up with the **Harkeswanen** business email.

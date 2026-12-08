@@ -1,7 +1,7 @@
 // Every page of the public website (design: W-Home, W-Security, SiteHero, SiteSections). Static HTML strings,
 // pre-rendered at build time by plugin.ts. Copy lives in content.ts and ../articles.ts.
 import { ARTICLES, runs } from "../articles";
-import { FAQ, FEATURES, PRICING, SITE, featureBySlug, rupees, type Feature } from "./content";
+import { CHECKOUT, FAQ, FEATURES, PRICING, SITE, buyHref, featureBySlug, maxYearlyOff, minYearlyOff, rupees, yearlyOff, type Feature } from "./content";
 import { icon } from "./icons";
 import { esc, type SitePage } from "./layout";
 
@@ -75,8 +75,10 @@ const planCards = (compact: boolean) =>
   <div class="kv-plan-head"><h3>${p.name}</h3>${p.featured ? `<span class="kv-badge kv-badge--accent">Recommended</span>` : ""}</div>
   <p class="kv-plan-fit">${esc(p.fit)}</p>
   ${PRICING.published
-    ? `<p class="kv-price"><b data-monthly="${rupees(p.monthly)}" data-yearly="${rupees(p.yearly)}">${rupees(p.monthly)}</b><span>per employee / month</span></p>
-  <p>${esc(p.seats)}, billed for at least ${p.min.toLocaleString("en-IN")}.${p.fee ? ` Plus ${rupees(p.fee)}/month server fee.` : " Server included."}</p>`
+    ? `<p class="kv-price"><b data-monthly="${rupees(p.monthly)}" data-yearly="${rupees(p.yearly)}">${rupees(p.monthly)}</b><s class="kv-price-was" data-yearly-only hidden>${rupees(p.monthly)}</s><span>per employee / month</span></p>
+  <p class="kv-plan-off"><span class="kv-badge kv-badge--success">${yearlyOff(p)}% off yearly</span><span data-monthly-only>${rupees(p.yearly)} if billed yearly</span><span data-yearly-only hidden>Billed yearly</span></p>
+  <p>${esc(p.seats)}, billed for at least ${p.min.toLocaleString("en-IN")}.${p.fee ? ` Plus ${rupees(p.fee)}/month server fee.` : " Server included."}</p>
+  ${compact ? "" : `<a class="kv-btn kv-btn--lg kv-btn--${p.featured ? "primary" : "secondary"} kv-plan-buy" href="${buyHref(p.id, "monthly")}" data-buy="${p.id}"${CHECKOUT.live ? ` data-buy-live` : ""}>${CHECKOUT.live ? "Buy now" : "Get started"}</a>`}`
     : `<p class="kv-price"><b>${esc(p.size)}</b><span>employees</span></p>
   <p class="kv-plan-bill">Billed per employee${p.fee ? " + a monthly server fee" : ", server included"}</p>`}
   ${compact ? "" : `<ul>${[`Own server (${p.server})`, "Own master key and backups", "All security features", "Monthly or yearly billing"].map((i) => `<li>${icon("check")}<span>${esc(i)}</span></li>`).join("")}</ul>`}
@@ -121,7 +123,7 @@ ${pipeline()}
 <p class="kv-section-foot">${btn("/security", "Read the security details", "outline-brand")}</p>`, "navy")}
 ${section(`${head("Pricing", "One private server per company.", "Each company gets its own server, its own master key and its own backups. Priced per employee, billed monthly or yearly.")}
 ${planCards(true)}
-<p class="kv-section-foot"><a href="/pricing">Compare plans ${icon("arrow")}</a> · ${PRICING.published ? "Prices exclude GST. Yearly billing saves 10 to 13%." : "Prices are published once the plans are final."}</p>`, "tint")}
+<p class="kv-section-foot"><a href="/pricing">Compare plans ${icon("arrow")}</a> · ${PRICING.published ? `Prices exclude GST. Yearly billing saves up to ${maxYearlyOff()}%.` : "Prices are published once the plans are final."}</p>`, "tint")}
 ${section(`${head("Platforms", "Open it where you work.", "Use it in the browser, or install it as an app on your computer or phone. One account, one vault.")}${platforms()}`)}
 ${section(`${head("FAQ", "Questions HR and IT ask first.", "Short, honest answers. The Guide inside the dashboard goes deeper.")}${faq(FAQ)}`, "tint", "faq")}
 ${ctaBand()}`;
@@ -219,7 +221,7 @@ function pricing(): SitePage {
   const body = `
 ${innerHero("Pricing", "One private server per company.", "Each company gets its own server, its own master key and its own backups. Priced per employee per month, excluding GST.", undefined,
   `<a class="kv-btn kv-btn--lg kv-btn--on-brand" href="/contact" data-exp="pricing_cta" data-exp-b="Get a quote for your team">Talk to sales</a>`)}
-${section(`${PRICING.published ? `<div class="kv-billing" role="group" aria-label="Billing period"><button type="button" class="kv-billing-opt" aria-pressed="true" data-billing="monthly">Monthly</button><button type="button" class="kv-billing-opt" aria-pressed="false" data-billing="yearly">Yearly</button></div>` : ""}
+${section(`${PRICING.published ? `<div class="kv-billing" role="group" aria-label="Billing period"><button type="button" class="kv-billing-opt" aria-pressed="true" data-billing="monthly">Monthly</button><button type="button" class="kv-billing-opt" aria-pressed="false" data-billing="yearly">Yearly <span class="kv-billing-off">Up to ${maxYearlyOff()}% off</span></button></div>` : ""}
 ${planCards(false)}
 <p class="kv-section-foot">${PRICING.published ? "Prices exclude GST. Yearly prices are per employee per month, billed yearly. Each plan is billed for at least its minimum number of employees. Private Cloud, in your own cloud or data centre, is quoted." : "Per-employee prices are published once the plans are final."}</p>`, "tint")}
 ${section(`${head("Compare", "What each plan includes.")}<div class="kv-tablewrap"><table class="kv-matrix"><thead><tr><th scope="col">Plan</th>${PRICING.plans.map((p) => `<th scope="col">${p.name}</th>`).join("")}</tr></thead><tbody>${rows.map(([w, ...c]) => `<tr><th scope="row">${w}</th>${c.map((x) => `<td>${x}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`)}
@@ -227,8 +229,9 @@ ${section(`${head("FAQ", "Pricing questions.")}${faq([
   ["Why a server fee?", "Every company gets its own server, master key and backups. The server fee covers that server for smaller teams; Enterprise includes it."],
   ["We have fewer than 50 employees.", "Starter is made for you: billed for at least 10 employees. From about 14 employees, Basic (billed for at least 50) costs less, and the sign-up page tells you."],
   ["Larger than Enterprise Plus, or regulated?", "Private Cloud runs Vaqard in your own cloud account or data centre under a yearly licence. Contact sales for a quote."],
+  ...(CHECKOUT.live ? [["How do we pay?", "Press Buy now and pay online with UPI, cards or net banking through Razorpay. Your private server is created after the payment, renewals can run on UPI AutoPay, and GST invoices are emailed."] as [string, string]] : []),
   ["Is there a free plan?", "No. Each install runs on its own paid server, so there is no shared free tier."],
-  ["Can we pay yearly?", "Yes. Yearly billing costs 10 to 13% less per employee per month."],
+  ["Can we pay yearly?", `Yes. Yearly billing costs ${minYearlyOff()} to ${maxYearlyOff()}% less per employee per month, depending on the plan: ${PRICING.plans.map((p) => `${p.name} ${yearlyOff(p)}%`).join(", ")}.`],
 ])}`, "tint")}
 ${ctaBand()}`;
   const description = PRICING.published
@@ -309,6 +312,24 @@ const terms = () =>
     ["Availability and backups", ["Each install has its own server and its own backups."]],
   ]);
 
+// Rules from docs/PRICING.md and the control plane's cancel flow; payment gateways check for this page.
+const refunds = () =>
+  legal("/refunds", "Refund and cancellation policy", "How cancelling a Vaqard plan and getting a refund work.", [
+    ["First purchase", ["The first payment for a new Vaqard server can be refunded in full within 14 days of payment. Ask by replying to your invoice email. This applies once per company, to the first purchase only."]],
+    ["How refunds are paid", ["Refunds go back to the card, UPI account or bank account used to pay, through Razorpay. Banks usually credit them within 5 to 7 working days. If you paid with a card issued outside India, your bank converts the refund, so the amount can differ slightly because of exchange rates."]],
+    ["Cancelling", ["The company owner can cancel at any time from the billing page. The plan keeps running until the end of the period already paid, and UPI AutoPay or card mandates are stopped at once, so nothing more is charged. Apart from the first-purchase refund, payments for a period already started are not refunded."]],
+    ["Changing plans and seats", ["Upgrades and added employees are charged pro rata for the rest of the period. Downgrades and removed employees take effect at the next renewal, and never below the plan's minimum."]],
+    ["After a plan ends", ["The vault becomes read-only 7 days after an unpaid end date, the server stops on day 30 and is deleted on day 90, with a signed deletion certificate. You can export your documents until then."]],
+    ["Failed or duplicate payments", ["If money left your account but the payment failed, or you were charged twice, it is refunded automatically by Razorpay or your bank. If it has not arrived within 7 working days, contact Harkeswanen with the payment ID."]],
+  ]);
+
+const about = () =>
+  legal("/about", "About Vaqard", "Who makes Vaqard and what it is for.", [
+    ["What Vaqard is", ["Vaqard is an encrypted HR document vault. It keeps offer letters, payslips, appraisals and scans encrypted, makes scanned pages searchable, shows each person only what their role allows, and records every view in a tamper-evident audit log."]],
+    ["Who makes it", ["Vaqard is built, sold and supported by Harkeswanen."]],
+    ["How it is sold", ["Each company gets its own private server, its own master key and its own backups. Plans are priced per employee per month and billed monthly or yearly; see the pricing page."]],
+  ]);
+
 const disclosure = () =>
   legal("/security-disclosure", "Security disclosure", "How to report a security issue in Vaqard.", [
     ["Reporting", ["If you find a vulnerability, report it privately to Harkeswanen through your Vaqard contact, with steps to reproduce. Please do not access other people's data or disrupt the service while testing."]],
@@ -317,7 +338,7 @@ const disclosure = () =>
   ]);
 
 export function sitePages(): SitePage[] {
-  return [home(), security(), featuresIndex(), ...FEATURES.map(featurePage), pricing(), contact(), download(), help(), privacy(), terms(), disclosure()];
+  return [home(), security(), featuresIndex(), ...FEATURES.map(featurePage), pricing(), contact(), download(), help(), about(), privacy(), terms(), refunds(), disclosure()];
 }
 
 export function notFoundPage(): SitePage {
