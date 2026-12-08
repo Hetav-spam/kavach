@@ -1,6 +1,6 @@
 # Owner baby steps: every task left before and after go-live
 
-<!-- doc-log:updated -->_Last updated 2026-12-08 09:04 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
+<!-- doc-log:updated -->_Last updated 2026-12-08 09:05 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
 
 Every remaining owner task, one click or command at a time, in the order to do them. The short version, with the
 reasons, is in [OWNER_SETUP_GUIDE.md](OWNER_SETUP_GUIDE.md). Tick progress in [LAUNCH_CHECKLIST.md](LAUNCH_CHECKLIST.md).
@@ -400,6 +400,7 @@ Book a CERT-In empanelled firm after the first customers. Point them at the stag
 <!-- doc-log:start -->
 ## Log
 
+- 2026-12-08 09:05 IST · Docs: A4b pulls main before installing the deploy script
 - 2026-12-08 09:04 IST · Auto-deploy vaqard.vaquah.in after green CI on main
 - 2026-12-07 04:40 IST · Docs: owner baby steps for every remaining go-live task
 <!-- /doc-log:end -->

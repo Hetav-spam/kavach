@@ -1,6 +1,6 @@
 # Launch checklist: everything before Kavach goes to a paying company
 
-<!-- doc-log:updated -->_Last updated 2026-12-08 09:04 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
+<!-- doc-log:updated -->_Last updated 2026-12-08 22:20 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
 
 Owner rule (from Invaq): every PR that creates something to do before production adds it here; tick an item only when
 it is done and verified. The finale (5 Dec) has its own list: [FINALE_CHECKLIST.md](FINALE_CHECKLIST.md).
@@ -110,7 +110,7 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 - [x] Malware scan of uploads (ClamAV clamd, fail closed, `malware_blocked` audit; `deploy/docker-compose.clamav.yml`, `test_malware.py`)
 - [ ] vaqard.vaquah.in: add `-f deploy/docker-compose.clamav.yml` to the compose command (needs ~1.5 GB RAM free), upload a test file
 - [x] Auto-deploy on merge built: `.github/workflows/deploy.yml` + `deploy/vaqard-deploy.sh` (forced-command key on the runner, health check after)
-- [ ] Turn auto-deploy on: OWNER_BABY_STEPS A4b (key on vaqard-ci, bind on the server, port 22 open from vaqard-ci, test run)
+- [x] Auto-deploy on (8 Dec): key bound on the server, test deploy of 38673a4 passed, site shows Vaqard
 - [x] Staging setup documented: `deploy/staging.env.example`, [runbooks/staging.md](runbooks/staging.md)
 - [ ] Staging server: second Oracle VM + `staging.vaqard` A record at Hostinger, then ZAP full scan against it
 - [ ] External security test (VAPT) by an outside firm against staging (owner picks a CERT-In empanelled firm)
@@ -146,6 +146,7 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 <!-- doc-log:start -->
 ## Log
 
+- 2026-12-08 22:20 IST · Docs: auto-deploy is on, site shows Vaqard
 - 2026-12-08 09:04 IST · Auto-deploy vaqard.vaquah.in after green CI on main
 - 2026-12-07 23:21 IST · Docs: CI runner live on vaqard-ci, private-mode variables set
 - 2026-12-07 03:52 IST · Close security and ops gaps: malware scan, off-server backups, restore drill, CI scans, staging
