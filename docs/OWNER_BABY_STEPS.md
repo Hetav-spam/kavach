@@ -303,6 +303,51 @@ policy, Contact and prices (see B7, then ask Claude to publish the prices).
 7. The webhook is set up in B5 step 9, once the control plane is running.
 
 ### B5. Control plane (sign-up, payments, servers per company) with GlitchTip
+
+**Quick path, stage 1 (about 30 minutes): billing server live in Razorpay test mode.** Sign-up, payments, invoices,
+the staff console and Leads work after this. Creating company servers waits for steps 1–5 below (Oracle Pay As You
+Go). Have ready: Razorpay test Key ID + secret (RAZORPAY_SETUP.md step 14), a Resend API key named `vaqard-control`
+(resend.com → API keys → Create, **Sending access**), and your GST state code.
+1. **Server**: Oracle → ☰ → **Compute** → **Instances** → **Create instance**. Name `vaqard-cp`, image **Canonical
+   Ubuntu 24.04**, shape **Ampere** `VM.Standard.A1.Flex` with 1 OCPU and 6 GB (Always Free). Networking: pick the
+   **same VCN and public subnet as the `kavach` server** (ports 80 and 443 are already open there), public IPv4 on.
+   SSH keys: **Generate a key pair for me** → **Save private key**. Click **Create**, wait for **Running**, copy the
+   **Public IP address**.
+2. **DNS**: Hostinger → **Domains** → `vaquah.in` → **DNS / Nameservers** → **Add record** twice: type **A**, name
+   `cp.vaqard`, points to the IP; type **A**, name `errors.vaqard`, same IP. TTL default.
+3. **SSH name**: in Terminal (replace `KEYFILE` and `IP`):
+   ```
+   mv ~/Downloads/KEYFILE ~/.ssh/vaqard-cp.key && chmod 600 ~/.ssh/vaqard-cp.key
+   printf 'Host vaqard-cp\n  HostName IP\n  User ubuntu\n  IdentityFile ~/.ssh/vaqard-cp.key\n' >> ~/.ssh/config
+   ssh vaqard-cp 'echo connected'
+   ```
+4. **Webhook secret**: run `openssl rand -hex 32` and keep the line in Notes for steps 5 and 6.
+5. **Setup script** (needs PR 47 merged, so the website server has the script; it asks for the values above with the typing hidden):
+   ```
+   ssh vaqard 'cat /opt/kavach/control-plane/deploy/cp-setup.sh' | ssh vaqard-cp 'cat > cp-setup.sh'
+   ssh -t vaqard-cp 'sudo bash cp-setup.sh'
+   ```
+   1. It prints a GitHub **deploy key** (a public key, safe to share). Add it at
+      https://github.com/Hetav-spam/vaqard/settings/keys → **Add deploy key**, title `vaqard-cp`, write access
+      **off**, or send the line to Claude to add. Press Enter.
+   2. Answer the questions. Enter skips one; run the script again later to fill it.
+   3. At the end, a staff console setup link is emailed to you: open it, scan the QR code with your authenticator app
+      and set a password.
+6. **Razorpay webhook** (test mode): RAZORPAY_SETUP.md step 17 with the line from step 4.
+7. **Check**: https://cp.vaqard.vaquah.in/healthz shows `{"ok":true}`, then do the test purchase (RAZORPAY_SETUP.md
+   step 18).
+8. **Leads link** to the website, without showing the secret on screen:
+   ```
+   ssh vaqard-cp 'sudo grep ^CP_LEADS_SECRET= /opt/vaqard-cp/control-plane/deploy/control.env' | sed 's/^CP_/VAQARD_/' | ssh vaqard 'sudo tee -a /opt/kavach/.env >/dev/null'
+   ssh vaqard 'echo VAQARD_LEADS_URL=https://cp.vaqard.vaquah.in/hooks/lead | sudo tee -a /opt/kavach/.env >/dev/null'
+   ```
+   Then add `contact_sales` to `VAQARD_FEATURES=` and set `VAQARD_SALES_EMAIL=` with `ssh -t vaqard 'sudo nano
+   /opt/kavach/.env'`, and run the **restart command**.
+9. **Back up** the signing key to the encrypted USB:
+   `ssh vaqard-cp 'sudo cat /opt/vaqard-cp/control-plane/deploy/secrets/signing_key.pem' > /Volumes/<USB>/vaqard-cp-signing_key.pem`
+10. Tell Claude "billing server is up". It switches the website buttons to **Buy now** (RAZORPAY_SETUP.md step 28).
+
+**Full setup (stage 2):** steps 1–10 below add Oracle Pay As You Go, so paid sign-ups get their own server.
 This is the biggest step. Budget an afternoon, or do steps 1–4 and let Claude walk you through the rest live.
 1. **Oracle Pay As You Go**:
    1. Click ☰ → **Billing & Cost Management** → **Upgrade and manage payment** → **Upgrade to Pay As You Go**, and add

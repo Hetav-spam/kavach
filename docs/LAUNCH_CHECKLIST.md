@@ -96,6 +96,7 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 - [x] Razorpay checkout + signed webhook (owner, 6 Dec: Razorpay replaces BillDesk); invoices with GST (built in the control plane, PR 30)
 - [x] Website plan cards link to the checkout (`CHECKOUT` in `apps/web/src/site/content.ts`); yearly discount per plan and "Up to 12% off" on the toggle; Refund and About pages (8 Dec)
 - [ ] Public contact details (support email, phone, business address) on the Contact page and footer, needed for Razorpay's website check ([RAZORPAY_SETUP.md](RAZORPAY_SETUP.md) step 3)
+- [ ] Billing server stage 1 on `vaqard-cp` with `cp-setup.sh` (test keys), A records `cp.vaqard` + `errors.vaqard`, webhook, signing key backed up (OWNER_BABY_STEPS B5 quick path)
 - [ ] Flip `CHECKOUT.live` to true once cp.vaqard.vaquah.in takes test payments ([RAZORPAY_SETUP.md](RAZORPAY_SETUP.md) step 28)
 - [ ] International cards activated, purpose code + HS code 85238020 set; LUT filed, then foreign invoices switched to 0% IGST ([RAZORPAY_SETUP.md](RAZORPAY_SETUP.md) Part 4)
 - [ ] Razorpay sample invoice PDF for the website check (control-plane invoice, fictional buyer, real seller details)

@@ -25,6 +25,9 @@ Code: [control-plane/](../../control-plane/README.md). Decisions: [ADR 0016–00
    server (`key_file=/srv/secrets/oci/oci_api_key.pem` inside `config`).
 
 ## 2. Deploy the control plane
+Quick path: `control-plane/deploy/cp-setup.sh` does everything in this section on a fresh Ubuntu 24.04 VM (Docker,
+firewall, read-only deploy key, generated secrets, hidden prompts for the provider keys, signing key, first staff
+owner). Owner steps: [OWNER_BABY_STEPS.md](../OWNER_BABY_STEPS.md) B5 "Quick path". By hand:
 On a small server (Oracle Always Free Arm is enough to start), with DNS `cp.vaqard.vaquah.in` and
 `errors.vaqard.vaquah.in` pointing to it:
 ```bash
