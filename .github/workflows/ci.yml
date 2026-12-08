@@ -59,6 +59,9 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Self-hosted runner: clear anything a cancelled or failed earlier run left behind (its vault volume is bound
+      # to a master key that checkout has since cleaned away, so the app would refuse to start).
+      - run: docker compose down -v --remove-orphans || true; docker rm -f clamav || true
       - run: docker compose build
       - run: echo "VAQARD_SETUP_CODE=ci-setup-$(openssl rand -hex 8)" > .env && docker compose up -d
       - name: Wait for health, run first-time setup, log in
@@ -122,7 +125,8 @@ jobs:
           if-no-files-found: ignore
       - if: failure()
         run: docker compose logs
-      - run: docker compose down -v
+      - if: always()
+        run: docker compose down -v --remove-orphans; docker rm -f clamav || true
 
   audit:
     name: Dependency audit + secret scan
