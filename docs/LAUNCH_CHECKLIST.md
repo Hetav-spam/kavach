@@ -153,6 +153,7 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 ## Log
 
 - 2026-12-08 22:33 IST · Pricing: yearly discount badges, Buy now to the Razorpay checkout, Razorpay setup guide
+- 2026-12-08 22:20 IST · Docs: auto-deploy is on, site shows Vaqard
 - 2026-12-08 09:04 IST · Auto-deploy vaqard.vaquah.in after green CI on main
 - 2026-12-07 23:21 IST · Docs: CI runner live on vaqard-ci, private-mode variables set
 - 2026-12-07 03:52 IST · Close security and ops gaps: malware scan, off-server backups, restore drill, CI scans, staging
