@@ -1,6 +1,6 @@
 # Master plan
 
-<!-- doc-log:updated -->_Last updated 2026-12-07 23:21 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
+<!-- doc-log:updated -->_Last updated 2026-12-08 09:04 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
 
 Living plan. **Update after every change**: task added, started, finished, decision made.
 Brief: [MASTER_PROMPT.md](MASTER_PROMPT.md) · Log: [chat-log.md](chat-log.md) · Checklist: [FINALE_CHECKLIST.md](FINALE_CHECKLIST.md)
@@ -48,6 +48,7 @@ _Last updated: 6 Dec 2026, control plane AutoPay + nightly backups_
 | 6.7b | Design handoff R3: guide behind `guide` flag. Server-ticked setup checklist, vault health, milestones and streak (`GET /api/me/progress`), Guide drawer (`?`), spec tour per role, spec screen tips, calm celebration card (confetti removed), skeletons after 300ms | Lead | ✅ PR 12 |
 | 6.8 | Public product website separate from the dashboard (as Invaq's site), behind `site` flag: pre-rendered pages from `apps/web/src/site/`, dashboard at `/app` | Lead | ✅ PR 12 |
 | 6.13 | Redeploy of PR 15 to kavach.vaquah.in; server updates via a read-only deploy key (no token on the server) | Lead | ✅ 5 Dec |
+| 6.14 | Auto-deploy on merge (owner, 8 Dec): Deploy workflow on the self-hosted runner after green CI on main, forced-command SSH key on vaqard-ci only (`deploy/vaqard-deploy.sh`), health check | Lead | ✅ PR; owner turns on via OWNER_BABY_STEPS A4b |
 | 6.9 | Go-live: Oracle Always Free (Mumbai) + Caddy, `kavach` A record at Hostinger, empty production vault, setup code | Lead | ✅ live at https://kavach.vaquah.in (5 Dec) |
 | 6.10 | Email sign-in codes behind `email_otp`: password + 6-digit code on sign-up and new browsers, trusted browser 90 days, SMTP per install (Resend free tier for kavach.vaquah.in) | Lead | ✅ PR; Resend domain + key waiting on owner |
 | 6.11 | Website polish: nav colours (dark mode), card hover, pricing cards without placeholder prices, closing CTA; new sign-in/setup screens | Lead | ✅ PR |
@@ -134,6 +135,7 @@ _Last updated: 6 Dec 2026, control plane AutoPay + nightly backups_
 <!-- doc-log:start -->
 ## Log
 
+- 2026-12-08 09:04 IST · Auto-deploy vaqard.vaquah.in after green CI on main
 - 2026-12-07 23:21 IST · Docs: CI runner live on vaqard-ci, private-mode variables set
 - 2026-12-07 20:46 IST · Docs: onboarding and hosting plan (test company on Always Free, paying companies provisioned on sign-up, site stays on Oracle)
 - 2026-12-07 03:52 IST · Close security and ops gaps: malware scan, off-server backups, restore drill, CI scans, staging

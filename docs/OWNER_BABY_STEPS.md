@@ -1,6 +1,6 @@
 # Owner baby steps: every task left before and after go-live
 
-<!-- doc-log:updated -->_Last updated 2026-12-07 04:40 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
+<!-- doc-log:updated -->_Last updated 2026-12-08 09:04 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
 
 Every remaining owner task, one click or command at a time, in the order to do them. The short version, with the
 reasons, is in [OWNER_SETUP_GUIDE.md](OWNER_SETUP_GUIDE.md). Tick progress in [LAUNCH_CHECKLIST.md](LAUNCH_CHECKLIST.md).
@@ -113,6 +113,29 @@ when the server has 2 GB of free RAM. Without it, uploads still work but aren't 
 ```
 ssh vaqard 'cd /opt/kavach && F=$(cat .compose-files 2>/dev/null || echo "-f docker-compose.yml -f deploy/docker-compose.prod.yml") && sudo docker compose $F up -d && sudo docker compose $F ps'
 ```
+
+### A4b. Turn on auto-deploy (every merge to main goes live by itself)
+After this, nobody runs A4 again: when CI passes on main, the runner on vaqard-ci logs in to the server with its own
+key and runs one fixed command (pull main, rebuild). That key can do nothing else, and it never goes into GitHub.
+Do A4 first. Step 1 pulls the latest main itself, so it also works if A4 ran before auto-deploy was merged.
+
+1. In Terminal on your Mac (one command; it makes the key on vaqard-ci and binds it on the server):
+```
+PUB=$(ssh -i ~/.ssh/vaqard-ci.key ubuntu@130.210.61.207 'test -f ~/.ssh/vaqard-deploy || ssh-keygen -q -t ed25519 -N "" -C vaqard-ci-deploy -f ~/.ssh/vaqard-deploy; cat ~/.ssh/vaqard-deploy.pub') && ssh vaqard "cd /opt/kavach && sudo git pull --ff-only && sudo install -m 755 deploy/vaqard-deploy.sh /usr/local/bin/vaqard-deploy && echo 'restrict,command=\"sudo /usr/local/bin/vaqard-deploy\" $PUB' >> ~/.ssh/authorized_keys && echo bound"
+```
+   It should print `bound`.
+2. Test it (this runs a real deploy, 5–10 minutes):
+```
+ssh -i ~/.ssh/vaqard-ci.key ubuntu@130.210.61.207 'ssh -T -i ~/.ssh/vaqard-deploy -o StrictHostKeyChecking=accept-new ubuntu@vaqard.vaquah.in'
+```
+   The last line should be `deployed <commit>`. If it hangs and says "Connection timed out", the server's firewall
+   blocks vaqard-ci: Oracle → kavach-prod → Subnet → Security list → Add ingress rule: source `130.210.61.207/32`,
+   TCP, port 22. Then run the test again.
+3. Tell Claude "auto-deploy on". From then on, every merge is live about 10 minutes after CI goes green
+   (GitHub → Actions → Deploy shows each run).
+
+To turn it off: on vaqard-ci run `rm ~/.ssh/vaqard-deploy` (the Deploy job then skips), or delete the
+`restrict,command=...` line from `~/.ssh/authorized_keys` on the server.
 
 ### A5. First admin sign-in: Recovery Kit
 1. Open https://vaqard.vaquah.in/app in a private window and sign in with your admin account.
@@ -377,5 +400,6 @@ Book a CERT-In empanelled firm after the first customers. Point them at the stag
 <!-- doc-log:start -->
 ## Log
 
+- 2026-12-08 09:04 IST · Auto-deploy vaqard.vaquah.in after green CI on main
 - 2026-12-07 04:40 IST · Docs: owner baby steps for every remaining go-live task
 <!-- /doc-log:end -->

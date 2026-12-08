@@ -1,0 +1,43 @@
+name: Deploy
+
+# Auto-deploy vaqard.vaquah.in after CI passes on main. Runs on the self-hosted runner, which holds the deploy key at
+# ~/.ssh/vaqard-deploy (never a GitHub secret). On the server that key is bound to /usr/local/bin/vaqard-deploy, so it
+# can only pull main and rebuild. Off until the key exists on the runner: the job then skips with a notice.
+# Setup: docs/runbooks/deploy.md, "Auto-deploy".
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: >-
+      vars.LINUX_RUNNER != '' && (github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'))
+    runs-on: [self-hosted, kavach-linux]
+    timeout-minutes: 30
+    env:
+      HOST: ${{ vars.DEPLOY_HOST || 'vaqard.vaquah.in' }}
+    steps:
+      - name: Deploy over SSH (forced command on the server)
+        run: |
+          if [ ! -f ~/.ssh/vaqard-deploy ]; then
+            echo "::notice::Auto-deploy not set up yet (no ~/.ssh/vaqard-deploy on the runner); skipping."
+            exit 0
+          fi
+          ssh -T -i ~/.ssh/vaqard-deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new \
+            -o ConnectTimeout=20 -o ServerAliveInterval=30 "ubuntu@$HOST"
+      - name: Health check
+        run: |
+          [ -f ~/.ssh/vaqard-deploy ] || exit 0
+          for i in $(seq 1 40); do curl -fsS "https://$HOST/api/health" && exit 0; sleep 6; done
+          echo "::error::https://$HOST/api/health did not come back healthy after the deploy"; exit 1
