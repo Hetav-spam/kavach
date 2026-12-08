@@ -117,11 +117,11 @@ ssh vaqard 'cd /opt/kavach && F=$(cat .compose-files 2>/dev/null || echo "-f doc
 ### A4b. Turn on auto-deploy (every merge to main goes live by itself)
 After this, nobody runs A4 again: when CI passes on main, the runner on vaqard-ci logs in to the server with its own
 key and runs one fixed command (pull main, rebuild). That key can do nothing else, and it never goes into GitHub.
-Do A4 first (it puts the deploy script on the server).
+Do A4 first. Step 1 pulls the latest main itself, so it also works if A4 ran before auto-deploy was merged.
 
 1. In Terminal on your Mac (one command; it makes the key on vaqard-ci and binds it on the server):
 ```
-PUB=$(ssh -i ~/.ssh/vaqard-ci.key ubuntu@130.210.61.207 'test -f ~/.ssh/vaqard-deploy || ssh-keygen -q -t ed25519 -N "" -C vaqard-ci-deploy -f ~/.ssh/vaqard-deploy; cat ~/.ssh/vaqard-deploy.pub') && ssh vaqard "sudo install -m 755 /opt/kavach/deploy/vaqard-deploy.sh /usr/local/bin/vaqard-deploy && echo 'restrict,command=\"sudo /usr/local/bin/vaqard-deploy\" $PUB' >> ~/.ssh/authorized_keys && echo bound"
+PUB=$(ssh -i ~/.ssh/vaqard-ci.key ubuntu@130.210.61.207 'test -f ~/.ssh/vaqard-deploy || ssh-keygen -q -t ed25519 -N "" -C vaqard-ci-deploy -f ~/.ssh/vaqard-deploy; cat ~/.ssh/vaqard-deploy.pub') && ssh vaqard "cd /opt/kavach && sudo git pull --ff-only && sudo install -m 755 deploy/vaqard-deploy.sh /usr/local/bin/vaqard-deploy && echo 'restrict,command=\"sudo /usr/local/bin/vaqard-deploy\" $PUB' >> ~/.ssh/authorized_keys && echo bound"
 ```
    It should print `bound`.
 2. Test it (this runs a real deploy, 5–10 minutes):
