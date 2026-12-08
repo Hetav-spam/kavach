@@ -116,7 +116,7 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 - [x] Malware scan of uploads (ClamAV clamd, fail closed, `malware_blocked` audit; `deploy/docker-compose.clamav.yml`, `test_malware.py`)
 - [ ] vaqard.vaquah.in: add `-f deploy/docker-compose.clamav.yml` to the compose command (needs ~1.5 GB RAM free), upload a test file
 - [x] Auto-deploy on merge built: `.github/workflows/deploy.yml` + `deploy/vaqard-deploy.sh` (forced-command key on the runner, health check after)
-- [ ] Turn auto-deploy on: OWNER_BABY_STEPS A4b (key on vaqard-ci, bind on the server, port 22 open from vaqard-ci, test run)
+- [x] Auto-deploy on (8 Dec): key bound on the server, test deploy of 38673a4 passed, site shows Vaqard
 - [x] Staging setup documented: `deploy/staging.env.example`, [runbooks/staging.md](runbooks/staging.md)
 - [ ] Staging server: second Oracle VM + `staging.vaqard` A record at Hostinger, then ZAP full scan against it
 - [ ] External security test (VAPT) by an outside firm against staging (owner picks a CERT-In empanelled firm)
