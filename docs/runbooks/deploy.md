@@ -1,6 +1,6 @@
 # Deploy the public install (vaqard.vaquah.in), ₹0/month
 
-<!-- doc-log:updated -->_Last updated 2026-12-07 03:35 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
+<!-- doc-log:updated -->_Last updated 2026-12-08 09:04 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
 
 One Oracle Cloud Always Free server runs the normal Compose file plus Caddy for HTTPS. DNS stays at Hostinger: one
 **A** record, so no other vaquah.in record changes. The vault starts **empty (production)**; first-run setup is locked
@@ -81,6 +81,7 @@ A lost phone: another person with `people.manage` above them uses People → Res
 <!-- doc-log:start -->
 ## Log
 
+- 2026-12-08 09:04 IST · Auto-deploy vaqard.vaquah.in after green CI on main
 - 2026-12-07 03:35 IST · Docs: time-stamp every md, production-readiness audit, next features
 - 2026-12-07 03:28 IST · Point repo URLs at Hetav-spam/vaqard after the repo rename
 - 2026-12-07 03:07 IST · Rename code identifiers to Vaqard (package, settings, workspace packages, image, service)
