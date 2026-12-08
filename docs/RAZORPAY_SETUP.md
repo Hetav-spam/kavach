@@ -166,6 +166,18 @@ CP_RAZORPAY_KEY_SECRET=<Key secret from step 14>
 ```
 Save with Ctrl+O, Enter, then Ctrl+X. Then run `docker compose up -d` in the same folder.
 
+While `control.env` is open, also link the website's "Get started" enquiries to the staff console, so you see in one
+place who enquired and who paid:
+1. In Terminal on your Mac, run `openssl rand -hex 32` and copy the line.
+2. In `control.env`, set `CP_LEADS_SECRET=<that line>`. Save and run `docker compose up -d`.
+3. On the website server, run `ssh -t vaqard 'sudo nano /opt/kavach/.env'` and add three lines:
+   `VAQARD_LEADS_URL=https://cp.vaqard.vaquah.in/hooks/lead`, `VAQARD_LEADS_SECRET=<the same line>` and
+   `VAQARD_SALES_EMAIL=<your sales inbox>`. Add `contact_sales` to the `VAQARD_FEATURES=` line (comma-separated).
+   Save, exit and run the restart command from [OWNER_BABY_STEPS.md](OWNER_BABY_STEPS.md).
+4. From then on, the staff console's **Leads** page lists every enquiry as **paid**, **signed up, not paid** or
+   **enquiry only**. How to look customers up: [runbooks/control-plane.md](runbooks/control-plane.md), "Looking up
+   customers".
+
 ### 16. Turn on Subscriptions (for UPI AutoPay renewals)
 1. Go to **Account & Settings** → **Products** (or open **Subscriptions** in the left menu).
 2. Click **Activate** or **Request access** next to Subscriptions. It may need a short form: say "monthly and yearly

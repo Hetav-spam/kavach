@@ -1,14 +1,20 @@
-"""Contact-sales form on the website (VAQARD_FEATURES=contact_sales): stored lead + email to VAQARD_SALES_EMAIL.
+"""Contact-sales form on the website (VAQARD_FEATURES=contact_sales): stored lead + email to VAQARD_SALES_EMAIL,
+and, when VAQARD_LEADS_URL and VAQARD_LEADS_SECRET are set, a signed copy to the control plane's staff console, which
+matches it to the company if it later pays.
 
 Guardrails: a hidden honeypot field and a minimum fill time drop bots silently; 5 leads per IP per hour and 100 per
 day in total; no automatic reply to the address typed in the form, so it can't be used to send mail to others.
 """
 
+import hashlib
+import hmac
+import json
 import logging
 import re
 import time
 from typing import Annotated, Literal
 
+import httpx
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 
@@ -47,6 +53,20 @@ def _line(s: str) -> str:
     return " ".join(s.split())
 
 
+def forward(settings, lead: dict) -> bool:
+    """POST the lead to the control plane, signed (HMAC-SHA256 of the body). Best effort: False when off or failing."""
+    if not (settings.leads_url and settings.leads_secret):
+        return False
+    body = json.dumps({**lead, "sent_at": time.time()}).encode()
+    sig = hmac.new(settings.leads_secret.encode(), body, hashlib.sha256).hexdigest()
+    try:
+        r = httpx.post(settings.leads_url, content=body, timeout=5,
+                       headers={"Content-Type": "application/json", "X-Vaqard-Signature": sig})
+        return r.status_code < 300
+    except httpx.HTTPError:
+        return False
+
+
 def register(app: FastAPI, ctx) -> None:
     db, settings = ctx.db, ctx.settings
     with db.lock:
@@ -79,6 +99,11 @@ def register(app: FastAPI, ctx) -> None:
                 c.execute("UPDATE sales_leads SET emailed = 1 WHERE id = ?", (lead_id,))
         except Exception:  # noqa: BLE001 - the lead is stored; admins see it in the list even if mail is down
             log.exception("sales lead email failed")
+        host = settings.public_url.split("://")[-1] or "site"
+        if not forward(settings, {"source_id": f"{host}#{lead_id}", "name": name, "email": email, "company": company,
+                                  "employees": body.employees, "phone": body.phone.strip(), "plan": body.plan,
+                                  "message": body.message.strip()}) and settings.leads_url:
+            log.warning("sales lead %s not copied to the staff console", lead_id)
         return Response(status_code=204)
 
     @app.get("/api/sales/leads")

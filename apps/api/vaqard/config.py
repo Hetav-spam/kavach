@@ -66,6 +66,9 @@ class Settings:
     # Inboxes: in-app help and bug reports (support), website contact-sales form (contact_sales).
     support_email: str = ""
     sales_email: str = ""
+    # Copy each sales lead to Harkeswanen's staff console (control plane /hooks/lead), signed with a shared secret.
+    leads_url: str = ""
+    leads_secret: str = ""
     # Crash and error reports (error_reports): a Sentry-protocol DSN, e.g. a self-hosted GlitchTip project.
     sentry_dsn: str = ""
     environment: str = "production"
@@ -125,6 +128,8 @@ def load_settings() -> Settings:
         public_url=os.environ.get("VAQARD_PUBLIC_URL", "").strip().rstrip("/"),
         support_email=os.environ.get("VAQARD_SUPPORT_EMAIL", "").strip(),
         sales_email=os.environ.get("VAQARD_SALES_EMAIL", "").strip(),
+        leads_url=os.environ.get("VAQARD_LEADS_URL", "").strip(),
+        leads_secret=os.environ.get("VAQARD_LEADS_SECRET", "").strip(),
         sentry_dsn=os.environ.get("VAQARD_SENTRY_DSN", "").strip(),
         environment=os.environ.get("VAQARD_ENV", "production").strip() or "production",
         setup_code=os.environ.get("VAQARD_SETUP_CODE", "").strip(),

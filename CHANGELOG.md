@@ -4,7 +4,7 @@ One entry per merged pull request, newest first. Format loosely follows Keep a C
 Flags are `VAQARD_FEATURES` names (`KAVACH_FEATURES` before #32; old names still work), off by default unless marked **on**.
 
 ## Unreleased (open PRs)
-- **Pricing and checkout:** pricing toggle shows "Up to 12% off" and each plan's yearly discount (rounded down); every plan card has a button to the control-plane checkout with the plan and billing period (contact form until `CHECKOUT.live`); Refund and cancellation and About pages; control plane accepts `?cycle=` and companies outside India (IGST 18% until an LUT); `docs/RAZORPAY_SETUP.md`.
+- **Pricing and checkout:** pricing toggle shows "Up to 12% off" and each plan's yearly discount (rounded down); every plan card has a button to the control-plane checkout with the plan and billing period (contact form until `CHECKOUT.live`); Refund and cancellation and About pages; control plane accepts `?cycle=` and companies outside India (IGST 18% until an LUT); `docs/RAZORPAY_SETUP.md`. Staff console **Leads** page: website enquiries arrive signed (`/hooks/lead`, `CP_LEADS_SECRET` / `VAQARD_LEADS_URL` + `VAQARD_LEADS_SECRET`) and are marked paid, signed up or enquiry only.
 
 ## 2026-12-07: security and ops gaps closed, docs as logs
 - **#39 Owner baby steps:** `docs/OWNER_BABY_STEPS.md`, every remaining owner task one click or command at a time.

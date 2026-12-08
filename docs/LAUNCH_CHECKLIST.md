@@ -99,6 +99,7 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 - [ ] Flip `CHECKOUT.live` to true once cp.vaqard.vaquah.in takes test payments ([RAZORPAY_SETUP.md](RAZORPAY_SETUP.md) step 28)
 - [ ] International cards activated, purpose code + HS code 85238020 set; LUT filed, then foreign invoices switched to 0% IGST ([RAZORPAY_SETUP.md](RAZORPAY_SETUP.md) Part 4)
 - [ ] Razorpay sample invoice PDF for the website check (control-plane invoice, fictional buyer, real seller details)
+- [ ] Leads to the staff console: same random secret as `CP_LEADS_SECRET` (control plane) and `VAQARD_LEADS_SECRET` + `VAQARD_LEADS_URL` (vaqard.vaquah.in only); turn on `contact_sales` there ([RAZORPAY_SETUP.md](RAZORPAY_SETUP.md) step 15)
 - [ ] Demo reviewer account on staging only, deactivated after Razorpay approves ([RAZORPAY_SETUP.md](RAZORPAY_SETUP.md) step 10)
 - [ ] Trial length and what happens when it ends
 
