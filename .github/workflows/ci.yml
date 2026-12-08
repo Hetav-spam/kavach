@@ -148,6 +148,9 @@ jobs:
         run: pip install pip-audit && pip-audit -r apps/api/requirements.txt --strict
       - name: Bandit (free Python code scan; stands in for CodeQL when the repo is private)
         run: pip install bandit==1.9.4 && bandit -q -r apps/api/vaqard control-plane/control control-plane/cellagent --severity-level high --confidence-level high
+      # The self-hosted runner keeps /tmp between jobs, and gitleaks-action refuses to download over its own
+      # leftover archive from the previous run.
+      - run: rm -f /tmp/gitleaks.tmp
       - name: gitleaks (no secrets in history)
         uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
         env:
