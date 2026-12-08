@@ -56,6 +56,17 @@ with `ssh-keygen -t ed25519`, add its `.pub` as a read-only deploy key, then
 Each update: `ssh ubuntu@<ip>`, then `cd /opt/kavach && sudo git pull --ff-only` and
 `sudo docker compose -f docker-compose.yml -f deploy/docker-compose.prod.yml up -d --build --remove-orphans`. Data and the key stay.
 
+### Auto-deploy on every merge (`.github/workflows/deploy.yml`)
+When CI passes on a push to main, the Deploy workflow runs on the self-hosted runner (vaqard-ci) and SSHes to the
+server with `~/.ssh/vaqard-deploy`, a key that lives only on the runner (not a GitHub secret). On the server that key
+sits in `~ubuntu/.ssh/authorized_keys` as `restrict,command="sudo /usr/local/bin/vaqard-deploy" <key>`, so it can only
+run [`deploy/vaqard-deploy.sh`](../../deploy/vaqard-deploy.sh): `git pull --ff-only` on main, `docker compose up -d
+--build` with the files in `.compose-files`, prune old images. A lock stops two deploys overlapping. The workflow then
+waits for `https://vaqard.vaquah.in/api/health`. Without the key on the runner the job skips with a notice.
+Setup, test and switch-off: [OWNER_BABY_STEPS.md](../OWNER_BABY_STEPS.md) step A4b. Re-run by hand: Actions → Deploy →
+Run workflow. If `deploy/vaqard-deploy.sh` changes, re-install it on the server (`sudo install -m 755
+/opt/kavach/deploy/vaqard-deploy.sh /usr/local/bin/vaqard-deploy`).
+
 ### Signed image updates (once `release.yml` has run on main)
 One-time on the server: install cosign (`https://github.com/sigstore/cosign/releases`, check its checksum) and run
 `docker login ghcr.io -u <github user>` with a token that can only read packages. Then each update is
