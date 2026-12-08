@@ -1,6 +1,6 @@
 # Runbook: control plane (deploy, operate, recover)
 
-<!-- doc-log:updated -->_Last updated 2026-12-07 03:35 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
+<!-- doc-log:updated -->_Last updated 2026-12-08 22:55 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
 
 Code: [control-plane/](../../control-plane/README.md). Decisions: [ADR 0016–0022](../adr/README.md).
 
@@ -121,6 +121,7 @@ Never edit rows by hand: the ledgers are append-only and the console logs every 
 <!-- doc-log:start -->
 ## Log
 
+- 2026-12-08 22:55 IST · Staff console Leads: website enquiries matched to payments
 - 2026-12-07 03:35 IST · Docs: time-stamp every md, production-readiness audit, next features
 - 2026-12-07 02:35 IST · Control plane: staff set up their authenticator in the browser from an emailed link
 - 2026-12-07 02:10 IST · Control plane: nightly encrypted backups of company servers [skip ci]

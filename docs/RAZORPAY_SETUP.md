@@ -1,6 +1,6 @@
 # Razorpay setup, baby steps (India + international)
 
-<!-- doc-log:updated -->_Last updated 2026-12-08 22:33 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
+<!-- doc-log:updated -->_Last updated 2026-12-08 22:55 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
 
 Every Razorpay task for Vaqard, one click at a time, in the order to do it. 30 steps in six parts. It extends
 [OWNER_BABY_STEPS.md](OWNER_BABY_STEPS.md) B4 (Razorpay) and B5 steps 7 and 9 (control plane keys and webhook): where
@@ -318,5 +318,6 @@ switches on with step 28.
 <!-- doc-log:start -->
 ## Log
 
+- 2026-12-08 22:55 IST · Staff console Leads: website enquiries matched to payments
 - 2026-12-08 22:33 IST · Pricing: yearly discount badges, Buy now to the Razorpay checkout, Razorpay setup guide
 <!-- /doc-log:end -->
