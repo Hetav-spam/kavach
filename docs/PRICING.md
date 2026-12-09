@@ -1,6 +1,6 @@
 # Pricing (current proposal)
 
-<!-- doc-log:updated -->_Last updated 2026-12-08 22:33 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
+<!-- doc-log:updated -->_Last updated 2026-12-10 02:36 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
 
 **Status: approved by the owner on 6 Dec (21:47); the website shows them once `PRICING.published` is flipped** (`PRICING.published` in
 `apps/web/src/site/content.ts`). Ex-GST, billed per employee plus a monthly server fee. Target: **50–60% profit after
@@ -58,6 +58,7 @@ Update this page in the PR that changes any price, server size, AI model or cost
 <!-- doc-log:start -->
 ## Log
 
+- 2026-12-10 02:36 IST · Pricing: yearly discount rises with the plan (6, 10, 12, 14, 15%)
 - 2026-12-08 22:33 IST · Pricing: yearly discount badges, Buy now to the Razorpay checkout, Razorpay setup guide
 - 2026-12-07 03:46 IST · Approved prices: under-50 Starter, Basic rename, costing re-check, CI private mode (#34)
 - 2026-12-07 03:35 IST · Docs: time-stamp every md, production-readiness audit, next features
