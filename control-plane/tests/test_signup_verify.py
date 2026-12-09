@@ -40,6 +40,7 @@ def test_only_the_confirmed_address_is_used(client, env):
 def test_tampered_cookie_is_ignored(client, env):
     verify_email(client, env)
     email, exp, sig = client.cookies["cp_signup"].rsplit("|", 2)
+    client.cookies.clear()
     client.cookies.set("cp_signup", f"mallory@evil.example|{exp}|{sig}")
     assert client.post("/signup", data=SIGNUP).status_code == 403
 
