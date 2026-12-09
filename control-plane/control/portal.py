@@ -12,7 +12,7 @@ from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import JSONResponse, RedirectResponse, Response
 from sqlalchemy import select
 
-from . import auth, autopay, billing, credits, hours, lifecycle
+from . import auth, autopay, billing, credits, hours, lifecycle, verify
 from .billing import BillingError, Checkout
 from .core import EMAIL, company, emails, log_event, subscription
 from .db import (aware, companies, contacts, credit_ledger, invoices, leads, servers, subscriptions, utcnow,
@@ -21,7 +21,7 @@ from .fleet import start
 from .gateway import GatewayError
 from .mailer import notify
 from .pricing import PLANS, monthly_subtotal
-from .web import Ctx, client_ip, ctx, limit, page, require_csrf, set_cookie
+from .web import Ctx, client_ip, ctx, limit, limit_to, page, require_csrf, set_cookie
 
 log = logging.getLogger("control.portal")
 router = APIRouter()
@@ -48,11 +48,15 @@ def signing_key(c: C) -> Response:
 # -- sign-up -------------------------------------------------------------------------------------------------------
 
 @router.get("/signup")
-def signup_form(request: Request, plan: str = "business", cycle: str = "yearly") -> Response:
-    """The website's Buy now buttons link here with the plan and the billing period chosen on the pricing toggle."""
-    return page(request, "signup.html", form={"plan": plan if plan in PLANS else "business",
-                                              "cycle": cycle if cycle in ("monthly", "yearly") else "yearly",
-                                              "state": "", "office_hours": hours.DEFAULT}, error="")
+def signup_form(request: Request, c: C, plan: str = "business", cycle: str = "yearly") -> Response:
+    """The website's Buy now buttons link here with the plan and the billing period chosen on the pricing toggle.
+    The buyer proves their email first (emailed code or Google), then fills in the company form."""
+    plan, cycle = verify.choice(plan, cycle)
+    email = verify.verified_email(request, c)
+    if email is None:
+        return verify.verify_page(request, c, plan, cycle)
+    return page(request, "signup.html", form={"plan": plan, "cycle": cycle, "email": email, "state": "",
+                                              "office_hours": hours.DEFAULT}, error="")
 
 
 def _checkout_page(request: Request, c: Ctx, co: Checkout, title: str) -> Response:
@@ -66,9 +70,14 @@ def _checkout_page(request: Request, c: Ctx, co: Checkout, title: str) -> Respon
 @router.post("/signup")
 async def signup(request: Request, c: C) -> Response:
     limit(request, c, "signup", 10, 3600)
+    email = verify.verified_email(request, c)
     form = await request.form()
+    if email is None:
+        return verify.verify_page(request, c, *verify.choice(str(form.get("plan", "")), str(form.get("cycle", ""))),
+                                  403, error="Please confirm your email first")
     f = {k: form.get(k, "") for k in ("company", "name", "email", "phone", "state", "gstin", "address", "plan",
                                        "seats", "cycle")}
+    f["email"] = email  # only the address the buyer proved, whatever the form says
     f["always_on"] = form.get("always_on") == "on"
     f["office_hours"] = {"days": form.getlist("days"), "start": form.get("start", ""), "end": form.get("end", ""),
                          "tz": form.get("tz", "Asia/Kolkata"), "holidays": []}
@@ -186,6 +195,7 @@ def billing_login_form(request: Request) -> Response:
 def billing_login(request: Request, c: C, slug: Annotated[str, Form()], email: Annotated[str, Form()]) -> Response:
     limit(request, c, "billing_login", 8, 900)
     slug, email = slug.strip().lower(), email.strip().lower()
+    limit_to(c, "billing_login", email)
     with c.engine.begin() as conn:
         comp = conn.execute(select(companies).where(companies.c.slug == slug)).first()
         if comp and comp.status != "deleted" and email in emails(conn, comp.id, "owner", "billing"):

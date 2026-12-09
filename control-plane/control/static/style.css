@@ -41,3 +41,4 @@ border-bottom:1px solid var(--border);vertical-align:top}th{color:var(--muted);f
 width:30%;background:var(--blue);animation:p 1.6s ease-in-out infinite}@keyframes p{0%{margin-left:-30%}100%{margin-left:100%}}
 @media (prefers-reduced-motion:reduce){.progress i{animation:none;width:100%}}
 @media print{header.top,.noprint{display:none}body{background:#fff}.card{border:0}}
+button.link{background:none;color:var(--navy);padding:0;text-decoration:underline;cursor:pointer}
