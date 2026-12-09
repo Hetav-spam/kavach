@@ -24,3 +24,7 @@ updates:
   - package-ecosystem: docker
     directory: /
     schedule: { interval: weekly, day: monday }
+    ignore:
+      # PyMuPDF 2.x needs onnxruntime, which has no wheels past 3.12 yet (PR 43 broke the image).
+      - dependency-name: "*python"
+        versions: [">=3.13"]

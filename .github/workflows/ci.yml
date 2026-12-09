@@ -62,7 +62,7 @@ jobs:
       # Self-hosted runner: clear anything a cancelled or failed earlier run left behind (its vault volume is bound
       # to a master key that checkout has since cleaned away, so the app would refuse to start).
       - run: docker compose down -v --remove-orphans || true; docker rm -f clamav || true
-      - run: docker compose build
+      - run: docker compose build --pull --build-arg APT_REFRESH=$(date -u +%F)
       - run: echo "VAQARD_SETUP_CODE=ci-setup-$(openssl rand -hex 8)" > .env && docker compose up -d
       - name: Wait for health, run first-time setup, log in
         run: |
