@@ -55,7 +55,7 @@ jobs:
           fi
           docker run --rm --platform linux/amd64 --user "$(id -u):$(id -g)" \
             -e HOME=/cache -e ANDROID_HOME=/cache/sdk -e GRADLE_USER_HOME=/cache/gradle \
-            -v "$cache:/cache" -v "$GITHUB_WORKSPACE:$GITHUB_WORKSPACE" -w "$GITHUB_WORKSPACE/apps/mobile/android" \
+            -v "$cache:/cache" -v "$GITHUB_WORKSPACE:/w" -w /w/apps/mobile/android \
             mirror.gcr.io/library/eclipse-temurin:21-jdk \
             sh -c 'yes | /cache/sdk/cmdline-tools/latest/bin/sdkmanager --licenses >/dev/null; ./gradlew --no-daemon assembleDebug'
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
