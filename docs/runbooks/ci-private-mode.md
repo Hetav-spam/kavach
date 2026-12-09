@@ -1,6 +1,6 @@
 # CI when the repo goes private (6 Dec 2026)
 
-<!-- doc-log:updated -->_Last updated 2026-12-07 03:46 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
+<!-- doc-log:updated -->_Last updated 2026-12-09 10:46 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
 
 While the repo is **public**, GitHub's standard runners cost nothing and none of this applies. Made private at the
 6 Dec pace (about 165 runs a day), the same workflows would cost about ₹24,000 a month
@@ -33,5 +33,6 @@ Delete both variables: everything goes back to GitHub-hosted runners and CodeQL 
 <!-- doc-log:start -->
 ## Log
 
+- 2026-12-09 10:46 IST · CI: build the signed main image on the self-hosted runner in private mode
 - 2026-12-07 03:46 IST · Approved prices: under-50 Starter, Basic rename, costing re-check, CI private mode (#34)
 <!-- /doc-log:end -->
