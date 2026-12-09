@@ -9,11 +9,11 @@ private mode (about ₹1,200 a month); with the variables unset, every workflow 
 
 | What | Public (variables unset) | Private mode |
 |---|---|---|
-| Linux jobs (`ci.yml`, `control-plane.yml`) | `ubuntu-latest` | our own runner, label from `LINUX_RUNNER` |
+| Linux jobs (`ci.yml`, `control-plane.yml`, the signed main image in `release.yml`) | `ubuntu-latest` | our own runner, label from `LINUX_RUNNER` (the image is then built for ARM64, like the servers) |
 | CodeQL (`codeql.yml`) | every PR + weekly | off: code scanning on a private repo needs paid GitHub Code Security ($30 per committer a month, organisations only) |
 | Python code scan | Bandit (high severity, high confidence) in CI's audit job | same, now the main code scan |
 | iOS + Windows/macOS desktop (`apps.yml`) | every app change | release tags (`v*`) and manual runs only; Android and Linux desktop still on every app change |
-| Release images, cancel-in-progress, path filters | unchanged | unchanged |
+| Tagged release images (`release-images.yml`, two platforms), cancel-in-progress, path filters | unchanged | unchanged |
 
 ## Steps, in this order
 1. **Make the repo private first.** Never point a public repo at a self-hosted runner: a pull request from a fork
