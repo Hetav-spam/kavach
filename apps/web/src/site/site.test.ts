@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PRICING, rupees } from "./content";
+import { CHECKOUT, PRICING, buyHref, maxYearlyOff, rupees, yearlyOff } from "./content";
 import { renderPage } from "./layout";
 import { checkPage } from "./plugin";
 import { fileFor, notFoundPage, sitePages, sitemapXml } from "./pages";
@@ -12,12 +12,12 @@ describe("website", () => {
     for (const p of [...pages, notFoundPage()]) expect(() => checkPage(p, renderPage(p))).not.toThrow();
   });
   it("has the pages the design lists", () => {
-    for (const p of ["/", "/security", "/features", "/features/roles", "/pricing", "/download", "/help", "/privacy", "/terms", "/security-disclosure"])
+    for (const p of ["/", "/security", "/features", "/features/roles", "/pricing", "/download", "/help", "/privacy", "/terms", "/refunds", "/about", "/security-disclosure"])
       expect(paths.has(p)).toBe(true);
   });
   it("only links to pages that exist, the dashboard or the API", () => {
     for (const p of pages) {
-      for (const [, href] of renderPage(p).matchAll(/href="(\/[^"#]*)/g)) {
+      for (const [, href] of renderPage(p).matchAll(/href="(\/[^"#?]*)/g)) {
         const ok = paths.has(href) || href.startsWith("/app") || href.startsWith("/site/") || /^\/(favicon|apple-touch|site\.webmanifest)/.test(href);
         expect(ok, `${p.path} links to ${href}`).toBe(true);
       }
@@ -29,6 +29,21 @@ describe("website", () => {
       expect(html.includes(`data-yearly="${rupees(plan.yearly)}"`)).toBe(PRICING.published);
     }
     for (const plan of PRICING.plans.filter((p) => p.fee)) expect(html.includes(`${rupees(plan.fee)}/month`)).toBe(PRICING.published);
+  });
+  it("shows the yearly discount per plan and the best one on the toggle, never rounded up", () => {
+    const html = renderPage(pages.find((p) => p.path === "/pricing")!);
+    for (const plan of PRICING.plans) {
+      const off = yearlyOff(plan);
+      expect(plan.yearly).toBeLessThanOrEqual(plan.monthly * (1 - off / 100));
+      expect(html).toContain(`${off}% off yearly`);
+    }
+    expect(html).toContain(`Up to ${maxYearlyOff()}% off`);
+    expect(maxYearlyOff()).toBe(12); // Business: 79 -> 69 is 12.66%
+  });
+  it("gives every plan a buy button that goes to the checkout once it is live, else the contact form", () => {
+    const html = renderPage(pages.find((p) => p.path === "/pricing")!);
+    for (const plan of PRICING.plans) expect(html).toContain(`href="${buyHref(plan.id, "monthly")}" data-buy="${plan.id}"`);
+    expect(buyHref("business", "yearly")).toBe(CHECKOUT.live ? `${CHECKOUT.origin}/signup?plan=business&cycle=yearly` : "/contact?plan=business");
   });
   it("keeps the 404 page out of the sitemap and maps paths to files", () => {
     expect(sitemapXml(pages)).not.toContain("/404");

@@ -1,6 +1,6 @@
 # CI when the repo goes private (6 Dec 2026)
 
-<!-- doc-log:updated -->_Last updated 2026-12-07 03:46 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
+<!-- doc-log:updated -->_Last updated 2026-12-09 10:46 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
 
 While the repo is **public**, GitHub's standard runners cost nothing and none of this applies. Made private at the
 6 Dec pace (about 165 runs a day), the same workflows would cost about ₹24,000 a month
@@ -9,11 +9,11 @@ private mode (about ₹1,200 a month); with the variables unset, every workflow 
 
 | What | Public (variables unset) | Private mode |
 |---|---|---|
-| Linux jobs (`ci.yml`, `control-plane.yml`) | `ubuntu-latest` | our own runner, label from `LINUX_RUNNER` |
+| Linux jobs (`ci.yml`, `control-plane.yml`, the signed main image in `release.yml`) | `ubuntu-latest` | our own runner, label from `LINUX_RUNNER` (the image is then built for ARM64, like the servers) |
 | CodeQL (`codeql.yml`) | every PR + weekly | off: code scanning on a private repo needs paid GitHub Code Security ($30 per committer a month, organisations only) |
 | Python code scan | Bandit (high severity, high confidence) in CI's audit job | same, now the main code scan |
 | iOS + Windows/macOS desktop (`apps.yml`) | every app change | release tags (`v*`) and manual runs only; Android and Linux desktop still on every app change |
-| Release images, cancel-in-progress, path filters | unchanged | unchanged |
+| Tagged release images (`release-images.yml`, two platforms), cancel-in-progress, path filters | unchanged | unchanged |
 
 ## Steps, in this order
 1. **Make the repo private first.** Never point a public repo at a self-hosted runner: a pull request from a fork
@@ -33,5 +33,6 @@ Delete both variables: everything goes back to GitHub-hosted runners and CodeQL 
 <!-- doc-log:start -->
 ## Log
 
+- 2026-12-09 10:46 IST · CI: build the signed main image on the self-hosted runner in private mode
 - 2026-12-07 03:46 IST · Approved prices: under-50 Starter, Basic rename, costing re-check, CI private mode (#34)
 <!-- /doc-log:end -->

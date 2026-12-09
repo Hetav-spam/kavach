@@ -1,6 +1,6 @@
 # Launch checklist: everything before Kavach goes to a paying company
 
-<!-- doc-log:updated -->_Last updated 2026-12-07 23:21 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
+<!-- doc-log:updated -->_Last updated 2026-12-09 00:19 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
 
 Owner rule (from Invaq): every PR that creates something to do before production adds it here; tick an item only when
 it is done and verified. The finale (5 Dec) has its own list: [FINALE_CHECKLIST.md](FINALE_CHECKLIST.md).
@@ -93,7 +93,15 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 - [x] CI private mode built behind repo variables (`CI_MODE`, `LINUX_RUNNER`); off while public
 - [x] Repo private; self-hosted runner `vaqard-ci` (Oracle Always Free, ARM64, label `kavach-linux`) registered as a service; `CI_MODE=private` and `LINUX_RUNNER=kavach-linux` set (7 Dec)
 - [ ] Plans and seat limits enforced by the API (Invaq `packages/billing` pattern)
-- [ ] Razorpay checkout + signed webhook (owner, 6 Dec: Razorpay replaces BillDesk); invoices with GST
+- [x] Razorpay checkout + signed webhook (owner, 6 Dec: Razorpay replaces BillDesk); invoices with GST (built in the control plane, PR 30)
+- [x] Website plan cards link to the checkout (`CHECKOUT` in `apps/web/src/site/content.ts`); yearly discount per plan and "Up to 12% off" on the toggle; Refund and About pages (8 Dec)
+- [ ] Public contact details (support email, phone, business address) on the Contact page and footer, needed for Razorpay's website check ([RAZORPAY_SETUP.md](RAZORPAY_SETUP.md) step 3)
+- [ ] Billing server stage 1 on `vaqard-cp` with `cp-setup.sh` (test keys), A records `cp.vaqard` + `errors.vaqard`, webhook, signing key backed up (OWNER_BABY_STEPS B5 quick path)
+- [ ] Flip `CHECKOUT.live` to true once cp.vaqard.vaquah.in takes test payments ([RAZORPAY_SETUP.md](RAZORPAY_SETUP.md) step 28)
+- [ ] International cards activated, purpose code + HS code 85238020 set; LUT filed, then foreign invoices switched to 0% IGST ([RAZORPAY_SETUP.md](RAZORPAY_SETUP.md) Part 4)
+- [ ] Razorpay sample invoice PDF for the website check (control-plane invoice, fictional buyer, real seller details)
+- [ ] Leads to the staff console: same random secret as `CP_LEADS_SECRET` (control plane) and `VAQARD_LEADS_SECRET` + `VAQARD_LEADS_URL` (vaqard.vaquah.in only); turn on `contact_sales` there ([RAZORPAY_SETUP.md](RAZORPAY_SETUP.md) step 15)
+- [ ] Demo reviewer account on staging only, deactivated after Razorpay approves ([RAZORPAY_SETUP.md](RAZORPAY_SETUP.md) step 10)
 - [ ] Trial length and what happens when it ends
 
 ## 5. CI/CD and security
@@ -109,6 +117,8 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 - [x] CI: Trivy container scan (fixable HIGH/CRITICAL fail), OWASP ZAP baseline against the running app (`.zap/rules.tsv`), real ClamAV EICAR test
 - [x] Malware scan of uploads (ClamAV clamd, fail closed, `malware_blocked` audit; `deploy/docker-compose.clamav.yml`, `test_malware.py`)
 - [ ] vaqard.vaquah.in: add `-f deploy/docker-compose.clamav.yml` to the compose command (needs ~1.5 GB RAM free), upload a test file
+- [x] Auto-deploy on merge built: `.github/workflows/deploy.yml` + `deploy/vaqard-deploy.sh` (forced-command key on the runner, health check after)
+- [x] Auto-deploy on (8 Dec): key bound on the server, test deploy of 38673a4 passed, site shows Vaqard
 - [x] Staging setup documented: `deploy/staging.env.example`, [runbooks/staging.md](runbooks/staging.md)
 - [ ] Staging server: second Oracle VM + `staging.vaqard` A record at Hostinger, then ZAP full scan against it
 - [ ] External security test (VAPT) by an outside firm against staging (owner picks a CERT-In empanelled firm)
@@ -144,6 +154,11 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 <!-- doc-log:start -->
 ## Log
 
+- 2026-12-09 00:19 IST · Billing server: one-command stage-1 setup (cp-setup.sh) and owner quick path
+- 2026-12-08 22:55 IST · Staff console Leads: website enquiries matched to payments
+- 2026-12-08 22:33 IST · Pricing: yearly discount badges, Buy now to the Razorpay checkout, Razorpay setup guide
+- 2026-12-08 22:20 IST · Docs: auto-deploy is on, site shows Vaqard
+- 2026-12-08 09:04 IST · Auto-deploy vaqard.vaquah.in after green CI on main
 - 2026-12-07 23:21 IST · Docs: CI runner live on vaqard-ci, private-mode variables set
 - 2026-12-07 03:52 IST · Close security and ops gaps: malware scan, off-server backups, restore drill, CI scans, staging
 - 2026-12-07 03:46 IST · Approved prices: under-50 Starter, Basic rename, costing re-check, CI private mode (#34)

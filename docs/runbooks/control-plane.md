@@ -1,6 +1,6 @@
 # Runbook: control plane (deploy, operate, recover)
 
-<!-- doc-log:updated -->_Last updated 2026-12-07 03:35 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
+<!-- doc-log:updated -->_Last updated 2026-12-09 00:19 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
 
 Code: [control-plane/](../../control-plane/README.md). Decisions: [ADR 0016–0022](../adr/README.md).
 
@@ -25,6 +25,9 @@ Code: [control-plane/](../../control-plane/README.md). Decisions: [ADR 0016–00
    server (`key_file=/srv/secrets/oci/oci_api_key.pem` inside `config`).
 
 ## 2. Deploy the control plane
+Quick path: `control-plane/deploy/cp-setup.sh` does everything in this section on a fresh Ubuntu 24.04 VM (Docker,
+firewall, read-only deploy key, generated secrets, hidden prompts for the provider keys, signing key, first staff
+owner). Owner steps: [OWNER_BABY_STEPS.md](../OWNER_BABY_STEPS.md) B5 "Quick path". By hand:
 On a small server (Oracle Always Free Arm is enough to start), with DNS `cp.vaqard.vaquah.in` and
 `errors.vaqard.vaquah.in` pointing to it:
 ```bash
@@ -96,9 +99,33 @@ for `CP_REGISTRY_TOKEN`.
 - If the control plane is down: running company servers keep working; sleeping ones can't be woken until it is back;
   licences stay valid 14 days.
 
+## Looking up customers
+
+The everyday view is the staff console, `https://cp.vaqard.vaquah.in/staff` (password + authenticator code):
+- **Customers**: every company that signed up, with plan, employees, stage (pending = signed up but not paid) and the
+  server. Search by name, workspace, GSTIN or any contact email. Click a company for payments, invoices, renewals,
+  AutoPay, credits and its lifecycle log.
+- **Leads**: "Get started" enquiries from the website, each marked **paid**, **signed up, not paid** or **enquiry
+  only** by matching its email to a company's contacts. Needs `CP_LEADS_SECRET` here and the same value as
+  `VAQARD_LEADS_SECRET` (with `VAQARD_LEADS_URL=https://cp.vaqard.vaquah.in/hooks/lead`) on vaqard.vaquah.in.
+- **Revenue** and **Export to Excel** (owner and finance roles): everything in one workbook.
+
+Raw tables, read-only, only when the console can't answer something. The database (PostgreSQL) has no open port, so
+go through SSH:
+```
+ssh vaqard-cp
+cd ~/vaqard/control-plane/deploy    # wherever you cloned the repo in §2
+docker compose exec postgres psql -U control control -c "SET default_transaction_read_only = on;" -c "\dt"
+```
+Useful tables: `companies`, `contacts`, `subscriptions`, `orders`, `invoices`, `leads`, `servers`. Example:
+`SELECT c.name, s.plan, s.stage, s.period_end FROM companies c JOIN subscriptions s ON s.company_id = c.id;`
+Never edit rows by hand: the ledgers are append-only and the console logs every staff action.
+
 <!-- doc-log:start -->
 ## Log
 
+- 2026-12-09 00:19 IST · Billing server: one-command stage-1 setup (cp-setup.sh) and owner quick path
+- 2026-12-08 22:55 IST · Staff console Leads: website enquiries matched to payments
 - 2026-12-07 03:35 IST · Docs: time-stamp every md, production-readiness audit, next features
 - 2026-12-07 02:35 IST · Control plane: staff set up their authenticator in the browser from an emailed link
 - 2026-12-07 02:10 IST · Control plane: nightly encrypted backups of company servers [skip ci]

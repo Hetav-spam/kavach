@@ -37,8 +37,20 @@ export const SITE_JS = `(() => {
       const period = b.dataset.billing;
       for (const o of $$("[data-billing]")) o.setAttribute("aria-pressed", String(o === b));
       for (const p of $$("[data-monthly]")) p.textContent = p.dataset[period];
+      for (const el of $$("[data-yearly-only]")) el.hidden = period !== "yearly";
+      for (const el of $$("[data-monthly-only]")) el.hidden = period !== "monthly";
+      // Buy now carries the chosen billing period to the checkout.
+      for (const a of $$("[data-buy-live]")) {
+        const u = new URL(a.href);
+        u.searchParams.set("cycle", period);
+        a.href = u.toString();
+      }
     });
   }
+  // Contact form: "Get started" on a plan card opens it with that plan chosen.
+  const wanted = new URLSearchParams(location.search).get("plan");
+  const planSelect = document.querySelector("[data-contact] select[name=plan]");
+  if (wanted && planSelect && Array.from(planSelect.options).some((o) => o.value === wanted)) planSelect.value = wanted;
   const needsApi = $$("[data-exp]").length || document.querySelector("[data-contact]");
   if (!needsApi) return;
   fetch("/api/config").then((r) => (r.ok ? r.json() : null)).then((cfg) => {

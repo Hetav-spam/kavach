@@ -86,6 +86,11 @@ a.kv-feature:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2p
 .kv-billing{display:inline-flex;gap:4px;padding:4px;border:1px solid var(--border);border-radius:var(--radius-full);background:var(--surface);margin-bottom:28px}
 .kv-billing-opt{border:0;background:none;padding:8px 18px;border-radius:var(--radius-full);font:600 14px/20px var(--font-sans);color:var(--ink-2);cursor:pointer}
 .kv-billing-opt[aria-pressed="true"]{background:var(--primary);color:var(--on-primary)}
+.kv-billing-off{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:var(--radius-full);background:var(--success-soft);color:var(--success);font:600 12px/18px var(--font-sans)}
+.kv-billing-opt[aria-pressed="true"] .kv-billing-off{background:var(--on-primary);color:var(--primary)}
+.kv-price-was{font-size:16px;color:var(--ink-muted)}
+.kv-plan p.kv-plan-off{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;font-size:14px;line-height:22px}
+.kv-plan-buy{margin-top:auto;justify-content:center}
 .kv-plans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
 .kv-plan{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-xl);padding:28px;display:flex;flex-direction:column;gap:10px}
 .kv-plan--featured{border:2px solid var(--accent);box-shadow:var(--shadow-md)}

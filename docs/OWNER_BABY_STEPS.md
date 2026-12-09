@@ -1,6 +1,6 @@
 # Owner baby steps: every task left before and after go-live
 
-<!-- doc-log:updated -->_Last updated 2026-12-07 04:40 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
+<!-- doc-log:updated -->_Last updated 2026-12-09 00:19 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
 
 Every remaining owner task, one click or command at a time, in the order to do them. The short version, with the
 reasons, is in [OWNER_SETUP_GUIDE.md](OWNER_SETUP_GUIDE.md). Tick progress in [LAUNCH_CHECKLIST.md](LAUNCH_CHECKLIST.md).
@@ -113,6 +113,29 @@ when the server has 2 GB of free RAM. Without it, uploads still work but aren't 
 ```
 ssh vaqard 'cd /opt/kavach && F=$(cat .compose-files 2>/dev/null || echo "-f docker-compose.yml -f deploy/docker-compose.prod.yml") && sudo docker compose $F up -d && sudo docker compose $F ps'
 ```
+
+### A4b. Turn on auto-deploy (every merge to main goes live by itself)
+After this, nobody runs A4 again: when CI passes on main, the runner on vaqard-ci logs in to the server with its own
+key and runs one fixed command (pull main, rebuild). That key can do nothing else, and it never goes into GitHub.
+Do A4 first. Step 1 pulls the latest main itself, so it also works if A4 ran before auto-deploy was merged.
+
+1. In Terminal on your Mac (one command; it makes the key on vaqard-ci and binds it on the server):
+```
+PUB=$(ssh -i ~/.ssh/vaqard-ci.key ubuntu@130.210.61.207 'test -f ~/.ssh/vaqard-deploy || ssh-keygen -q -t ed25519 -N "" -C vaqard-ci-deploy -f ~/.ssh/vaqard-deploy; cat ~/.ssh/vaqard-deploy.pub') && ssh vaqard "cd /opt/kavach && sudo git pull --ff-only && sudo install -m 755 deploy/vaqard-deploy.sh /usr/local/bin/vaqard-deploy && echo 'restrict,command=\"sudo /usr/local/bin/vaqard-deploy\" $PUB' >> ~/.ssh/authorized_keys && echo bound"
+```
+   It should print `bound`.
+2. Test it (this runs a real deploy, 5–10 minutes):
+```
+ssh -i ~/.ssh/vaqard-ci.key ubuntu@130.210.61.207 'ssh -T -i ~/.ssh/vaqard-deploy -o StrictHostKeyChecking=accept-new ubuntu@vaqard.vaquah.in'
+```
+   The last line should be `deployed <commit>`. If it hangs and says "Connection timed out", the server's firewall
+   blocks vaqard-ci: Oracle → kavach-prod → Subnet → Security list → Add ingress rule: source `130.210.61.207/32`,
+   TCP, port 22. Then run the test again.
+3. Tell Claude "auto-deploy on". From then on, every merge is live about 10 minutes after CI goes green
+   (GitHub → Actions → Deploy shows each run).
+
+To turn it off: on vaqard-ci run `rm ~/.ssh/vaqard-deploy` (the Deploy job then skips), or delete the
+`restrict,command=...` line from `~/.ssh/authorized_keys` on the server.
 
 ### A5. First admin sign-in: Recovery Kit
 1. Open https://vaqard.vaquah.in/app in a private window and sign in with your admin account.
@@ -254,6 +277,9 @@ https://www.docker.com/products/docker-desktop and open it once.
 If you'd rather not click, sign in and tell Claude "set up the monitor". It can do steps 2–4 in Chrome.
 
 ### B4. Razorpay account, KYC and keys
+**Fuller version:** [RAZORPAY_SETUP.md](RAZORPAY_SETUP.md) has all 30 Razorpay steps, including international
+cards and the reviewer test account. Follow it where the two differ.
+
 Razorpay checks the website during KYC. Before you start, make sure the live site shows Privacy, Terms, Refund
 policy, Contact and prices (see B7, then ask Claude to publish the prices).
 1. Open https://dashboard.razorpay.com/signup and sign up with the **Harkeswanen** business email.
@@ -277,6 +303,51 @@ policy, Contact and prices (see B7, then ask Claude to publish the prices).
 7. The webhook is set up in B5 step 9, once the control plane is running.
 
 ### B5. Control plane (sign-up, payments, servers per company) with GlitchTip
+
+**Quick path, stage 1 (about 30 minutes): billing server live in Razorpay test mode.** Sign-up, payments, invoices,
+the staff console and Leads work after this. Creating company servers waits for steps 1–5 below (Oracle Pay As You
+Go). Have ready: Razorpay test Key ID + secret (RAZORPAY_SETUP.md step 14), a Resend API key named `vaqard-control`
+(resend.com → API keys → Create, **Sending access**), and your GST state code.
+1. **Server**: Oracle → ☰ → **Compute** → **Instances** → **Create instance**. Name `vaqard-cp`, image **Canonical
+   Ubuntu 24.04**, shape **Ampere** `VM.Standard.A1.Flex` with 1 OCPU and 6 GB (Always Free). Networking: pick the
+   **same VCN and public subnet as the `kavach` server** (ports 80 and 443 are already open there), public IPv4 on.
+   SSH keys: **Generate a key pair for me** → **Save private key**. Click **Create**, wait for **Running**, copy the
+   **Public IP address**.
+2. **DNS**: Hostinger → **Domains** → `vaquah.in` → **DNS / Nameservers** → **Add record** twice: type **A**, name
+   `cp.vaqard`, points to the IP; type **A**, name `errors.vaqard`, same IP. TTL default.
+3. **SSH name**: in Terminal (replace `KEYFILE` and `IP`):
+   ```
+   mv ~/Downloads/KEYFILE ~/.ssh/vaqard-cp.key && chmod 600 ~/.ssh/vaqard-cp.key
+   printf 'Host vaqard-cp\n  HostName IP\n  User ubuntu\n  IdentityFile ~/.ssh/vaqard-cp.key\n' >> ~/.ssh/config
+   ssh vaqard-cp 'echo connected'
+   ```
+4. **Webhook secret**: run `openssl rand -hex 32` and keep the line in Notes for steps 5 and 6.
+5. **Setup script** (needs PR 47 merged, so the website server has the script; it asks for the values above with the typing hidden):
+   ```
+   ssh vaqard 'cat /opt/kavach/control-plane/deploy/cp-setup.sh' | ssh vaqard-cp 'cat > cp-setup.sh'
+   ssh -t vaqard-cp 'sudo bash cp-setup.sh'
+   ```
+   1. It prints a GitHub **deploy key** (a public key, safe to share). Add it at
+      https://github.com/Hetav-spam/vaqard/settings/keys → **Add deploy key**, title `vaqard-cp`, write access
+      **off**, or send the line to Claude to add. Press Enter.
+   2. Answer the questions. Enter skips one; run the script again later to fill it.
+   3. At the end, a staff console setup link is emailed to you: open it, scan the QR code with your authenticator app
+      and set a password.
+6. **Razorpay webhook** (test mode): RAZORPAY_SETUP.md step 17 with the line from step 4.
+7. **Check**: https://cp.vaqard.vaquah.in/healthz shows `{"ok":true}`, then do the test purchase (RAZORPAY_SETUP.md
+   step 18).
+8. **Leads link** to the website, without showing the secret on screen:
+   ```
+   ssh vaqard-cp 'sudo grep ^CP_LEADS_SECRET= /opt/vaqard-cp/control-plane/deploy/control.env' | sed 's/^CP_/VAQARD_/' | ssh vaqard 'sudo tee -a /opt/kavach/.env >/dev/null'
+   ssh vaqard 'echo VAQARD_LEADS_URL=https://cp.vaqard.vaquah.in/hooks/lead | sudo tee -a /opt/kavach/.env >/dev/null'
+   ```
+   Then add `contact_sales` to `VAQARD_FEATURES=` and set `VAQARD_SALES_EMAIL=` with `ssh -t vaqard 'sudo nano
+   /opt/kavach/.env'`, and run the **restart command**.
+9. **Back up** the signing key to the encrypted USB:
+   `ssh vaqard-cp 'sudo cat /opt/vaqard-cp/control-plane/deploy/secrets/signing_key.pem' > /Volumes/<USB>/vaqard-cp-signing_key.pem`
+10. Tell Claude "billing server is up". It switches the website buttons to **Buy now** (RAZORPAY_SETUP.md step 28).
+
+**Full setup (stage 2):** steps 1–10 below add Oracle Pay As You Go, so paid sign-ups get their own server.
 This is the biggest step. Budget an afternoon, or do steps 1–4 and let Claude walk you through the rest live.
 1. **Oracle Pay As You Go**:
    1. Click ☰ → **Billing & Cost Management** → **Upgrade and manage payment** → **Upgrade to Pay As You Go**, and add
@@ -377,5 +448,9 @@ Book a CERT-In empanelled firm after the first customers. Point them at the stag
 <!-- doc-log:start -->
 ## Log
 
+- 2026-12-09 00:19 IST · Billing server: one-command stage-1 setup (cp-setup.sh) and owner quick path
+- 2026-12-08 22:33 IST · Pricing: yearly discount badges, Buy now to the Razorpay checkout, Razorpay setup guide
+- 2026-12-08 09:05 IST · Docs: A4b pulls main before installing the deploy script
+- 2026-12-08 09:04 IST · Auto-deploy vaqard.vaquah.in after green CI on main
 - 2026-12-07 04:40 IST · Docs: owner baby steps for every remaining go-live task
 <!-- /doc-log:end -->
