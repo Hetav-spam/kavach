@@ -17,7 +17,9 @@ RUN pnpm --filter @vaqard/web build
 FROM mirror.gcr.io/library/python:3.12-slim AS api
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
     VAQARD_DATA_DIR=/data VAQARD_WEB_DIST=/app/web VAQARD_MASTER_KEY_FILE=/run/secrets/master_key
-RUN apt-get update \
+# CI passes today's date so a cached layer on the self-hosted runner can't hide Debian security fixes from Trivy.
+ARG APT_REFRESH=
+RUN echo "apt refresh ${APT_REFRESH}" && apt-get update \
  && apt-get upgrade -y --no-install-recommends \
  && apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-eng fonts-dejavu-core \
  && rm -rf /var/lib/apt/lists/* \
