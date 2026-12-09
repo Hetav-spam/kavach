@@ -1,6 +1,6 @@
 # Vaqard documentation
 
-<!-- doc-log:updated -->_Last updated 2026-12-07 04:49 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
+<!-- doc-log:updated -->_Last updated 2026-12-08 22:33 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
 
 Vaqard (formerly Kavach) is the encrypted HR document vault sold by **Harkeswanen**: one server and one master key per
 company. Code identifiers say `vaqard` too (`VAQARD_*` settings, `apps/api/vaqard/`); old `KAVACH_*` settings are still
@@ -39,6 +39,7 @@ owns it in the same PR. Each doc below names its trigger.
 | Doc | What it holds | Update when |
 |---|---|---|
 | [PRODUCTION_READINESS.md](PRODUCTION_READINESS.md) | Dated audits: what is built, owner steps left, security and ops gaps | Before each launch decision (new dated section) |
+| [RAZORPAY_SETUP.md](RAZORPAY_SETUP.md) | Razorpay in 30 baby steps: KYC, test mode, international cards, go live | A Razorpay step changes |
 | [OWNER_BABY_STEPS.md](OWNER_BABY_STEPS.md) | Every remaining owner task, one click or command at a time | An owner step is added or done |
 | [OWNER_SETUP_GUIDE.md](OWNER_SETUP_GUIDE.md) | Every manual step only the owner can do (accounts, keys, DNS) | A PR creates an owner step |
 | [LAUNCH_CHECKLIST.md](LAUNCH_CHECKLIST.md) | Everything before a paying company; ticked only when verified | A PR creates something to do before production |
@@ -59,6 +60,7 @@ behind later decisions.
 <!-- doc-log:start -->
 ## Log
 
+- 2026-12-08 22:33 IST · Pricing: yearly discount badges, Buy now to the Razorpay checkout, Razorpay setup guide
 - 2026-12-07 04:49 IST · Docs index: readiness audit and owner baby steps as table rows
 - 2026-12-07 03:35 IST · Docs: time-stamp every md, production-readiness audit, next features
 - 2026-12-07 03:08 IST · Docs: follow-up for PRs 28, 30 and 31 (control plane, passphrase kit)

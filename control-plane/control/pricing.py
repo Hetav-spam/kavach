@@ -152,6 +152,7 @@ def after_hours_units(seconds: float, plan: Plan) -> int:
 
 
 # GST state codes (place of supply). Kept short: code -> name.
+OUTSIDE_INDIA = "96"
 STATES = {
     "01": "Jammu and Kashmir", "02": "Himachal Pradesh", "03": "Punjab", "04": "Chandigarh", "05": "Uttarakhand",
     "06": "Haryana", "07": "Delhi", "08": "Rajasthan", "09": "Uttar Pradesh", "10": "Bihar", "11": "Sikkim",
@@ -160,4 +161,7 @@ STATES = {
     "24": "Gujarat", "26": "Dadra and Nagar Haveli and Daman and Diu", "27": "Maharashtra", "29": "Karnataka",
     "30": "Goa", "31": "Lakshadweep", "32": "Kerala", "33": "Tamil Nadu", "34": "Puducherry",
     "35": "Andaman and Nicobar Islands", "36": "Telangana", "37": "Andhra Pradesh", "38": "Ladakh",
+    # GST portal code for a buyer outside India (export of services). IGST 18% is charged, like any inter-state
+    # sale, until Harkeswanen files a Letter of Undertaking and the CA confirms zero-rating (RAZORPAY_SETUP.md).
+    OUTSIDE_INDIA: "Outside India (export)",
 }

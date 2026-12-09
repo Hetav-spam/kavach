@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
+import re
 
 from sqlalchemy import func, select
 
@@ -44,6 +45,21 @@ def test_gst_split_by_place_of_supply():
     assert (t.cgst, t.sgst, t.igst, t.total) == (900, 900, 0, 11800)
     t = tax(10000, "27", "29")
     assert (t.cgst, t.sgst, t.igst, t.total) == (0, 0, 1800, 11800)
+
+
+def test_buyer_outside_india_pays_igst_and_has_no_gstin(client, env):
+    t = tax(10000, "27", "96")
+    assert (t.cgst, t.sgst, t.igst, t.total) == (0, 0, 1800, 11800)
+    r = client.post("/signup", data={**SIGNUP, "state": "96", "gstin": "27AAAAA0000A1Z5"})
+    assert r.status_code == 400 and "outside India" in r.text
+    assert signup(client, env, state="96", gstin="")
+
+
+def test_buy_now_link_preselects_plan_and_cycle(client):
+    html = client.get("/signup?plan=small&cycle=monthly").text
+    assert re.search(r'value="small"\s+checked', html)
+    assert re.search(r'value="monthly"\s+selected', html)
+    assert re.search(r'value="yearly"\s+selected', client.get("/signup?plan=small&cycle=weekly").text)
 
 
 def test_signup_creates_no_server_until_paid(client, env):

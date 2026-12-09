@@ -259,6 +259,20 @@ backups = Table(
     Column("finished_at", TS, nullable=True),
 )
 
+leads = Table(
+    "leads", md,                                           # website "Get started" enquiries, sent by the site
+    Column("id", ID, primary_key=True, autoincrement=True),
+    Column("source_id", String(80), nullable=False, unique=True),  # site + its lead number: a resend is ignored
+    Column("ts", TS, nullable=False),
+    Column("name", String(200), nullable=False),
+    Column("email", String(254), nullable=False, index=True),
+    Column("company", String(200), nullable=False),
+    Column("employees", Integer, nullable=False),
+    Column("phone", String(20), nullable=False, default=""),
+    Column("plan", String(20), nullable=False),
+    Column("message", Text, nullable=False, default=""),
+)
+
 webhook_events = Table(
     "webhook_events", md,
     Column("id", String(80), primary_key=True),            # gateway event id: replays are ignored

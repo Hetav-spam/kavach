@@ -149,6 +149,29 @@ def test_sales_lead_is_stored_and_emailed_to_sales_only(client, outbox):
     assert client.get("/api/sales/leads", headers=login(client, "hr.ops")).status_code == 403
 
 
+def test_sales_lead_is_copied_signed_to_the_staff_console(tmp_path, outbox, monkeypatch):
+    import hashlib
+    import hmac
+    import json
+
+    from vaqard import sales
+    sent = []
+
+    class Ok:
+        status_code = 200
+    monkeypatch.setattr(sales.httpx, "post", lambda url, content, headers, timeout: sent.append(
+        (url, content, headers)) or Ok())
+    c = TestClient(create_app(_settings(tmp_path, OPS, **MAIL, leads_url="https://cp.example/hooks/lead",
+                                        leads_secret="s3cret")))
+    assert c.post("/api/sales/contact", json=LEAD).status_code == 204
+    [(url, body, headers)] = sent
+    lead = json.loads(body)
+    assert url == "https://cp.example/hooks/lead" and lead["source_id"] == "hr.example#1"
+    assert lead["email"] == "meera@acme.example" and lead["plan"] == "enterprise"
+    assert headers["X-Vaqard-Signature"] == hmac.new(b"s3cret", body, hashlib.sha256).hexdigest()
+    assert not sales.forward(_settings(tmp_path, OPS), lead)  # off unless both settings are set
+
+
 def test_sales_bots_and_floods_are_stopped(client, outbox):
     assert client.post("/api/sales/contact", json={**LEAD, "website": "http://spam"}).status_code == 204
     assert client.post("/api/sales/contact", json={**LEAD, "started_at": time.time() * 1000}).status_code == 204

@@ -1,9 +1,11 @@
 """Public sign-up, checkout and the gateway webhook, plus the company owner's billing page."""
 from __future__ import annotations
 
+import hashlib
+import hmac
 import json
 import logging
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
@@ -13,7 +15,7 @@ from sqlalchemy import select
 from . import auth, autopay, billing, credits, hours, lifecycle
 from .billing import BillingError, Checkout
 from .core import EMAIL, company, emails, log_event, subscription
-from .db import (aware, companies, contacts, credit_ledger, invoices, servers, subscriptions, utcnow,
+from .db import (aware, companies, contacts, credit_ledger, invoices, leads, servers, subscriptions, utcnow,
                  webhook_events)
 from .fleet import start
 from .gateway import GatewayError
@@ -46,8 +48,10 @@ def signing_key(c: C) -> Response:
 # -- sign-up -------------------------------------------------------------------------------------------------------
 
 @router.get("/signup")
-def signup_form(request: Request, plan: str = "business") -> Response:
-    return page(request, "signup.html", form={"plan": plan if plan in PLANS else "business", "cycle": "yearly",
+def signup_form(request: Request, plan: str = "business", cycle: str = "yearly") -> Response:
+    """The website's Buy now buttons link here with the plan and the billing period chosen on the pricing toggle."""
+    return page(request, "signup.html", form={"plan": plan if plan in PLANS else "business",
+                                              "cycle": cycle if cycle in ("monthly", "yearly") else "yearly",
                                               "state": "", "office_hours": hours.DEFAULT}, error="")
 
 
@@ -101,6 +105,36 @@ def checkout_return(request: Request, c: C, razorpay_order_id: Annotated[str, Fo
                          "owner a one-time setup link as soon as it is ready.")
     return page(request, "message.html", title="Payment received", text="Thank you. Your invoice is on the billing "
                 "page.", link="/billing")
+
+
+LEAD_MAX_AGE = 600  # seconds: an old signed body can't be replayed later
+
+
+@router.post("/hooks/lead")
+async def lead_hook(request: Request, c: C) -> Response:
+    """A "Get started" enquiry from the website, signed with the shared CP_LEADS_SECRET (HMAC-SHA256 of the body)."""
+    body = await request.body()
+    if not c.s.leads_secret or len(body) > 8192:
+        raise HTTPException(404)
+    mac = hmac.new(c.s.leads_secret.encode(), body, hashlib.sha256).hexdigest()
+    if not hmac.compare_digest(mac, request.headers.get("x-vaqard-signature", "")):
+        raise HTTPException(400, "bad signature")
+    try:
+        d = json.loads(body)
+        sent = datetime.fromtimestamp(float(d["sent_at"]), timezone.utc)
+        row = {"source_id": str(d["source_id"])[:80], "name": str(d["name"])[:200],
+               "email": str(d["email"]).strip().lower()[:254], "company": str(d["company"])[:200],
+               "employees": int(d["employees"]), "phone": str(d.get("phone", ""))[:20],
+               "plan": str(d.get("plan", ""))[:20], "message": str(d.get("message", ""))[:2000]}
+    except (KeyError, TypeError, ValueError):
+        raise HTTPException(422, "bad lead") from None
+    if abs((utcnow() - sent).total_seconds()) > LEAD_MAX_AGE:
+        raise HTTPException(400, "stale")
+    with c.engine.begin() as conn:
+        if conn.execute(select(leads.c.id).where(leads.c.source_id == row["source_id"])).first():
+            return JSONResponse({"ok": True, "duplicate": True})
+        conn.execute(leads.insert().values(ts=sent, **row))
+    return JSONResponse({"ok": True})
 
 
 @router.post("/webhooks/razorpay")

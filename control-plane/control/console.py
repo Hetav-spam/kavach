@@ -16,7 +16,7 @@ from sqlalchemy import func, or_, select
 
 from . import auth, backups, credits, hours
 from .core import company, log_event, subscription
-from .db import (aware, companies, contacts, credit_ledger, invoices, lifecycle_events, notifications, orders,
+from .db import (aware, companies, contacts, credit_ledger, invoices, leads, lifecycle_events, notifications, orders,
                  server_sessions, servers, staff, staff_audit, subscriptions, utcnow)
 from .pricing import PLANS, monthly_subtotal
 from .web import Ctx, client_ip, ctx, limit, page, require_csrf, set_cookie
@@ -191,6 +191,31 @@ def customers(request: Request, c: C, q: str = "") -> Response:
                                   companies.c.gstin.like(like.upper()), companies.c.id.in_(ids)))
         rows = conn.execute(stmt.limit(500)).all()
     return page(request, "staff_customers.html", who=who, rows=rows, q=q, csrf=_csrf(request, c))
+
+
+@router.get("/leads")
+def leads_page(request: Request, c: C, q: str = "") -> Response:
+    """Website enquiries, each matched by email to a company that signed up: paid, not paid yet, or enquiry only."""
+    who = me(request, c)
+    audit(c, request, who, "view", "leads", q=q[:100])
+    with c.engine.connect() as conn:
+        stmt = select(leads).order_by(leads.c.ts.desc())
+        if q:
+            like = f"%{q.strip().lower()}%"
+            stmt = stmt.where(or_(func.lower(leads.c.company).like(like), leads.c.email.like(like)))
+        rows = conn.execute(stmt.limit(500)).all()
+        emails = {r.email for r in rows}
+        matches = {}
+        if emails:
+            for m in conn.execute(select(func.lower(contacts.c.email).label("email"), companies.c.id, companies.c.name,
+                                         subscriptions.c.stage)
+                                  .join(companies, companies.c.id == contacts.c.company_id)
+                                  .join(subscriptions, subscriptions.c.company_id == companies.c.id)
+                                  .where(func.lower(contacts.c.email).in_(emails))):
+                best = matches.get(m.email)
+                if best is None or (best.stage == "pending" and m.stage != "pending"):
+                    matches[m.email] = m
+    return page(request, "staff_leads.html", who=who, rows=rows, matches=matches, q=q, csrf=_csrf(request, c))
 
 
 @router.get("/customers/{cid}")

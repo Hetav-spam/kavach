@@ -20,7 +20,7 @@ from .core import EMAIL, GSTIN, add_months, company, emails, fy, log_event, subs
 from .db import (aware, companies, contacts, invoices, next_counter, orders, servers, subscriptions, utcnow)
 from .gateway import GatewayError, Razorpay
 from .mailer import Mailer, notify
-from .pricing import (CREDIT_PACKS, MONTHS, PLANS, STATES, Plan, billable_seats, check_seats, period_subtotal,
+from .pricing import (CREDIT_PACKS, MONTHS, OUTSIDE_INDIA, PLANS, STATES, Plan, billable_seats, check_seats, period_subtotal,
                       prorate, rupees, tax)
 
 IST = ZoneInfo("Asia/Kolkata")
@@ -86,6 +86,8 @@ def start_signup(engine: Engine, s: Settings, gw: Razorpay, f: dict) -> Checkout
     if state not in STATES:
         raise BillingError("Choose your state (GST place of supply)")
     gstin = str(f.get("gstin", "")).strip().upper()
+    if gstin and state == OUTSIDE_INDIA:
+        raise BillingError("Leave GSTIN empty for a company outside India")
     if gstin and (not GSTIN.match(gstin) or gstin[:2] != state):
         raise BillingError("GSTIN does not look right for the chosen state")
     always_on = bool(f.get("always_on")) and plan.sleeps

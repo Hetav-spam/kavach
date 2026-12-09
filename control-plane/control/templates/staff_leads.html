@@ -1,0 +1,11 @@
+{% extends "staff_base.html" %}{% block title %}Leads{% endblock %}
+{% block body %}
+<h1>Leads</h1>
+<p class="note">"Get started" enquiries from the website. Status matches the enquiry's email to a company that signed up.</p>
+<form method="get" class="row card"><div><input name="q" value="{{ q }}" placeholder="Company or email" aria-label="Search"></div><div><button>Search</button></div></form>
+<div class="card"><table><tr><th>When</th><th>Company</th><th>Contact</th><th>Employees</th><th>Plan asked</th><th>Status</th></tr>
+{% for r in rows %}{% set m = matches.get(r.email) %}<tr><td>{{ r.ts|ist('%d %b %Y %H:%M') }}</td><td>{{ r.company }}{% if r.message %}<br><span class="note">{{ r.message|truncate(120) }}</span>{% endif %}</td><td>{{ r.name }}<br><span class="note">{{ r.email }}{% if r.phone %} · {{ r.phone }}{% endif %}</span></td><td>{{ r.employees }}</td><td>{{ PLANS[r.plan].name if r.plan in PLANS else r.plan }}</td>
+<td>{% if m and m.stage != 'pending' %}<span class="pill active">paid</span> <a href="/staff/customers/{{ m.id }}">{{ m.name }}</a>{% elif m %}<span class="pill pending">signed up, not paid</span> <a href="/staff/customers/{{ m.id }}">{{ m.name }}</a>{% else %}<span class="pill">enquiry only</span>{% endif %}</td></tr>
+{% else %}<tr><td colspan="6" class="note">No leads yet.</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

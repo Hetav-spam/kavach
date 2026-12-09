@@ -1,6 +1,6 @@
 # Pricing (current proposal)
 
-<!-- doc-log:updated -->_Last updated 2026-12-07 03:46 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
+<!-- doc-log:updated -->_Last updated 2026-12-08 22:33 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
 
 **Status: approved by the owner on 6 Dec (21:47); the website shows them once `PRICING.published` is flipped** (`PRICING.published` in
 `apps/web/src/site/content.ts`). Ex-GST, billed per employee plus a monthly server fee. Target: **50–60% profit after
@@ -19,6 +19,9 @@ worst case; the business as a whole passes 50% from about 25 customers worst cas
 Starter has the highest per-employee price so that the smallest company earns the same worst-case profit percentage
 as Basic at 50 (owner, 6 Dec). From 14 employees, Basic billed for 50 costs less, and the sign-up page says so.
 Control-plane keys never change: `small` = Starter, `starter` = Basic.
+
+Yearly discount off the monthly rate, rounded down on the website: Starter 11%, Basic 10%, Business 12%, Enterprise 11%,
+Enterprise Plus 9%; the toggle says "Up to 12% off". Companies outside India pay in rupees by international card.
 
 Extras: Always-on add-on (Starter and Basic ₹1,799, Business ₹3,499 a month); after-hours credits, 1 credit = ₹1 (Starter and Basic
 0.5/min, Business 1/min; packs ₹500 / ₹2,000 / ₹5,000, monthly cap at the Always-on price); storage +100 GB ₹799/month;
@@ -55,6 +58,7 @@ Update this page in the PR that changes any price, server size, AI model or cost
 <!-- doc-log:start -->
 ## Log
 
+- 2026-12-08 22:33 IST · Pricing: yearly discount badges, Buy now to the Razorpay checkout, Razorpay setup guide
 - 2026-12-07 03:46 IST · Approved prices: under-50 Starter, Basic rename, costing re-check, CI private mode (#34)
 - 2026-12-07 03:35 IST · Docs: time-stamp every md, production-readiness audit, next features
 - 2026-12-06 23:09 IST · Docs: full project doc set for Vaqard (ADRs, data map, OWASP review, owner guide, roadmap, pricing, runbooks)

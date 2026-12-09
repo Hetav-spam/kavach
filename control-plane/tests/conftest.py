@@ -27,6 +27,7 @@ from control.signing import Signer, generate  # noqa: E402
 from control.web import Ctx  # noqa: E402
 
 KEY_SECRET, WEBHOOK_SECRET = "test_key_secret", "test_webhook_secret"
+LEADS_SECRET = "test_leads_secret"
 
 
 class FakeCloud:
@@ -157,7 +158,8 @@ def env(tmp_path):  # noqa: ANN001, ANN201
     s = Settings(database_url=url, public_url="https://cp.example.test", secret_key="x" * 40,
                  signing_key_file=str(key), cell_domain="vault.example.test", env="test", seller_state="27",
                  seller_gstin="27ABCDE1234F1Z5", razorpay_key_id="rzp_test_1", razorpay_key_secret=KEY_SECRET,
-                 razorpay_webhook_secret=WEBHOOK_SECRET, install_image="ghcr.io/example/vaqard:1",
+                 razorpay_webhook_secret=WEBHOOK_SECRET, leads_secret=LEADS_SECRET,
+                 install_image="ghcr.io/example/vaqard:1",
                  agent_image="ghcr.io/example/agent:1", alert_email="ops@example.test")
     engine = connect(url)
     if engine.dialect.name == "postgresql":
