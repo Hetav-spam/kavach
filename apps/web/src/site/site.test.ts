@@ -38,7 +38,9 @@ describe("website", () => {
       expect(html).toContain(`${off}% off yearly`);
     }
     expect(html).toContain(`Up to ${maxYearlyOff()}% off`);
-    expect(maxYearlyOff()).toBe(12); // Business: 79 -> 69 is 12.66%
+    expect(maxYearlyOff()).toBe(15); // Enterprise Plus: 112 -> 95 is 15.18%
+    const offs = PRICING.plans.map(yearlyOff);
+    expect(offs).toEqual([...offs].sort((a, b) => a - b)); // discount grows with the plan
   });
   it("gives every plan a buy button that goes to the checkout once it is live, else the contact form", () => {
     const html = renderPage(pages.find((p) => p.path === "/pricing")!);

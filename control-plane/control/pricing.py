@@ -34,11 +34,11 @@ class Plan:
 # added the under-50 Starter ("small") on 6 Dec. Starter has the highest per-employee price so that a 10-person
 # company earns the same worst-case profit percentage as Basic at 50 (costing/oracle_per_install.py).
 PLANS: dict[str, Plan] = {
-    "small": Plan("small", "Starter", 16900, 14900, 219900, 10, 49, 1, 4, 50, True, 179900, 50, 0),
+    "small": Plan("small", "Starter", 15900, 14900, 219900, 10, 49, 1, 4, 50, True, 179900, 50, 0),
     "starter": Plan("starter", "Basic", 4900, 4400, 199900, 50, 200, 1, 4, 50, True, 179900, 50, 1),
     "business": Plan("business", "Business", 7900, 6900, 249900, 75, 1000, 2, 8, 100, True, 349900, 100, 2),
-    "enterprise": Plan("enterprise", "Enterprise", 11900, 10500, 0, 300, 3000, 4, 16, 200, False, 0, 0, 3),
-    "enterprise_plus": Plan("enterprise_plus", "Enterprise Plus", 10500, 9500, 0, 1500, 10000, 8, 32, 500, False, 0, 0, 4),
+    "enterprise": Plan("enterprise", "Enterprise", 12300, 10500, 0, 300, 3000, 4, 16, 200, False, 0, 0, 3),
+    "enterprise_plus": Plan("enterprise_plus", "Enterprise Plus", 11200, 9500, 0, 1500, 10000, 8, 32, 500, False, 0, 0, 4),
 }
 
 

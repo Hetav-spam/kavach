@@ -9,11 +9,11 @@ worst case; the business as a whole passes 50% from about 25 customers worst cas
 
 | Plan | For | Per employee (monthly / yearly) | Server fee | Server (Oracle Arm) | Worst-case profit |
 |---|---|---|---|---|---|
-| Starter (new) | under 50 employees, billed for at least 10 | ₹169 / ₹149 | ₹2,199/month | 1 OCPU, 4 GB, sleeps after hours | 63.1% at 10 |
+| Starter (new) | under 50 employees, billed for at least 10 | ₹159 / ₹149 | ₹2,199/month | 1 OCPU, 4 GB, sleeps after hours | 63.1% at 10 |
 | Basic | 50–200 employees, one HR desk | ₹49 / ₹44 | ₹1,999/month | 1 OCPU, 4 GB, sleeps after hours | 62.7% at 50 |
 | Business | 75+, HR across departments | ₹79 / ₹69 | ₹2,499/month | 2 OCPU, 8 GB, sleeps after hours | 60.8% at 75 |
-| Enterprise | 300+, heavy scanning | ₹119 / ₹105 | included | 4 OCPU, 16 GB, always on | 60.1% at 300 |
-| Enterprise Plus | 1,500–10,000 | ₹105 / ₹95 | included | 8 OCPU, 32 GB + Hyderabad standby, 99.9% SLA | 60.5% at 1,500 |
+| Enterprise | 300+, heavy scanning | ₹123 / ₹105 | included | 4 OCPU, 16 GB, always on | 60.1% at 300 |
+| Enterprise Plus | 1,500–10,000 | ₹112 / ₹95 | included | 8 OCPU, 32 GB + Hyderabad standby, 99.9% SLA | 60.5% at 1,500 |
 | Private Cloud | 2,000+ or regulated | yearly licence, quoted | customer's own | customer's cloud or data centre | 60%+ per deal |
 
 Starter has the highest per-employee price so that the smallest company earns the same worst-case profit percentage
