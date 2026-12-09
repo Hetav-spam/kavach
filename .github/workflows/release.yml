@@ -20,7 +20,9 @@ concurrency:
 jobs:
   image:
     name: Build, push and sign
-    runs-on: ubuntu-latest
+    # Private repo: GitHub-hosted minutes are not available, so use the self-hosted runner when CI_MODE is private
+    # (LINUX_RUNNER set, ARM64 like the servers), the same way ci.yml does.
+    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 30
     permissions:
       contents: read
