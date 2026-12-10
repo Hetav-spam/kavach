@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-from sqlalchemy import (JSON, BigInteger, Boolean, Column, DateTime, ForeignKey, Integer, MetaData, String, Table,
+from sqlalchemy import (JSON, inspect, BigInteger, Boolean, Column, DateTime, ForeignKey, Integer, MetaData, String, Table,
                         Text, UniqueConstraint, create_engine, event, text)
 from sqlalchemy.engine import Engine
 
@@ -35,6 +35,8 @@ companies = Table(
     Column("name", String(200), nullable=False),
     Column("gstin", String(15), nullable=False, default=""),
     Column("state", String(2), nullable=False),            # GST place of supply
+    Column("country", String(2), nullable=False, default="IN", server_default="IN"),  # ISO code: price band
+    Column("currency", String(3), nullable=False, default="INR", server_default="INR"),  # INR in India, else USD
     Column("address", Text, nullable=False, default=""),
     Column("status", String(20), nullable=False),          # pending_payment | provisioning | live | deleted
     Column("office_hours", JSON, nullable=False),          # {days:[0..6], start:"09:00", end:"19:00", tz, holidays:[]}
@@ -88,6 +90,7 @@ orders = Table(
     Column("sgst", BigInteger, nullable=False),
     Column("igst", BigInteger, nullable=False),
     Column("total", BigInteger, nullable=False),
+    Column("currency", String(3), nullable=False, default="INR", server_default="INR"),
     Column("gateway", String(20), nullable=False),
     Column("gateway_order_id", String(64), nullable=True, unique=True),
     Column("gateway_payment_id", String(64), nullable=True, unique=True),
@@ -111,6 +114,7 @@ invoices = Table(
     Column("sgst", BigInteger, nullable=False),
     Column("igst", BigInteger, nullable=False),
     Column("total", BigInteger, nullable=False),
+    Column("currency", String(3), nullable=False, default="INR", server_default="INR"),
 )
 
 credit_ledger = Table(
@@ -316,10 +320,23 @@ def connect(url: str) -> Engine:
     return engine
 
 
+# Columns added after a table first shipped: (table, column DDL). create_all only creates missing tables.
+ADDED_COLUMNS = [
+    ("companies", "country VARCHAR(2) NOT NULL DEFAULT 'IN'"),
+    ("companies", "currency VARCHAR(3) NOT NULL DEFAULT 'INR'"),
+    ("orders", "currency VARCHAR(3) NOT NULL DEFAULT 'INR'"),
+    ("invoices", "currency VARCHAR(3) NOT NULL DEFAULT 'INR'"),
+]
+
+
 def migrate(engine: Engine) -> None:
-    """Create missing tables and the append-only triggers. Idempotent; run at every start."""
+    """Create missing tables and columns and the append-only triggers. Idempotent; run at every start."""
     md.create_all(engine)
     with engine.begin() as c:
+        for table, ddl in ADDED_COLUMNS:
+            have = {col["name"] for col in inspect(c).get_columns(table)}
+            if ddl.split()[0] not in have:
+                c.execute(text(f"ALTER TABLE {table} ADD COLUMN {ddl}"))
         for stmt in _append_only_sql(engine.dialect.name):
             c.execute(text(stmt))
 

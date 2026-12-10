@@ -1,7 +1,7 @@
 // Every page of the public website (design: W-Home, W-Security, SiteHero, SiteSections). Static HTML strings,
 // pre-rendered at build time by plugin.ts. Copy lives in content.ts and ../articles.ts.
 import { ARTICLES, runs } from "../articles";
-import { CHECKOUT, FAQ, FEATURES, PRICING, SITE, buyHref, featureBySlug, maxYearlyOff, minYearlyOff, rupees, yearlyOff, type Feature } from "./content";
+import { BANDS, CHECKOUT, FAQ, FEATURES, PRICING, SITE, bandPrices, buyHref, featureBySlug, maxYearlyOff, minYearlyOff, rupees, yearlyOff, type Band, type Feature } from "./content";
 import { icon } from "./icons";
 import { esc, type SitePage } from "./layout";
 
@@ -68,6 +68,21 @@ const proofCard = () => `<figure class="kv-proofcard" aria-label="A sample file 
   <figcaption>Sample data: ${esc(SITE.sampleCompany)}</figcaption>
 </figure>`;
 
+/** A price that follows the billing toggle and the region picker: India in rupees, other bands in US dollars. */
+type PriceKey = "monthly" | "yearly" | "extra" | "extraYearly";
+const priced = (p: (typeof PRICING.plans)[number], m: PriceKey, y: PriceKey, tag = "span", attrs = "") => {
+  const bands: Record<string, [string, string]> = { IN: [rupees(p[m]), rupees(p[y])] };
+  for (const b of Object.keys(BANDS) as Band[]) {
+    const bp = bandPrices(p, b, yearlyOff(p));
+    bands[b] = [bp[m], bp[y]];
+  }
+  return `<${tag}${attrs} data-monthly="${rupees(p[m])}" data-yearly="${rupees(p[y])}" data-bands='${JSON.stringify(bands)}'>${rupees(p[m])}</${tag}>`;
+};
+const regionPicker = () =>
+  `<label class="kv-region">Prices for <select data-region aria-label="Prices for region"><option value="IN">India (₹)</option>${(Object.keys(BANDS) as Band[])
+    .map((b) => `<option value="${b}">${BANDS[b].label} ($)</option>`)
+    .join("")}<option value="A">Anywhere else ($)</option></select></label>`;
+
 const planCards = (compact: boolean) =>
   `<div class="kv-plans">${PRICING.plans
     .map(
@@ -75,9 +90,9 @@ const planCards = (compact: boolean) =>
   <div class="kv-plan-head"><h3>${p.name}</h3>${p.featured ? `<span class="kv-badge kv-badge--accent">Recommended</span>` : ""}</div>
   <p class="kv-plan-fit">${esc(p.fit)}</p>
   ${PRICING.published
-    ? `<p class="kv-price"><b data-monthly="${rupees(p.monthly)}" data-yearly="${rupees(p.yearly)}">${rupees(p.monthly)}</b><s class="kv-price-was" data-yearly-only hidden>${rupees(p.monthly)}</s><span>/ month for ${p.min.toLocaleString("en-IN")} employees</span></p>
-  <p class="kv-plan-off"><span class="kv-badge kv-badge--success">${yearlyOff(p)}% off yearly</span><span data-monthly-only>${rupees(p.yearly)} if billed yearly</span><span data-yearly-only hidden>Billed yearly</span></p>
-  <p>${esc(p.seats)}. Each employee above ${p.min.toLocaleString("en-IN")}: <span data-monthly="${rupees(p.extra)}" data-yearly="${rupees(p.extraYearly)}">${rupees(p.extra)}</span>/month. Server included.</p>
+    ? `<p class="kv-price">${priced(p, "monthly", "yearly", "b")}${priced(p, "monthly", "monthly", "s", ' class="kv-price-was" data-yearly-only hidden')}<span>/ month for ${p.min.toLocaleString("en-IN")} employees</span></p>
+  <p class="kv-plan-off"><span class="kv-badge kv-badge--success">${yearlyOff(p)}% off yearly</span><span data-monthly-only>${priced(p, "yearly", "yearly")} if billed yearly</span><span data-yearly-only hidden>Billed yearly</span></p>
+  <p>${esc(p.seats)}. Each employee above ${p.min.toLocaleString("en-IN")}: ${priced(p, "extra", "extraYearly")}/month. Server included.</p>
   ${compact ? "" : `<a class="kv-btn kv-btn--lg kv-btn--${p.featured ? "primary" : "secondary"} kv-plan-buy" href="${buyHref(p.id, "monthly")}" data-buy="${p.id}"${CHECKOUT.live ? ` data-buy-live` : ""}>${CHECKOUT.live ? "Buy now" : "Get started"}</a>`}`
     : `<p class="kv-price"><b>${esc(p.size)}</b><span>employees</span></p>
   <p class="kv-plan-bill">Base price + each extra employee, server included</p>`}
@@ -220,11 +235,11 @@ function pricing(): SitePage {
     ["Watermark on every copy, two-person deletion, retention", ...all("Yes")],
   ];
   const body = `
-${innerHero("Pricing", "One private server per company.", "Each company gets its own server, its own master key and its own backups. One base price per plan plus each extra employee, excluding GST.", undefined,
+${innerHero("Pricing", "One private server per company.", "Each company gets its own server, its own master key and its own backups. One base price per plan plus each extra employee, excluding taxes.", undefined,
   `<a class="kv-btn kv-btn--lg kv-btn--on-brand" href="/contact" data-exp="pricing_cta" data-exp-b="Get a quote for your team">Talk to sales</a>`)}
-${section(`${PRICING.published ? `<div class="kv-billing" role="group" aria-label="Billing period"><button type="button" class="kv-billing-opt" aria-pressed="true" data-billing="monthly">Monthly</button><button type="button" class="kv-billing-opt" aria-pressed="false" data-billing="yearly">Yearly <span class="kv-billing-off">Up to ${maxYearlyOff()}% off</span></button></div>` : ""}
+${section(`${PRICING.published ? `<div class="kv-billing" role="group" aria-label="Billing period"><button type="button" class="kv-billing-opt" aria-pressed="true" data-billing="monthly">Monthly</button><button type="button" class="kv-billing-opt" aria-pressed="false" data-billing="yearly">Yearly <span class="kv-billing-off">Up to ${maxYearlyOff()}% off</span></button></div>${regionPicker()}` : ""}
 ${planCards(false)}
-<p class="kv-section-foot">${PRICING.published ? "Prices exclude GST. Yearly prices are per month, billed yearly. Each plan's base price covers its first employees and the server; you pay only for employees above that. Private Cloud, in your own cloud or data centre, is quoted." : "Prices are published once the plans are final."}</p>`, "tint")}
+<p class="kv-section-foot">${PRICING.published ? "Prices exclude taxes (GST in India). Yearly prices are per month, billed yearly. Outside India prices are in US dollars by region. Each plan's base price covers its first employees and the server; you pay only for employees above that. Private Cloud, in your own cloud or data centre, is quoted." : "Prices are published once the plans are final."}</p>`, "tint")}
 ${section(`${head("Compare", "What each plan includes.")}<div class="kv-tablewrap"><table class="kv-matrix"><thead><tr><th scope="col">Plan</th>${PRICING.plans.map((p) => `<th scope="col">${p.name}</th>`).join("")}</tr></thead><tbody>${rows.map(([w, ...c]) => `<tr><th scope="row">${w}</th>${c.map((x) => `<td>${x}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`)}
 ${section(`${head("FAQ", "Pricing questions.")}${faq([
   ["How is the price worked out?", "Every plan works the same way: a base price that covers the plan's first employees and your own private server, plus a fixed price for each employee above that. The ranges never overlap, and moving up a plan never costs less than staying."],

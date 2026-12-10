@@ -42,7 +42,8 @@ def renewal_terms(conn: Connection, s: Settings, cid: str) -> tuple[dict, int]:
     plan = PLANS[ch.get("plan", sub.plan)]
     p = {"plan": plan.key, "seats": int(ch.get("seats", sub.seats)), "cycle": ch.get("cycle", sub.cycle),
          "always_on": bool(ch.get("always_on", sub.always_on)) and plan.sleeps}
-    return p, tax(period_subtotal(plan, p["seats"], p["cycle"], p["always_on"]), s.seller_state, c.state).total
+    sub_total = period_subtotal(plan, p["seats"], p["cycle"], p["always_on"], *billing.currency_band(conn, cid))
+    return p, tax(sub_total, s.seller_state, c.state).total
 
 
 def current(conn: Connection, cid: str):  # noqa: ANN201
@@ -59,6 +60,8 @@ def start(conn: Connection, s: Settings, gw: Razorpay, cid: str) -> dict:
         raise billing.BillingError("Undo the cancellation first")
     if current(conn, cid):
         raise billing.BillingError("AutoPay is already on")
+    if company(conn, cid).currency != "INR":
+        raise billing.BillingError("AutoPay (UPI and cards on mandate) is for payments in rupees")
     payload, amount = renewal_terms(conn, s, cid)
     plan = PLANS[payload["plan"]]
     period = "yearly" if payload["cycle"] == "yearly" else "monthly"

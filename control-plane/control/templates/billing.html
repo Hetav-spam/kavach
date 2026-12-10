@@ -13,7 +13,7 @@
 <div class="grid">
   <div class="card stat"><span>Plan</span><b>{{ plan.name }}</b><span>{{ sub.seats }} employees, {{ sub.cycle }}{% if sub.always_on %}, Always on{% endif %}</span></div>
   <div class="card stat"><span>Status</span><b><span class="pill {{ sub.stage }}">{{ sub.stage|replace('_',' ') }}</span></b><span>Paid until {{ end }}{% if sub.cancel_at_period_end %} · cancelled{% endif %}</span></div>
-  <div class="card stat"><span>Monthly (ex-GST)</span><b>Rs {{ monthly|rupees }}</b><span>{% if sub.cycle == 'yearly' %}billed yearly{% else %}billed monthly{% endif %}</span></div>
+  <div class="card stat"><span>Monthly (ex-GST)</span><b>{{ monthly|money(comp.currency) }}</b><span>{% if sub.cycle == 'yearly' %}billed yearly{% else %}billed monthly{% endif %}</span></div>
   <div class="card stat"><span>Server</span><b>{% if srv %}<span class="pill {{ srv.state }}">{{ srv.state }}</span>{% else %}—{% endif %}</b><span>{% if srv %}{{ srv.hostname }}{% endif %}</span></div>
 </div>
 
@@ -21,14 +21,14 @@
   <h2 style="margin-top:0">Renew</h2>
   {% if sub.pending_change %}<p class="note">At renewal: {{ sub.pending_change }}</p>{% endif %}
   {% if autopay and autopay.status in ('authenticated', 'active') and sub.stage == 'active' %}
-    <p>AutoPay is {{ autopay_text }}: Rs {{ autopay.amount|rupees }} will be charged on {{ end }}. You get a notice 24 hours before.</p>
+    <p>AutoPay is {{ autopay_text }}: {{ autopay.amount|money(comp.currency) }} will be charged on {{ end }}. You get a notice 24 hours before.</p>
     <form method="post" action="/billing/autopay"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="off"><button class="ghost">Turn AutoPay off</button></form>
   {% else %}
     {% if autopay %}<p class="note">AutoPay: {{ autopay_text }}.</p>{% endif %}
     <form method="post" action="/billing/renew"><input type="hidden" name="csrf" value="{{ csrf }}"><button>Renew now (UPI, card, net banking)</button></form>
     {% if sub.stage in ('active', 'grace') and not sub.cancel_at_period_end and not autopay %}
     <h2>AutoPay</h2>
-    <p>Renew automatically on the end date (Rs {{ next_amount|rupees }} incl. GST) by UPI AutoPay, card or bank mandate. {% if next_amount > upi_limit %}<span class="note">Above Rs 15,000, UPI asks you to approve each charge in your UPI app; a bank mandate doesn't.</span>{% endif %}</p>
+    <p>Renew automatically on the end date ({{ next_amount|money(comp.currency) }} incl. GST) by UPI AutoPay, card or bank mandate. {% if next_amount > upi_limit %}<span class="note">Above Rs 15,000, UPI asks you to approve each charge in your UPI app; a bank mandate doesn't.</span>{% endif %}</p>
     <form method="post" action="/billing/autopay"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="on"><button class="ghost">Set up AutoPay</button></form>
     {% endif %}
   {% endif %}
@@ -64,16 +64,16 @@
     <p>On: the server never sleeps.</p>
     <form method="post" action="/billing/always-on"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="off"><button class="ghost">Turn off at renewal</button></form>
   {% else %}
-    <p>Rs {{ plan.always_on_price|rupees }} a month: no office-hours limits and no credits. Charged for the rest of this period now.</p>
+    <p>{{ price.always_on|money(comp.currency) }} a month: no office-hours limits and no credits. Charged for the rest of this period now.</p>
     <form method="post" action="/billing/always-on"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="on"><button>Add Always on</button></form>
   {% endif %}
 </div>
 
 <div class="card">
   <h2 style="margin-top:0">After-hours credits</h2>
-  <p><b>{{ (balance // 100) }} credits</b> left (about {{ (balance // plan.credit_rate // 60) if plan.credit_rate else 0 }} hours). Rate: {{ plan.credit_rate / 100 }} credits a minute while the server is open after hours, per started minute. This month: {{ used // 100 }} used; never more than Rs {{ plan.always_on_price|rupees }} a month.</p>
+  <p><b>{{ (balance // 100) }} credits</b> left (about {{ (balance // plan.credit_rate // 60) if plan.credit_rate else 0 }} hours). Rate: {{ plan.credit_rate / 100 }} credits a minute while the server is open after hours, per started minute. This month: {{ used // 100 }} used; never more than Rs {{ plan.always_on_price|rupees }} of credits a month.</p>
   <form method="post" action="/billing/credits" class="row"><input type="hidden" name="csrf" value="{{ csrf }}">
-    <div><select name="pack" aria-label="Credit pack">{% for k in PACKS.values() %}<option value="{{ k.key }}">{{ k.key|capitalize }}: Rs {{ k.price|rupees }} → {{ k.credits // 100 }} credits</option>{% endfor %}</select></div>
+    <div><select name="pack" aria-label="Credit pack">{% for k in PACKS.values() %}<option value="{{ k.key }}">{{ k.key|capitalize }}: {{ pack_price(k, comp.currency, band)|money(comp.currency) }} → {{ k.credits // 100 }} credits</option>{% endfor %}</select></div>
     <div><button>Buy credits</button></div>
   </form>
   <p class="note">Packs are valid for 12 months. Prices exclude GST.</p>
@@ -94,7 +94,7 @@
 <div class="card">
   <h2 style="margin-top:0">Invoices</h2>
   {% if invoices %}<table><tr><th>Number</th><th>Date</th><th>Total</th></tr>
-  {% for i in invoices %}<tr><td><a href="/billing/invoices/{{ i.number }}">{{ i.number }}</a></td><td>{{ i.issued_at|ist('%d %b %Y') }}</td><td>Rs {{ i.total|rupees }}</td></tr>{% endfor %}</table>
+  {% for i in invoices %}<tr><td><a href="/billing/invoices/{{ i.number }}">{{ i.number }}</a></td><td>{{ i.issued_at|ist('%d %b %Y') }}</td><td>{{ i.total|money(i.currency) }}</td></tr>{% endfor %}</table>
   {% else %}<p class="note">No invoices yet.</p>{% endif %}
 </div>
 

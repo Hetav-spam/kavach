@@ -37,6 +37,38 @@ export const PRICING = {
 
 export const rupees = (n: number) => `₹${n.toLocaleString("en-IN")}`;
 
+/**
+ * Country price bands, as Invaq (owner, 10 Dec 2026). India pays the rupee prices above; every other country pays US
+ * dollars: the India price ÷ FX × its band's factor, rounded up to a .99 / 9 / 99 price point, and yearly takes the
+ * plan's discount off that. Countries not listed pay band A. Same rule as control-plane/control/pricing.py.
+ */
+export const FX = 88;
+export const BANDS = {
+  A: { factor: 2.5, label: "US, UK, Europe, Australia, Singapore, UAE, Japan", countries: "US CA GB IE DE AT CH SE NO DK FI IS BE NL LU FR AU NZ SG AE JP" },
+  B: { factor: 1.75, label: "Spain, Italy, Portugal, Poland, Korea, Saudi Arabia and more", countries: "ES IT PT PL CZ GR KR SA IL CL" },
+  C: { factor: 1.25, label: "Brazil, Mexico, Turkey, South Africa, South-East Asia and more", countries: "BR MX CO AR TR ZA ID MY TH PH VN RO" },
+  D: { factor: 1.0, label: "Pakistan, Bangladesh, Sri Lanka, Nepal, Nigeria, Kenya, Egypt", countries: "PK BD LK NP NG KE EG" },
+} as const;
+export type Band = keyof typeof BANDS;
+export const bandForCountry = (code: string): Band =>
+  (Object.keys(BANDS) as Band[]).find((b) => BANDS[b].countries.split(" ").includes(code.toUpperCase())) ?? "A";
+
+/** US cents for a rupee price in a band, rounded up (never down) to x.x9 under $20, x9 under $1,000, else x99. */
+export const usdCents = (inr: number, band: Band) => {
+  const d = (inr / FX) * BANDS[band].factor;
+  if (d < 20) return Math.ceil((Math.ceil(+(d * 100).toFixed(6)) + 1) / 10) * 10 - 1;
+  const step = d < 1000 ? 10 : 100;
+  return (Math.ceil((Math.ceil(+d.toFixed(6)) + 1) / step) * step - 1) * 100;
+};
+/** Take pct off, rounded down to whole dollars (to the cent under $20). */
+const offCents = (c: number, pct: number) => (c < 2000 ? Math.floor((c * (100 - pct)) / 100) : Math.floor((c * (100 - pct)) / 10000) * 100);
+export const dollars = (cents: number) => `$${cents >= 2000 ? (cents / 100).toLocaleString("en-US") : (cents / 100).toFixed(2)}`;
+/** A plan's prices in a band: monthly / yearly base and extra employee, as display strings. */
+export const bandPrices = (p: (typeof PRICING.plans)[number], band: Band, off: number) => {
+  const m = usdCents(p.monthly, band), x = usdCents(p.extra, band);
+  return { monthly: dollars(m), yearly: dollars(offCents(m, off)), extra: dollars(x), extraYearly: dollars(offCents(x, off)) };
+};
+
 /** Yearly discount off the monthly price, rounded down so the site never claims more than the real saving. */
 export const yearlyOff = (p: { monthly: number; yearly: number }) => Math.floor(((p.monthly - p.yearly) / p.monthly) * 100);
 export const maxYearlyOff = () => Math.max(...PRICING.plans.map(yearlyOff));

@@ -6,7 +6,8 @@ Credits: 1 credit = Rs 1, stored in paise like money, so 0.5 credits a minute is
 from __future__ import annotations
 
 from dataclasses import dataclass
-from math import ceil
+from math import ceil, floor
+import re
 
 GST_RATE_BP = 1800  # 18.00% in basis points
 MONTHS = {"monthly": 1, "yearly": 12}
@@ -91,15 +92,96 @@ def check_seats(plan: Plan, seats: int) -> None:
         raise ValueError(f"{plan.name} is for up to {plan.max_seats} employees: choose a bigger plan")
 
 
-def monthly_subtotal(plan: Plan, seats: int, cycle: str, always_on: bool) -> int:
-    """Ex-GST paise per month: the base for the first min_seats employees plus each extra employee (yearly rates if yearly)."""
-    yearly = cycle == "yearly"
-    base, per = (plan.base_yearly, plan.per_emp_yearly) if yearly else (plan.base_monthly, plan.per_emp_monthly)
-    return base + per * max(0, seats - plan.min_seats) + (plan.always_on_price if always_on and plan.sleeps else 0)
+# -- country price bands (as Invaq, owner 10 Dec) ----------------------------------------------------------------
+# India pays the rupee prices above. Every other country pays US dollars at the India price converted at FX and
+# multiplied by its band's factor, rounded up to a .99 / 9 / 99 price point; yearly takes the plan's discount off
+# that. Countries not listed pay band A. USD checkout stays off until Razorpay international payments are on
+# (CP_INTERNATIONAL=1).
+FX = 88  # rupees per US dollar
+BAND_FACTOR = {"A": 2.5, "B": 1.75, "C": 1.25, "D": 1.0}
+BAND_COUNTRIES = {
+    "A": "US CA GB IE DE AT CH SE NO DK FI IS BE NL LU FR AU NZ SG AE JP",
+    "B": "ES IT PT PL CZ GR KR SA IL CL",
+    "C": "BR MX CO AR TR ZA ID MY TH PH VN RO",
+    "D": "IN PK BD LK NP NG KE EG",
+}
+COUNTRY_BAND = {c: band for band, cs in BAND_COUNTRIES.items() for c in cs.split()}
+COUNTRY = re.compile(r"^[A-Z]{2}$")
 
 
-def period_subtotal(plan: Plan, seats: int, cycle: str, always_on: bool) -> int:
-    return monthly_subtotal(plan, seats, cycle, always_on) * MONTHS[cycle]
+def band_for_country(code: str) -> tuple[str, str]:
+    """(band, currency) for an ISO 3166-1 alpha-2 code: India is band D in INR, everyone else pays USD."""
+    code = code.strip().upper()
+    band = COUNTRY_BAND.get(code, "A")
+    return band, "INR" if code == "IN" else "USD"
+
+
+def yearly_off(plan: Plan) -> int:
+    """Yearly discount in percent: 10, 12, 14, 16, 18 from the smallest plan up."""
+    return 10 + 2 * plan.rank
+
+
+def _usd_up(paise: int, band: str) -> int:
+    """A rupee price in US cents for the band, rounded up (never down) to x.x9 under $20, x9 under $1,000, else x99."""
+    d = paise / 100 / FX * BAND_FACTOR[band]
+    if d < 20:
+        c = ceil(round(d * 100, 6))
+        return ceil((c + 1) / 10) * 10 - 1
+    step = 10 if d < 1000 else 100
+    return (ceil((ceil(round(d, 6)) + 1) / step) * step - 1) * 100
+
+
+def _off(cents: int, pct: int) -> int:
+    """Take pct off, rounded down to whole dollars (to the cent under $20)."""
+    v = cents * (100 - pct) / 100
+    return floor(v) if cents < 2000 else floor(v / 100) * 100
+
+
+@dataclass(frozen=True)
+class Price:
+    """A plan's unit prices in one currency (minor units: paise or cents)."""
+    base_monthly: int
+    base_yearly: int
+    per_emp_monthly: int
+    per_emp_yearly: int
+    always_on: int
+
+
+def plan_price(plan: Plan, currency: str = "INR", band: str = "D") -> Price:
+    if currency == "INR":
+        return Price(plan.base_monthly, plan.base_yearly, plan.per_emp_monthly, plan.per_emp_yearly,
+                     plan.always_on_price)
+    bm, pm = _usd_up(plan.base_monthly, band), _usd_up(plan.per_emp_monthly, band)
+    pct = yearly_off(plan)
+    return Price(bm, _off(bm, pct), pm, _off(pm, pct), _usd_up(plan.always_on_price, band) if plan.always_on_price else 0)
+
+
+def pack_price(pack: CreditPack, currency: str = "INR", band: str = "D") -> int:
+    return pack.price if currency == "INR" else _usd_up(pack.price, band)
+
+
+def to_inr(minor: int, currency: str) -> int:
+    """Paise, converting US cents at FX: for staff totals only (customers are billed in their own currency)."""
+    return minor if currency == "INR" else minor * FX
+
+
+def money(minor: int, currency: str = "INR") -> str:
+    """'Rs 4,799' or 'USD 1,799.00' style, for pages, emails and invoices."""
+    return f"Rs {rupees(minor)}" if currency == "INR" else f"USD {minor // 100:,}.{minor % 100:02d}"
+
+
+def monthly_subtotal(plan: Plan, seats: int, cycle: str, always_on: bool, currency: str = "INR",
+                     band: str = "D") -> int:
+    """Ex-GST minor units per month: the base for the first min_seats employees plus each extra employee
+    (yearly rates if yearly), in the company's currency."""
+    pr = plan_price(plan, currency, band)
+    base, per = (pr.base_yearly, pr.per_emp_yearly) if cycle == "yearly" else (pr.base_monthly, pr.per_emp_monthly)
+    return base + per * max(0, seats - plan.min_seats) + (pr.always_on if always_on and plan.sleeps else 0)
+
+
+def period_subtotal(plan: Plan, seats: int, cycle: str, always_on: bool, currency: str = "INR",
+                    band: str = "D") -> int:
+    return monthly_subtotal(plan, seats, cycle, always_on, currency, band) * MONTHS[cycle]
 
 
 @dataclass(frozen=True)

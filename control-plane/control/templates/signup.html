@@ -16,7 +16,8 @@ server and handed to you once; {{ s.seller_name }} never holds it. Prices exclud
       {% if p.sleeps %}Sleeps outside office hours.{% else %}Always on.{% endif %}</span></label>
   {% endfor %}
   </div>
-  <p class="note">Each plan's base price covers its first employees; you pay only for employees above that.</p>
+  <p class="note">Each plan's base price covers its first employees; you pay only for employees above that. Prices shown are
+  for India; companies elsewhere pay in US dollars at their country's price (see the pricing page).</p>
   <div class="row">
     <div><label for="seats">Employees</label><input id="seats" name="seats" type="number" min="1" max="10000" value="{{ form.seats or '' }}" required></div>
     <div><label for="cycle">Billing</label><select id="cycle" name="cycle">
@@ -42,6 +43,8 @@ server and handed to you once; {{ s.seller_name }} never holds it. Prices exclud
   <div class="row">
     <div><label for="state">State (GST place of supply)</label><select id="state" name="state" required>
       <option value="">Choose…</option>{% for code, name in STATES.items() %}<option value="{{ code }}" {% if form.state == code %}selected{% endif %}>{{ name }}</option>{% endfor %}</select></div>
+    <div><label for="country">Country (if outside India)</label><select id="country" name="country">
+      <option value="">India</option>{% for c in COUNTRIES %}<option value="{{ c }}" {% if form.country == c %}selected{% endif %}>{{ c }}</option>{% endfor %}<option value="ZZ" {% if form.country == 'ZZ' %}selected{% endif %}>Other</option></select></div>
     <div><label for="gstin">GSTIN (optional)</label><input id="gstin" name="gstin" value="{{ form.gstin or '' }}" maxlength="15"></div>
   </div>
   <label for="address">Billing address</label><textarea id="address" name="address" rows="2" maxlength="500">{{ form.address or '' }}</textarea>

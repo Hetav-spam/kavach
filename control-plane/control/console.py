@@ -18,7 +18,7 @@ from . import auth, backups, credits, hours
 from .core import company, log_event, subscription
 from .db import (aware, companies, contacts, credit_ledger, invoices, leads, lifecycle_events, notifications, orders,
                  server_sessions, servers, staff, staff_audit, subscriptions, utcnow)
-from .pricing import PLANS, monthly_subtotal
+from .pricing import PLANS, band_for_country, monthly_subtotal, to_inr
 from .web import Ctx, client_ip, ctx, limit, page, require_csrf, set_cookie
 
 router = APIRouter(prefix="/staff")
@@ -134,10 +134,18 @@ def logout(request: Request, c: C) -> Response:
     return resp
 
 
+def _company_mrr(r) -> int:  # noqa: ANN001
+    """Monthly ex-GST in paise (USD companies converted at FX); r has plan, seats, cycle, always_on, country, currency."""
+    m = monthly_subtotal(PLANS[r.plan], r.seats, r.cycle, r.always_on, r.currency, band_for_country(r.country)[0])
+    return to_inr(m, r.currency)
+
+
 def _mrr(conn) -> tuple[int, Counter]:  # noqa: ANN001
     total, by_plan = 0, Counter()
-    for r in conn.execute(select(subscriptions).where(subscriptions.c.stage.in_(("active", "grace", "read_only")))):
-        m = monthly_subtotal(PLANS[r.plan], r.seats, r.cycle, r.always_on)
+    for r in conn.execute(select(subscriptions, companies.c.country, companies.c.currency)
+                          .join(companies, companies.c.id == subscriptions.c.company_id)
+                          .where(subscriptions.c.stage.in_(("active", "grace", "read_only")))):
+        m = _company_mrr(r)
         total += m
         by_plan[r.plan] += m
     return total, by_plan
@@ -165,8 +173,8 @@ def dashboard(request: Request, c: C) -> Response:
                                .order_by(subscriptions.c.period_end)).all()
         fleet = Counter(r.state for r in conn.execute(select(servers.c.state)))
         month = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
-        revenue_month = int(conn.execute(select(func.coalesce(func.sum(orders.c.subtotal), 0)).where(
-            orders.c.status == "paid", orders.c.paid_at >= month)).scalar_one())
+        revenue_month = sum(to_inr(o.subtotal, o.currency) for o in conn.execute(
+            select(orders.c.subtotal, orders.c.currency).where(orders.c.status == "paid", orders.c.paid_at >= month)))
         credit_total = int(conn.execute(select(func.coalesce(func.sum(credit_ledger.c.delta), 0))).scalar_one())
         stuck = conn.execute(select(servers.c.company_id, servers.c.error, servers.c.attempts)
                              .where(servers.c.error != "")).all()
@@ -319,8 +327,8 @@ def revenue(request: Request, c: C) -> Response:
     for o in paid:
         k = aware(o.paid_at).strftime("%Y-%m")
         m = by_month.setdefault(k, [0, 0, 0])
-        m[0] += o.subtotal
-        m[1] += o.cgst + o.sgst + o.igst
+        m[0] += to_inr(o.subtotal, o.currency)
+        m[1] += to_inr(o.cgst + o.sgst + o.igst, o.currency)
         m[2] += 1
     return page(request, "staff_revenue.html", who=who, paid=paid, by_month=sorted(by_month.items(), reverse=True),
                 mrr=mrr, mrr_plan=mrr_plan, csrf=_csrf(request, c))
@@ -362,31 +370,31 @@ def export(request: Request, c: C) -> Response:
     ws = wb.active
     ws.title = "Customers"
     ws.append(["Company", "Workspace", "GSTIN", "State", "Plan", "Seats", "Cycle", "Always on", "Stage",
-               "Period end", "MRR (Rs)", "Server", "Created"])
+               "Period end", "MRR (Rs, USD at FX)", "Server", "Created"])
     with c.engine.connect() as conn:
         for r in conn.execute(select(companies, subscriptions.c.plan, subscriptions.c.seats, subscriptions.c.cycle,
                                      subscriptions.c.always_on, subscriptions.c.stage, subscriptions.c.period_end,
                                      servers.c.state.label("srv"))
                               .join(subscriptions, subscriptions.c.company_id == companies.c.id)
                               .outerjoin(servers, servers.c.company_id == companies.c.id)):
-            mrr = monthly_subtotal(PLANS[r.plan], r.seats, r.cycle, r.always_on) / 100
+            mrr = _company_mrr(r) / 100
             ws.append([_cell(x) for x in (r.name, r.slug, r.gstin, r.state, r.plan, r.seats, r.cycle, r.always_on,
                                           r.stage, aware(r.period_end).date().isoformat() if r.period_end else "",
                                           mrr if r.stage in ("active", "grace", "read_only") else 0, r.srv or "",
                                           aware(r.created_at).date().isoformat())])
         ws2 = wb.create_sheet("Payments")
-        ws2.append(["Paid at", "Company", "Kind", "Subtotal (Rs)", "CGST", "SGST", "IGST", "Total (Rs)",
+        ws2.append(["Paid at", "Company", "Kind", "Currency", "Subtotal", "CGST", "SGST", "IGST", "Total",
                     "Gateway payment"])
         for o in conn.execute(select(orders, companies.c.name).join(companies, companies.c.id == orders.c.company_id)
                               .where(orders.c.status == "paid").order_by(orders.c.paid_at)):
-            ws2.append([_cell(x) for x in (aware(o.paid_at).isoformat(), o.name, o.kind, o.subtotal / 100,
+            ws2.append([_cell(x) for x in (aware(o.paid_at).isoformat(), o.name, o.kind, o.currency, o.subtotal / 100,
                                            o.cgst / 100, o.sgst / 100, o.igst / 100, o.total / 100,
                                            o.gateway_payment_id or "")])
         ws3 = wb.create_sheet("Invoices")
-        ws3.append(["Number", "Issued", "Buyer", "Buyer GSTIN", "Subtotal", "CGST", "SGST", "IGST", "Total"])
+        ws3.append(["Number", "Issued", "Buyer", "Buyer GSTIN", "Currency", "Subtotal", "CGST", "SGST", "IGST", "Total"])
         for i in conn.execute(select(invoices).order_by(invoices.c.id)):
             ws3.append([_cell(x) for x in (i.number, aware(i.issued_at).date().isoformat(), i.buyer.get("name", ""),
-                                           i.buyer.get("gstin", ""), i.subtotal / 100, i.cgst / 100, i.sgst / 100,
+                                           i.buyer.get("gstin", ""), i.currency, i.subtotal / 100, i.cgst / 100, i.sgst / 100,
                                            i.igst / 100, i.total / 100)])
     buf = io.BytesIO()
     wb.save(buf)

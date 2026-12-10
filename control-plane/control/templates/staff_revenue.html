@@ -5,5 +5,5 @@
 <div class="card"><h2 style="margin-top:0">By month</h2><table><tr><th>Month</th><th>Payments</th><th>Ex-GST</th><th>GST</th></tr>
 {% for k, m in by_month %}<tr><td>{{ k }}</td><td>{{ m[2] }}</td><td>Rs {{ m[0]|rupees }}</td><td>Rs {{ m[1]|rupees }}</td></tr>{% endfor %}</table></div>
 <div class="card"><h2 style="margin-top:0">Payments</h2><table><tr><th>Paid</th><th>Company</th><th>Kind</th><th>Total</th></tr>
-{% for o in paid %}<tr><td>{{ o.paid_at|ist }}</td><td><a href="/staff/customers/{{ o.company_id }}">{{ o.name }}</a></td><td>{{ o.kind }}</td><td>Rs {{ o.total|rupees }}</td></tr>{% endfor %}</table></div>
+{% for o in paid %}<tr><td>{{ o.paid_at|ist }}</td><td><a href="/staff/customers/{{ o.company_id }}">{{ o.name }}</a></td><td>{{ o.kind }}</td><td>{{ o.total|money(o.currency) }}</td></tr>{% endfor %}</table></div>
 {% endblock %}

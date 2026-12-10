@@ -20,7 +20,7 @@ from .db import (aware, companies, contacts, credit_ledger, invoices, leads, ser
 from .fleet import start
 from .gateway import GatewayError
 from .mailer import notify
-from .pricing import PLANS, monthly_subtotal
+from .pricing import PLANS, band_for_country, monthly_subtotal, pack_price, plan_price
 from .web import Ctx, client_ip, ctx, limit, limit_to, page, require_csrf, set_cookie
 
 log = logging.getLogger("control.portal")
@@ -75,8 +75,8 @@ async def signup(request: Request, c: C) -> Response:
     if email is None:
         return verify.verify_page(request, c, *verify.choice(str(form.get("plan", "")), str(form.get("cycle", ""))),
                                   403, error="Please confirm your email first")
-    f = {k: form.get(k, "") for k in ("company", "name", "email", "phone", "state", "gstin", "address", "plan",
-                                       "seats", "cycle")}
+    f = {k: form.get(k, "") for k in ("company", "name", "email", "phone", "state", "country", "gstin", "address",
+                                       "plan", "seats", "cycle")}
     f["email"] = email  # only the address the buyer proved, whatever the form says
     f["always_on"] = form.get("always_on") == "on"
     f["office_hours"] = {"days": form.getlist("days"), "start": form.get("start", ""), "end": form.get("end", ""),
@@ -251,6 +251,7 @@ def billing_page(request: Request, c: C, msg: str = "", err: str = "") -> Respon
         ap = autopay.current(conn, cid)
         _, next_amount = autopay.renewal_terms(conn, c.s, cid) if sub.period_end else (None, 0)
     plan = PLANS[sub.plan]
+    band = band_for_country(comp.country)[0]
     ok, lock_reason, _ = hours.can_change(aware(comp.office_hours_set_at), aware(comp.office_hours_changed_at),
                                           comp.office_hours_corrected, now)
     day = lifecycle.day_number(sub.period_end, now) if sub.period_end else None
@@ -258,7 +259,8 @@ def billing_page(request: Request, c: C, msg: str = "", err: str = "") -> Respon
     return page(request, "billing.html", comp=comp, sub=sub, plan=plan, srv=srv, after_hours=ah, ledger=ledger,
                 invoices=invs, balance=bal, used=used, day=day, hours_ok=ok, hours_lock=lock_reason,
                 hours_text=hours.describe(comp.office_hours), end=billing.period_end_text(sub.period_end),
-                monthly=monthly_subtotal(plan, sub.seats, sub.cycle, sub.always_on), msg=msg, err=err,
+                monthly=monthly_subtotal(plan, sub.seats, sub.cycle, sub.always_on, comp.currency, band),
+                price=plan_price(plan, comp.currency, band), band=band, pack_price=pack_price, msg=msg, err=err,
                 csrf=csrf_token(c.s.secret_key, request.cookies.get(auth.COOKIE["owner"], "")), me=sess.subject,
                 autopay=ap, autopay_text=autopay.describe(ap) if ap else "", next_amount=next_amount,
                 upi_limit=autopay.UPI_LIMIT)
