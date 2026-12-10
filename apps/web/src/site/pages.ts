@@ -75,12 +75,12 @@ const planCards = (compact: boolean) =>
   <div class="kv-plan-head"><h3>${p.name}</h3>${p.featured ? `<span class="kv-badge kv-badge--accent">Recommended</span>` : ""}</div>
   <p class="kv-plan-fit">${esc(p.fit)}</p>
   ${PRICING.published
-    ? `<p class="kv-price"><b data-monthly="${rupees(p.monthly)}" data-yearly="${rupees(p.yearly)}">${rupees(p.monthly)}</b><s class="kv-price-was" data-yearly-only hidden>${rupees(p.monthly)}</s><span>per employee / month</span></p>
+    ? `<p class="kv-price"><b data-monthly="${rupees(p.monthly)}" data-yearly="${rupees(p.yearly)}">${rupees(p.monthly)}</b><s class="kv-price-was" data-yearly-only hidden>${rupees(p.monthly)}</s><span>/ month for ${p.min.toLocaleString("en-IN")} employees</span></p>
   <p class="kv-plan-off"><span class="kv-badge kv-badge--success">${yearlyOff(p)}% off yearly</span><span data-monthly-only>${rupees(p.yearly)} if billed yearly</span><span data-yearly-only hidden>Billed yearly</span></p>
-  <p>${esc(p.seats)}, billed for at least ${p.min.toLocaleString("en-IN")}.${p.fee ? ` Plus ${rupees(p.fee)}/month server fee.` : " Server included."}</p>
+  <p>${esc(p.seats)}. Each employee above ${p.min.toLocaleString("en-IN")}: <span data-monthly="${rupees(p.extra)}" data-yearly="${rupees(p.extraYearly)}">${rupees(p.extra)}</span>/month. Server included.</p>
   ${compact ? "" : `<a class="kv-btn kv-btn--lg kv-btn--${p.featured ? "primary" : "secondary"} kv-plan-buy" href="${buyHref(p.id, "monthly")}" data-buy="${p.id}"${CHECKOUT.live ? ` data-buy-live` : ""}>${CHECKOUT.live ? "Buy now" : "Get started"}</a>`}`
     : `<p class="kv-price"><b>${esc(p.size)}</b><span>employees</span></p>
-  <p class="kv-plan-bill">Billed per employee${p.fee ? " + a monthly server fee" : ", server included"}</p>`}
+  <p class="kv-plan-bill">Base price + each extra employee, server included</p>`}
   ${compact ? "" : `<ul>${[`Own server (${p.server})`, "Own master key and backups", "All security features", "Monthly or yearly billing"].map((i) => `<li>${icon("check")}<span>${esc(i)}</span></li>`).join("")}</ul>`}
 </div>`,
     )
@@ -121,7 +121,7 @@ ${section(`${head("Who sees what", "Your roles. No accidental access.", "Start w
 ${section(`${head("Security", "Proof, not promises.", "Vaqard uses standard, published cryptography from the open-source Python cryptography library, and shows you the facts instead of slogans.")}
 ${pipeline()}
 <p class="kv-section-foot">${btn("/security", "Read the security details", "outline-brand")}</p>`, "navy")}
-${section(`${head("Pricing", "One private server per company.", "Each company gets its own server, its own master key and its own backups. Priced per employee, billed monthly or yearly.")}
+${section(`${head("Pricing", "One private server per company.", "Each company gets its own server, its own master key and its own backups. A base price per plan plus each extra employee, billed monthly or yearly.")}
 ${planCards(true)}
 <p class="kv-section-foot"><a href="/pricing">Compare plans ${icon("arrow")}</a> · ${PRICING.published ? `Prices exclude GST. Yearly billing saves up to ${maxYearlyOff()}%.` : "Prices are published once the plans are final."}</p>`, "tint")}
 ${section(`${head("Platforms", "Open it where you work.", "Use it in the browser, or install it as an app on your computer or phone. One account, one vault.")}${platforms()}`)}
@@ -210,8 +210,9 @@ function pricing(): SitePage {
   const all = (v: string) => PRICING.plans.map(() => v);
   const rows: string[][] = [
     ["Employees", ...PRICING.plans.map((p) => p.seats)],
-    ["Billed for at least", ...PRICING.plans.map((p) => `${p.min.toLocaleString("en-IN")} employees`)],
-    ["Server fee", ...PRICING.plans.map((p) => (!p.fee ? "Included" : PRICING.published ? `${rupees(p.fee)}/month` : "Monthly"))],
+    ["Base price covers", ...PRICING.plans.map((p) => `${p.min.toLocaleString("en-IN")} employees`)],
+    ["Each extra employee", ...PRICING.plans.map((p) => (PRICING.published ? `${rupees(p.extra)}/month` : "Per month"))],
+    ["Server", ...all("Included")],
     ["Own server", ...PRICING.plans.map((p) => p.server)],
     ["Own master key and backups", ...all("Yes")],
     ["Encryption, OCR search, roles, audit log", ...all("Yes")],
@@ -219,24 +220,24 @@ function pricing(): SitePage {
     ["Watermark on every copy, two-person deletion, retention", ...all("Yes")],
   ];
   const body = `
-${innerHero("Pricing", "One private server per company.", "Each company gets its own server, its own master key and its own backups. Priced per employee per month, excluding GST.", undefined,
+${innerHero("Pricing", "One private server per company.", "Each company gets its own server, its own master key and its own backups. One base price per plan plus each extra employee, excluding GST.", undefined,
   `<a class="kv-btn kv-btn--lg kv-btn--on-brand" href="/contact" data-exp="pricing_cta" data-exp-b="Get a quote for your team">Talk to sales</a>`)}
 ${section(`${PRICING.published ? `<div class="kv-billing" role="group" aria-label="Billing period"><button type="button" class="kv-billing-opt" aria-pressed="true" data-billing="monthly">Monthly</button><button type="button" class="kv-billing-opt" aria-pressed="false" data-billing="yearly">Yearly <span class="kv-billing-off">Up to ${maxYearlyOff()}% off</span></button></div>` : ""}
 ${planCards(false)}
-<p class="kv-section-foot">${PRICING.published ? "Prices exclude GST. Yearly prices are per employee per month, billed yearly. Each plan is billed for at least its minimum number of employees. Private Cloud, in your own cloud or data centre, is quoted." : "Per-employee prices are published once the plans are final."}</p>`, "tint")}
+<p class="kv-section-foot">${PRICING.published ? "Prices exclude GST. Yearly prices are per month, billed yearly. Each plan's base price covers its first employees and the server; you pay only for employees above that. Private Cloud, in your own cloud or data centre, is quoted." : "Prices are published once the plans are final."}</p>`, "tint")}
 ${section(`${head("Compare", "What each plan includes.")}<div class="kv-tablewrap"><table class="kv-matrix"><thead><tr><th scope="col">Plan</th>${PRICING.plans.map((p) => `<th scope="col">${p.name}</th>`).join("")}</tr></thead><tbody>${rows.map(([w, ...c]) => `<tr><th scope="row">${w}</th>${c.map((x) => `<td>${x}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`)}
 ${section(`${head("FAQ", "Pricing questions.")}${faq([
-  ["Why a server fee?", "Every company gets its own server, master key and backups. The server fee covers that server for smaller teams; Enterprise includes it."],
-  ["We have fewer than 50 employees.", "Starter is made for you: billed for at least 10 employees. From about 14 employees, Basic (billed for at least 50) costs less, and the sign-up page tells you."],
+  ["How is the price worked out?", "Every plan works the same way: a base price that covers the plan's first employees and your own private server, plus a fixed price for each employee above that. The ranges never overlap, and moving up a plan never costs less than staying."],
+  ["We have fewer than 50 employees.", "Starter is made for you: the base price covers 10 employees, and each one after that adds a little until 49."],
   ["Larger than Enterprise Plus, or regulated?", "Private Cloud runs Vaqard in your own cloud account or data centre under a yearly licence. Contact sales for a quote."],
   ...(CHECKOUT.live ? [["How do we pay?", "Press Buy now and pay online with UPI, cards or net banking through Razorpay. Your private server is created after the payment, renewals can run on UPI AutoPay, and GST invoices are emailed."] as [string, string]] : []),
   ["Is there a free plan?", "No. Each install runs on its own paid server, so there is no shared free tier."],
-  ["Can we pay yearly?", `Yes. Yearly billing costs ${minYearlyOff()} to ${maxYearlyOff()}% less per employee per month, depending on the plan: ${PRICING.plans.map((p) => `${p.name} ${yearlyOff(p)}%`).join(", ")}.`],
+  ["Can we pay yearly?", `Yes. Yearly billing takes ${minYearlyOff()} to ${maxYearlyOff()}% off the base price, more on bigger plans: ${PRICING.plans.map((p) => `${p.name} ${yearlyOff(p)}%`).join(", ")}.`],
 ])}`, "tint")}
 ${ctaBand()}`;
   const description = PRICING.published
-    ? `Vaqard plans from ${rupees(Math.min(...PRICING.plans.map((p) => p.yearly)))} per employee per month, one private server per company.`
-    : "Vaqard plans: one private server per company, priced per employee.";
+    ? `Vaqard plans from ${rupees(Math.min(...PRICING.plans.map((p) => p.yearly)))} a month, one private server per company.`
+    : "Vaqard plans: one private server per company, a base price plus each extra employee.";
   return { path: "/pricing", title: "Pricing", description, body };
 }
 
@@ -327,7 +328,7 @@ const about = () =>
   legal("/about", "About Vaqard", "Who makes Vaqard and what it is for.", [
     ["What Vaqard is", ["Vaqard is an encrypted HR document vault. It keeps offer letters, payslips, appraisals and scans encrypted, makes scanned pages searchable, shows each person only what their role allows, and records every view in a tamper-evident audit log."]],
     ["Who makes it", ["Vaqard is built, sold and supported by Harkeswanen."]],
-    ["How it is sold", ["Each company gets its own private server, its own master key and its own backups. Plans are priced per employee per month and billed monthly or yearly; see the pricing page."]],
+    ["How it is sold", ["Each company gets its own private server, its own master key and its own backups. Each plan has a base price that covers its first employees and the server, plus a fixed price per extra employee, billed monthly or yearly; see the pricing page."]],
   ]);
 
 const disclosure = () =>

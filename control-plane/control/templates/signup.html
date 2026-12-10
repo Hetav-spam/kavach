@@ -11,13 +11,12 @@ server and handed to you once; {{ s.seller_name }} never holds it. Prices exclud
   {% for p in PLANS.values() %}
     <label><input type="radio" name="plan" value="{{ p.key }}" {% if form.plan == p.key %}checked{% endif %} required>
       <b>{{ p.name }}</b><br>
-      <span class="note">Rs {{ p.per_emp_monthly|rupees }} per employee a month (Rs {{ p.per_emp_yearly|rupees }} yearly){% if p.server_fee %} + Rs {{ p.server_fee|rupees }}/month server{% else %}, server included{% endif %}.
+      <span class="note">Rs {{ p.base_monthly|rupees }} a month for {{ p.min_seats }} employees, then Rs {{ p.per_emp_monthly|rupees }} per extra employee (yearly: Rs {{ p.base_yearly|rupees }} + Rs {{ p.per_emp_yearly|rupees }}). Server included.
       {% if p.min_seats > 10 %}{{ p.min_seats }}–{{ p.max_seats }} employees (billed for at least {{ p.min_seats }}){% else %}Up to {{ p.max_seats }} employees (billed for at least {{ p.min_seats }}){% endif %}. {{ p.ocpus }} core{{ 's' if p.ocpus > 1 }}, {{ p.memory_gb }} GB.
       {% if p.sleeps %}Sleeps outside office hours.{% else %}Always on.{% endif %}</span></label>
   {% endfor %}
   </div>
-  <p class="note">Each plan bills at least its minimum number of employees. Under 50 employees? Starter covers you;
-  from {{ starter_vs_basic }} employees, Basic (billed for 50) costs less.</p>
+  <p class="note">Each plan's base price covers its first employees; you pay only for employees above that.</p>
   <div class="row">
     <div><label for="seats">Employees</label><input id="seats" name="seats" type="number" min="1" max="10000" value="{{ form.seats or '' }}" required></div>
     <div><label for="cycle">Billing</label><select id="cycle" name="cycle">

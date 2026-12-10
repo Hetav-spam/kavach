@@ -16,9 +16,10 @@ MONTHS = {"monthly": 1, "yearly": 12}
 class Plan:
     key: str
     name: str
-    per_emp_monthly: int      # paise per employee per month, billed monthly
-    per_emp_yearly: int       # paise per employee per month, billed yearly
-    server_fee: int           # paise per month (0 = included)
+    base_monthly: int         # paise per month for the first min_seats employees (server included), billed monthly
+    base_yearly: int          # the same, per month, billed yearly
+    per_emp_monthly: int      # paise per month for each employee above min_seats, billed monthly
+    per_emp_yearly: int       # the same, billed yearly
     min_seats: int
     max_seats: int
     ocpus: int
@@ -30,15 +31,18 @@ class Plan:
     rank: int                 # for upgrade/downgrade
 
 
-# Keys are stored on subscriptions, so they never change: "starter" is the 50-200 plan, shown as Basic since the owner
-# added the under-50 Starter ("small") on 6 Dec. Starter has the highest per-employee price so that a 10-person
-# company earns the same worst-case profit percentage as Basic at 50 (costing/oracle_per_install.py).
+# Keys are stored on subscriptions, so they never change: "starter" is the 50-149 plan, shown as Basic since the owner
+# added the under-50 Starter ("small") on 6 Dec. One rule for every plan (owner, 10 Dec): a base price that covers the
+# plan's first min_seats employees and its server, plus a fixed price per extra employee; the employee ranges do not
+# overlap and the bill only grows with the company. Up to Business (servers that sleep) the price per employee falls
+# as the company grows; Enterprise and Enterprise Plus (always-on servers) are priced on their own. Yearly is 10/12/14/16/18% off the base (docs/PRICING.md).
 PLANS: dict[str, Plan] = {
-    "small": Plan("small", "Starter", 16900, 14900, 219900, 10, 49, 1, 4, 50, True, 179900, 50, 0),
-    "starter": Plan("starter", "Basic", 4900, 4400, 199900, 50, 200, 1, 4, 50, True, 179900, 50, 1),
-    "business": Plan("business", "Business", 7900, 6900, 249900, 75, 1000, 2, 8, 100, True, 349900, 100, 2),
-    "enterprise": Plan("enterprise", "Enterprise", 11900, 10500, 0, 300, 3000, 4, 16, 200, False, 0, 0, 3),
-    "enterprise_plus": Plan("enterprise_plus", "Enterprise Plus", 10500, 9500, 0, 1500, 10000, 8, 32, 500, False, 0, 0, 4),
+    "small": Plan("small", "Starter", 479900, 431900, 5900, 5300, 10, 49, 1, 4, 50, True, 179900, 50, 0),
+    "starter": Plan("starter", "Basic", 719900, 633500, 4900, 4300, 50, 149, 1, 4, 50, True, 179900, 50, 1),
+    "business": Plan("business", "Business", 1209900, 1040500, 3900, 3300, 150, 499, 2, 8, 100, True, 349900, 100, 2),
+    "enterprise": Plan("enterprise", "Enterprise", 5999900, 5039900, 6900, 5700, 500, 1499, 4, 16, 200, False, 0, 0, 3),
+    "enterprise_plus": Plan("enterprise_plus", "Enterprise Plus", 21499900, 17629900, 7900, 6400, 1500, 10000, 8, 32, 500,
+                            False, 0, 0, 4),
 }
 
 
@@ -88,29 +92,14 @@ def check_seats(plan: Plan, seats: int) -> None:
 
 
 def monthly_subtotal(plan: Plan, seats: int, cycle: str, always_on: bool) -> int:
-    """Ex-GST paise per month for the plan as configured (yearly uses the yearly per-employee rate)."""
-    per = plan.per_emp_yearly if cycle == "yearly" else plan.per_emp_monthly
-    return per * seats + plan.server_fee + (plan.always_on_price if always_on and plan.sleeps else 0)
+    """Ex-GST paise per month: the base for the first min_seats employees plus each extra employee (yearly rates if yearly)."""
+    yearly = cycle == "yearly"
+    base, per = (plan.base_yearly, plan.per_emp_yearly) if yearly else (plan.base_monthly, plan.per_emp_monthly)
+    return base + per * max(0, seats - plan.min_seats) + (plan.always_on_price if always_on and plan.sleeps else 0)
 
 
 def period_subtotal(plan: Plan, seats: int, cycle: str, always_on: bool) -> int:
     return monthly_subtotal(plan, seats, cycle, always_on) * MONTHS[cycle]
-
-
-def starter_vs_basic(cycle: str = "yearly") -> int:
-    """Employees from which Basic, billed for its 50-seat minimum, costs less than Starter (14 at today's prices)."""
-    small, basic = PLANS["small"], PLANS["starter"]
-    floor = monthly_subtotal(basic, basic.min_seats, cycle, False)
-    return next(n for n in range(small.min_seats, small.max_seats + 2)
-                if monthly_subtotal(small, billable_seats(small, n), cycle, False) > floor)
-
-
-def cheaper_plan(plan: Plan, employees: int, cycle: str, always_on: bool) -> Plan | None:
-    """A plan that costs less for this many employees (e.g. 14+ on Starter: Basic billed for 50), else None."""
-    mine = monthly_subtotal(plan, billable_seats(plan, employees), cycle, always_on)
-    best = min((p for p in PLANS.values() if employees <= p.max_seats and p.sleeps == plan.sleeps),
-               key=lambda p: monthly_subtotal(p, billable_seats(p, employees), cycle, always_on))
-    return best if monthly_subtotal(best, billable_seats(best, employees), cycle, always_on) < mine else None
 
 
 @dataclass(frozen=True)

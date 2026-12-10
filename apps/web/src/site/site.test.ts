@@ -28,7 +28,7 @@ describe("website", () => {
     for (const plan of PRICING.plans) {
       expect(html.includes(`data-yearly="${rupees(plan.yearly)}"`)).toBe(PRICING.published);
     }
-    for (const plan of PRICING.plans.filter((p) => p.fee)) expect(html.includes(`${rupees(plan.fee)}/month`)).toBe(PRICING.published);
+    for (const plan of PRICING.plans) expect(html.includes(`data-yearly="${rupees(plan.extraYearly)}"`)).toBe(PRICING.published);
   });
   it("shows the yearly discount per plan and the best one on the toggle, never rounded up", () => {
     const html = renderPage(pages.find((p) => p.path === "/pricing")!);
@@ -38,7 +38,22 @@ describe("website", () => {
       expect(html).toContain(`${off}% off yearly`);
     }
     expect(html).toContain(`Up to ${maxYearlyOff()}% off`);
-    expect(maxYearlyOff()).toBe(12); // Business: 79 -> 69 is 12.66%
+    expect(PRICING.plans.map(yearlyOff)).toEqual([10, 12, 14, 16, 18]); // steps up by 2 points per plan
+    expect(maxYearlyOff()).toBe(18);
+  });
+  it("uses one rule: ranges touch without overlapping and the bill only grows", () => {
+    const bill = (p: (typeof PRICING.plans)[number], n: number) => p.monthly + Math.max(0, n - p.min) * p.extra;
+    const plans = PRICING.plans;
+    for (let i = 1; i < plans.length; i++) {
+      const top = Number(plans[i - 1].seats.replace(/,/g, "").match(/(\d+) employees$/)![1]);
+      expect(plans[i].min).toBe(top + 1);
+      expect(bill(plans[i], plans[i].min)).toBeGreaterThan(bill(plans[i - 1], top));
+      if (plans[i].id !== "enterprise" && plans[i].id !== "enterprise_plus") {
+        // up to Business the price per employee falls as the company grows
+        expect(plans[i].extra).toBeLessThan(plans[i - 1].extra);
+        expect(bill(plans[i], plans[i].min) / plans[i].min).toBeLessThan(bill(plans[i - 1], top) / top);
+      }
+    }
   });
   it("gives every plan a buy button that goes to the checkout once it is live, else the contact form", () => {
     const html = renderPage(pages.find((p) => p.path === "/pricing")!);

@@ -1,6 +1,6 @@
 # Owner setup guide
 
-<!-- doc-log:updated -->_Last updated 2026-12-07 20:46 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
+<!-- doc-log:updated -->_Last updated 2026-12-10 12:29 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
 
 Every step only the owner (Harsh, for Harkeswanen) can do, because it needs a personal account, money, a signature or a
 secret. Agents never do these; they add new ones here in the PR that creates them. Commands and exact settings live in
@@ -71,7 +71,7 @@ typed by Claude: keys go straight from the provider's page into the server's env
 | 8 | GitHub fine-grained token, packages:read only | GitHub → Settings → Developer settings | `CP_REGISTRY_TOKEN` |
 | 9 | Gemini API key with a spend cap (only used for companies that turn cloud AI on) | Google AI Studio | `CP_GEMINI_API_KEY` |
 | 10 | Seller details for invoices: legal name, GSTIN, state code, address | — | `CP_SELLER_*` |
-| 11 | Approve prices before they go public (Starter Rs 49/44 + Rs 1,999; Business Rs 79/69 + Rs 2,499; Enterprise Rs 119/105; Enterprise Plus Rs 105/95; Always on Rs 1,799 / Rs 3,499; credit packs Rs 500 / 2,000 / 5,000) | — | `control/pricing.py` |
+| 11 | Approve prices before they go public (approved 10 Dec: base price + each extra employee, see PRICING.md; Always on Rs 1,799 / Rs 3,499; credit packs Rs 500 / 2,000 / 5,000) | — | `control/pricing.py` |
 | 12 | Terms, privacy policy and DPA reviewed by a lawyer (sign-up asks to accept them) | — | website |
 
 ### Resend key for email sign-in codes on kavach/vaqard (asked 6 Dec)
@@ -88,6 +88,7 @@ typed by Claude: keys go straight from the provider's page into the server's env
 <!-- doc-log:start -->
 ## Log
 
+- 2026-12-10 12:29 IST · Pricing: website, docs and costing for the one-rule plans
 - 2026-12-07 20:46 IST · Docs: onboarding and hosting plan (test company on Always Free, paying companies provisioned on sign-up, site stays on Oracle)
 - 2026-12-07 04:40 IST · Docs: owner baby steps for every remaining go-live task
 - 2026-12-07 03:35 IST · Docs: time-stamp every md, production-readiness audit, next features

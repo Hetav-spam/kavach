@@ -45,7 +45,7 @@ def test_mandate_starts_when_the_paid_period_ends(client, env):
     sub = row(env, subscriptions, cid)
     created = env.api.subscriptions[ap.subscription_id]
     assert created["start_at"] == int(aware(sub.period_end).timestamp())
-    assert env.api.plans[created["plan_id"]]["item"]["amount"] == ap.amount == round(4199_00 * 12 * 1.18)
+    assert env.api.plans[created["plan_id"]]["item"]["amount"] == ap.amount == round(6335_00 * 12 * 1.18)
     assert env.api.plans[created["plan_id"]]["period"] == "yearly" and ap.status == "created"
     assert _approve(client, ap, sig="0" * 64).status_code == 400
     assert row(env, autopay_t, cid).status == "created"

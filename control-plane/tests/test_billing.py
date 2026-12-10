@@ -10,34 +10,40 @@ from sqlalchemy import func, select
 
 from conftest import SIGNUP, WEBHOOK_SECRET
 from control.db import invoices, orders, servers, subscriptions
-from control.pricing import PLANS, cheaper_plan, period_subtotal, rupees, starter_vs_basic, tax
+from control.pricing import PLANS, period_subtotal, rupees, tax
 from helpers import company_id, pay, row, signup, verify_email
 
 
 def test_prices_match_the_plan():
-    assert period_subtotal(PLANS["starter"], 50, "yearly", False) == 4199_00 * 12  # smallest Basic bill
-    assert period_subtotal(PLANS["business"], 75, "yearly", False) == 7674_00 * 12
-    assert period_subtotal(PLANS["enterprise"], 300, "yearly", False) == 31500_00 * 12
-    assert period_subtotal(PLANS["enterprise_plus"], 1500, "yearly", False) == 142500_00 * 12
-    assert period_subtotal(PLANS["starter"], 50, "monthly", True) == (49 * 50 + 1999 + 1799) * 100
+    assert period_subtotal(PLANS["starter"], 50, "yearly", False) == 6335_00 * 12  # smallest Basic bill
+    assert period_subtotal(PLANS["business"], 150, "yearly", False) == 10405_00 * 12
+    assert period_subtotal(PLANS["enterprise"], 500, "yearly", False) == 50399_00 * 12
+    assert period_subtotal(PLANS["enterprise_plus"], 1500, "yearly", False) == 176299_00 * 12
+    assert period_subtotal(PLANS["starter"], 60, "monthly", True) == (7199 + 49 * 10 + 1799) * 100
     assert rupees(142500_00) == "1,42,500" and rupees(4199_50) == "4,199.50"
 
 
-def test_under_50_starter_and_seat_minimums():
-    small, basic = PLANS["small"], PLANS["starter"]
-    assert (small.name, basic.name) == ("Starter", "Basic")  # stored key "starter" stays the 50-200 plan
-    assert period_subtotal(small, 10, "yearly", False) == 3689_00 * 12  # smallest Starter bill
-    assert small.per_emp_monthly == max(p.per_emp_monthly for p in PLANS.values())  # highest per-employee price
-    assert starter_vs_basic() == 14
-    assert cheaper_plan(small, 13, "yearly", False) is None
-    assert cheaper_plan(small, 20, "yearly", False) == basic
-    assert cheaper_plan(basic, 60, "yearly", False) is None
+def test_one_rule_no_overlaps_and_the_bill_only_grows():
+    plans = sorted(PLANS.values(), key=lambda p: p.rank)
+    assert (plans[0].name, plans[1].name) == ("Starter", "Basic")  # stored key "starter" stays the 50-149 plan
+    assert period_subtotal(plans[0], 10, "yearly", False) == 4319_00 * 12  # smallest Starter bill
+    for small, big in zip(plans, plans[1:]):
+        assert big.min_seats == small.max_seats + 1  # ranges touch, never overlap
+        top = period_subtotal(small, small.max_seats, "monthly", False)
+        assert period_subtotal(big, big.min_seats, "monthly", False) > top  # moving up never gets cheaper
+    sleepy = [p for p in plans if p.sleeps]  # Starter, Basic, Business: price per employee falls as companies grow
+    assert [p.per_emp_monthly for p in sleepy] == sorted((p.per_emp_monthly for p in sleepy), reverse=True)
+    for small, big in zip(sleepy, sleepy[1:]):
+        top = period_subtotal(small, small.max_seats, "monthly", False) / small.max_seats
+        assert period_subtotal(big, big.min_seats, "monthly", False) / big.min_seats < top
+    for p in plans:  # yearly discount steps up by 2 points: 10, 12, 14, 16, 18% off the base
+        assert (p.base_monthly - p.base_yearly) * 100 // p.base_monthly == 10 + 2 * p.rank
 
 
 def test_signup_below_the_minimum_bills_the_minimum(client, env):
     oid = signup(client, env, plan="small", seats="3")
     assert row(env, subscriptions, company_id(env)).seats == 10
-    assert env.api.orders[oid]["amount"] == round(3689_00 * 12 * 1.18)
+    assert env.api.orders[oid]["amount"] == round(4319_00 * 12 * 1.18)
 
 
 def test_gst_split_by_place_of_supply():
@@ -70,7 +76,7 @@ def test_signup_creates_no_server_until_paid(client, env):
     cid = company_id(env)
     assert row(env, servers, cid) is None
     assert row(env, subscriptions, cid).stage == "pending"
-    assert env.api.orders[oid]["amount"] == round(4199_00 * 12 * 1.18)  # incl. 18% GST, same state
+    assert env.api.orders[oid]["amount"] == round(6335_00 * 12 * 1.18)  # incl. 18% GST, same state
     r = pay(client, env, oid)
     assert "being created" in r.text
     assert row(env, servers, cid).state == "creating"
@@ -121,7 +127,7 @@ def test_webhook_confirms_once_and_rejects_bad_signatures(client, env):
 def test_seat_limits_and_input_checks(client, env):
     verify_email(client, env)
     r = client.post("/signup", data={**SIGNUP, "seats": "250"})
-    assert r.status_code == 400 and "up to 200 employees" in r.text
+    assert r.status_code == 400 and "up to 149 employees" in r.text
     r = client.post("/signup", data={**SIGNUP, "plan": "small", "seats": "60"})
     assert r.status_code == 400 and "up to 49 employees" in r.text
     r = client.post("/signup", data={**__import__("conftest").SIGNUP, "gstin": "29ABCDE1234F1Z5"})
@@ -132,14 +138,14 @@ def test_seat_limits_and_input_checks(client, env):
 
 def test_upgrade_is_prorated_and_downgrade_waits(client, env):
     from control import billing
-    pay(client, env, signup(client, env, plan="business", seats="100"))
+    pay(client, env, signup(client, env, plan="business", seats="200"))
     cid = company_id(env)
     with env.engine.begin() as c:
-        co = billing.change_plan(c, env.s, env.gw, cid, "business", 200)
-    assert co is not None and 0 < co.amount <= round(69_00 * 100 * 12 * 1.18)
+        co = billing.change_plan(c, env.s, env.gw, cid, "business", 300)
+    assert co is not None and 0 < co.amount <= round(50_00 * 100 * 12 * 1.18)
     with env.engine.begin() as c:
-        assert billing.change_plan(c, env.s, env.gw, cid, "business", 80) is None
-    assert row(env, subscriptions, cid).pending_change == {"plan": "business", "seats": 80}
+        assert billing.change_plan(c, env.s, env.gw, cid, "business", 180) is None
+    assert row(env, subscriptions, cid).pending_change == {"plan": "business", "seats": 180}
     pid, _ = env.api.pay(co.gateway_order_id)
     billing.confirm_payment(env.engine, env.s, env.gw, env.mailer, co.gateway_order_id, pid)
-    assert row(env, subscriptions, cid).seats == 200
+    assert row(env, subscriptions, cid).seats == 300

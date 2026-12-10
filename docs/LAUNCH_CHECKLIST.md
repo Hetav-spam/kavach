@@ -1,6 +1,6 @@
 # Launch checklist: everything before Kavach goes to a paying company
 
-<!-- doc-log:updated -->_Last updated 2026-12-10 02:55 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
+<!-- doc-log:updated -->_Last updated 2026-12-10 14:57 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
 
 Owner rule (from Invaq): every PR that creates something to do before production adds it here; tick an item only when
 it is done and verified. The finale (5 Dec) has its own list: [FINALE_CHECKLIST.md](FINALE_CHECKLIST.md).
@@ -89,6 +89,7 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 - [x] UPI AutoPay renewals built (Razorpay Subscriptions; mandate re-approval when the amount changes; hand renewal cancels the mandate)
 - [ ] Enable Subscriptions on the Razorpay account and add the `subscription.*` webhook events (authenticated, activated, charged, pending, halted, cancelled, completed)
 - [x] Owner approved the 6 Dec prices (21:47) and added Starter for under 50 (₹169/₹149 + ₹2,199, at least 10 billed); the 50–200 plan is now Basic (key `starter` kept)
+- [x] Owner approved the 10 Dec redesign: one rule for every plan (base price for the first employees + a price per extra employee), ranges 10–49 / 50–149 / 150–499 / 500–1,499 / 1,500–10,000, yearly 10–18% off (docs/PRICING.md)
 - [x] Website shows the approved plans (Starter, Basic, Business, Enterprise, Enterprise Plus) and flips `PRICING.published` (PR 33)
 - [ ] Website and order form say "billed for at least 50 / 75 / 300 / 1,500 employees" (website done in PR 33, with Starter's 10); seat adds pro-rata, removals at renewal; refund is first purchase only
 - [x] CI private mode built behind repo variables (`CI_MODE`, `LINUX_RUNNER`); off while public
@@ -155,7 +156,8 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 <!-- doc-log:start -->
 ## Log
 
-- 2026-12-10 02:55 IST · Control plane: confirm the buyer's email (code or Google) before sign-up
+- 2026-12-10 14:57 IST · Sign-up: confirm the buyer's email (code or Google) and tighten rate limits (#53)
+- 2026-12-10 12:29 IST · Pricing: website, docs and costing for the one-rule plans
 - 2026-12-09 00:19 IST · Billing server: one-command stage-1 setup (cp-setup.sh) and owner quick path
 - 2026-12-08 22:55 IST · Staff console Leads: website enquiries matched to payments
 - 2026-12-08 22:33 IST · Pricing: yearly discount badges, Buy now to the Razorpay checkout, Razorpay setup guide

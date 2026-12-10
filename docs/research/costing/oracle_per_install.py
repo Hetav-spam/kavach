@@ -43,16 +43,17 @@ def disk(gb):
 # name: monthly, annual, server fee, min seats, typical, max, (ocpu, ram, disk GB, awake), per-employee cost
 # per-employee cost: backup storage + classifications + written answers + email + support/onboarding
 PLANS = {
-    # Starter (owner, 6 Dec): under 50 employees, highest per-employee price, same worst-case % as Basic at 50
-    "Starter":         dict(m=169, a=149, fee=2199, lo=10, typ=25, hi=49, spec=[(1, 4, 50, 0.45)],
+    # One rule (owner, 10 Dec): base price for the first `lo` employees + a price per extra employee. Expressed here as
+    # fee = yearly base - lo x yearly extra, so revenue = a x seats + fee. Monthly bills use the monthly base (docs/PRICING.md).
+    "Starter":         dict(m=59, a=53, fee=4319 - 530, mfee=4799 - 590, lo=10, typ=25, hi=49, spec=[(1, 4, 50, 0.45)],
                             emp=0.77 + 10 * CLASSIFY + 0 * ANSWER + EMAIL + 1.88),
-    "Basic":           dict(m=49, a=44, fee=1999, lo=50, typ=80, hi=200, spec=[(1, 4, 50, 0.45)],
+    "Basic":           dict(m=49, a=43, fee=6335 - 2150, mfee=7199 - 2450, lo=50, typ=80, hi=149, spec=[(1, 4, 50, 0.45)],
                             emp=0.77 + 10 * CLASSIFY + 0 * ANSWER + EMAIL + 1.88),
-    "Business":        dict(m=79, a=69, fee=2499, lo=75, typ=250, hi=1000, spec=[(2, 8, 100, 0.45)],
+    "Business":        dict(m=39, a=33, fee=10405 - 4950, mfee=12099 - 5850, lo=150, typ=250, hi=499, spec=[(2, 8, 100, 0.45)],
                             emp=1.54 + 20 * CLASSIFY + 5 * ANSWER + EMAIL + 2.25),
-    "Enterprise":      dict(m=119, a=105, fee=0, lo=300, typ=700, hi=3000, spec=[(4, 16, 200, 1.0)],
+    "Enterprise":      dict(m=69, a=57, fee=50399 - 28500, mfee=59999 - 34500, lo=500, typ=700, hi=1499, spec=[(4, 16, 200, 1.0)],
                             emp=3.08 + 40 * CLASSIFY + 10 * ANSWER + EMAIL + 2.46),
-    "Enterprise Plus": dict(m=105, a=95, fee=0, lo=1500, typ=3000, hi=10000, spec=[(8, 32, 500, 1.0), (4, 16, 500, 1.0)],
+    "Enterprise Plus": dict(m=79, a=64, fee=176299 - 96000, mfee=214999 - 118500, lo=1500, typ=3000, hi=10000, spec=[(8, 32, 500, 1.0), (4, 16, 500, 1.0)],
                             emp=6.16 + 40 * CLASSIFY + 10 * ANSWER + EMAIL + 2.46),
 }
 for p in PLANS.values():
@@ -64,7 +65,7 @@ def customer(plan, employees, annual=True, pay=PAY_WORST, srv=None):
     """Monthly revenue and cost of one customer. Seats billed = max(employees, plan minimum)."""
     p = PLANS[plan]
     seats = max(employees, p["lo"])
-    revenue = (p["a"] if annual else p["m"]) * seats + p["fee"]
+    revenue = (p["a"] * seats + p["fee"]) if annual else (p["m"] * seats + p["mfee"])
     srv = p["srv"] if srv is None else srv
     # Leaving customers: read-only server to day 30 unpaid, then disk only to day 90 (deletion).
     wind_down = CHURN * (srv + 2 * p["disk"])
@@ -130,14 +131,16 @@ if __name__ == "__main__":
     print("\n2. Edge cases")
     r, c = customer("Starter", 3)
     print(f"  Starter with only 3 employees: billed for 10 -> Rs {r:,.0f}/mo, cost Rs {c:,.0f}, margin {(r - c) / r:.1%}")
-    s_bill = lambda n: PLANS["Starter"]["a"] * max(n, 10) + PLANS["Starter"]["fee"]
-    b_min = PLANS["Basic"]["a"] * 50 + PLANS["Basic"]["fee"]
-    cross = next(n for n in range(10, 50) if s_bill(n) > b_min)
-    print(f"  Starter vs Basic: from {cross} employees Basic's 50-seat bill (Rs {b_min:,}) is cheaper; the order form says so")
+    order = list(PLANS)
+    for lo_plan, hi_plan in zip(order, order[1:]):
+        top = customer(lo_plan, PLANS[lo_plan]["hi"], annual=False)[0]
+        nxt = customer(hi_plan, PLANS[hi_plan]["lo"], annual=False)[0]
+        print(f"  {lo_plan} at {PLANS[lo_plan]['hi']} Rs {top:,.0f} -> {hi_plan} at {PLANS[hi_plan]['lo']} Rs {nxt:,.0f}"
+              f" (monthly; yearly discounts grow with the plan){'' if nxt > top else '  CHEAPER TO MOVE UP'}")
     r, c = customer("Basic", 10)
     print(f"  Basic with only 10 employees: billed for 50 -> Rs {r:,.0f}/mo, cost Rs {c:,.0f}, margin {(r - c) / r:.1%}")
-    r, c = customer("Basic", 200)
-    print(f"  Basic at its 200 cap: margin {(r - c) / r:.1%}; employee 201 needs Business (upgrade prompt)")
+    r, c = customer("Basic", 149)
+    print(f"  Basic at its 149 cap: margin {(r - c) / r:.1%}; employee 150 needs Business (upgrade prompt)")
     for name, spec in (("Starter", (1, 4, 50)), ("Basic", (1, 4, 50)), ("Business", (2, 8, 100))):
         print(f"  {name} never asleep (should have bought Always on): {margin(name, PLANS[name]['lo'], srv=server(*spec, awake=1.0)):.1%}")
     for name, price, spec in (("Starter/Basic", 1799, (1, 4, 50)), ("Business", 3499, (2, 8, 100))):
@@ -165,14 +168,14 @@ if __name__ == "__main__":
           f"55% at {first(0.55)} ({first(0.55, False)} typical)")
 
     print("\n4. Raising every price instead (worst-case business margin at 10 / 30 customers)")
-    base = {k: (p["m"], p["a"], p["fee"]) for k, p in PLANS.items()}
+    base = {k: (p["m"], p["a"], p["fee"], p["mfee"]) for k, p in PLANS.items()}
     for f in (1.0, 1.2, 1.4, 1.6, 2.0):
         for k, p in PLANS.items():
-            p["m"], p["a"], p["fee"] = (x * f for x in base[k])
+            p["m"], p["a"], p["fee"], p["mfee"] = (x * f for x in base[k])
         print(f"  x{f:.1f}: {business(10)[2]:6.1%} / {business(30)[2]:6.1%}  Basic 50 seats Rs "
               f"{PLANS['Basic']['a'] * 50 + PLANS['Basic']['fee']:,.0f}/mo (greytHR Essential, 50: Rs 2,495)")
     for k, p in PLANS.items():
-        p["m"], p["a"], p["fee"] = base[k]
+        p["m"], p["a"], p["fee"], p["mfee"] = base[k]
 
     print("\n  Fixed costs at 30 customers:")
     for k, v in fixed(30).items():
