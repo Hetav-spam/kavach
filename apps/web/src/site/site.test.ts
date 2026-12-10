@@ -48,6 +48,11 @@ describe("website", () => {
       const top = Number(plans[i - 1].seats.replace(/,/g, "").match(/(\d+) employees$/)![1]);
       expect(plans[i].min).toBe(top + 1);
       expect(bill(plans[i], plans[i].min)).toBeGreaterThan(bill(plans[i - 1], top));
+      if (plans[i].id !== "enterprise" && plans[i].id !== "enterprise_plus") {
+        // up to Business the price per employee falls as the company grows
+        expect(plans[i].extra).toBeLessThan(plans[i - 1].extra);
+        expect(bill(plans[i], plans[i].min) / plans[i].min).toBeLessThan(bill(plans[i - 1], top) / top);
+      }
     }
   });
   it("gives every plan a buy button that goes to the checkout once it is live, else the contact form", () => {

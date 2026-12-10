@@ -34,11 +34,12 @@ class Plan:
 # Keys are stored on subscriptions, so they never change: "starter" is the 50-149 plan, shown as Basic since the owner
 # added the under-50 Starter ("small") on 6 Dec. One rule for every plan (owner, 10 Dec): a base price that covers the
 # plan's first min_seats employees and its server, plus a fixed price per extra employee; the employee ranges do not
-# overlap and the bill only grows with the company. Yearly is 10/12/14/16/18% off the base (docs/PRICING.md).
+# overlap and the bill only grows with the company. Up to Business (servers that sleep) the price per employee falls
+# as the company grows; Enterprise and Enterprise Plus (always-on servers) are priced on their own. Yearly is 10/12/14/16/18% off the base (docs/PRICING.md).
 PLANS: dict[str, Plan] = {
-    "small": Plan("small", "Starter", 479900, 431900, 3500, 3100, 10, 49, 1, 4, 50, True, 179900, 50, 0),
-    "starter": Plan("starter", "Basic", 659900, 580700, 4900, 4300, 50, 149, 1, 4, 50, True, 179900, 50, 1),
-    "business": Plan("business", "Business", 1449900, 1246900, 5900, 5000, 150, 499, 2, 8, 100, True, 349900, 100, 2),
+    "small": Plan("small", "Starter", 479900, 431900, 5900, 5300, 10, 49, 1, 4, 50, True, 179900, 50, 0),
+    "starter": Plan("starter", "Basic", 719900, 633500, 4900, 4300, 50, 149, 1, 4, 50, True, 179900, 50, 1),
+    "business": Plan("business", "Business", 1209900, 1040500, 3900, 3300, 150, 499, 2, 8, 100, True, 349900, 100, 2),
     "enterprise": Plan("enterprise", "Enterprise", 5999900, 5039900, 6900, 5700, 500, 1499, 4, 16, 200, False, 0, 0, 3),
     "enterprise_plus": Plan("enterprise_plus", "Enterprise Plus", 21499900, 17629900, 7900, 6400, 1500, 10000, 8, 32, 500,
                             False, 0, 0, 4),

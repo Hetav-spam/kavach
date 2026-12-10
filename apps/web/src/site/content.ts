@@ -27,9 +27,9 @@ export const PRICING = {
   /** Approved by the owner: prices are shown. false hides them again. */
   published: true,
   plans: [
-    { id: "small", name: "Starter", monthly: 4799, yearly: 4319, extra: 35, extraYearly: 31, min: 10, seats: "Up to 49 employees", size: "Up to 49", fit: "Under 50 employees? No worries, we've got you covered.", server: "1 core, 4 GB", featured: false },
-    { id: "starter", name: "Basic", monthly: 6599, yearly: 5807, extra: 49, extraYearly: 43, min: 50, seats: "50 to 149 employees", size: "50–149", fit: "For a growing team with one HR desk.", server: "1 core, 4 GB", featured: false },
-    { id: "business", name: "Business", monthly: 14499, yearly: 12469, extra: 59, extraYearly: 50, min: 150, seats: "150 to 499 employees", size: "150–499", fit: "For HR teams across several departments.", server: "2 cores, 8 GB", featured: true },
+    { id: "small", name: "Starter", monthly: 4799, yearly: 4319, extra: 59, extraYearly: 53, min: 10, seats: "Up to 49 employees", size: "Up to 49", fit: "Under 50 employees? No worries, we've got you covered.", server: "1 core, 4 GB", featured: false },
+    { id: "starter", name: "Basic", monthly: 7199, yearly: 6335, extra: 49, extraYearly: 43, min: 50, seats: "50 to 149 employees", size: "50–149", fit: "For a growing team with one HR desk.", server: "1 core, 4 GB", featured: false },
+    { id: "business", name: "Business", monthly: 12099, yearly: 10405, extra: 39, extraYearly: 33, min: 150, seats: "150 to 499 employees", size: "150–499", fit: "For HR teams across several departments.", server: "2 cores, 8 GB", featured: true },
     { id: "enterprise", name: "Enterprise", monthly: 59999, yearly: 50399, extra: 69, extraYearly: 57, min: 500, seats: "500 to 1,499 employees", size: "500–1,499", fit: "For large companies with heavy scanning.", server: "4 cores, 16 GB, always on", featured: false },
     { id: "enterprise_plus", name: "Enterprise Plus", monthly: 214999, yearly: 176299, extra: 79, extraYearly: 64, min: 1500, seats: "1,500 to 10,000 employees", size: "1,500–10,000", fit: "For very large companies that need a standby server.", server: "8 cores, 32 GB + standby, 99.9% SLA", featured: false },
   ],

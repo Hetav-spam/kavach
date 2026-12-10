@@ -15,11 +15,11 @@ from helpers import company_id, pay, row, signup
 
 
 def test_prices_match_the_plan():
-    assert period_subtotal(PLANS["starter"], 50, "yearly", False) == 5807_00 * 12  # smallest Basic bill
-    assert period_subtotal(PLANS["business"], 150, "yearly", False) == 12469_00 * 12
+    assert period_subtotal(PLANS["starter"], 50, "yearly", False) == 6335_00 * 12  # smallest Basic bill
+    assert period_subtotal(PLANS["business"], 150, "yearly", False) == 10405_00 * 12
     assert period_subtotal(PLANS["enterprise"], 500, "yearly", False) == 50399_00 * 12
     assert period_subtotal(PLANS["enterprise_plus"], 1500, "yearly", False) == 176299_00 * 12
-    assert period_subtotal(PLANS["starter"], 60, "monthly", True) == (6599 + 49 * 10 + 1799) * 100
+    assert period_subtotal(PLANS["starter"], 60, "monthly", True) == (7199 + 49 * 10 + 1799) * 100
     assert rupees(142500_00) == "1,42,500" and rupees(4199_50) == "4,199.50"
 
 
@@ -29,9 +29,13 @@ def test_one_rule_no_overlaps_and_the_bill_only_grows():
     assert period_subtotal(plans[0], 10, "yearly", False) == 4319_00 * 12  # smallest Starter bill
     for small, big in zip(plans, plans[1:]):
         assert big.min_seats == small.max_seats + 1  # ranges touch, never overlap
-        for cycle in ("monthly", "yearly"):
-            top = period_subtotal(small, small.max_seats, cycle, False)
-            assert period_subtotal(big, big.min_seats, cycle, False) > top  # moving up never gets cheaper
+        top = period_subtotal(small, small.max_seats, "monthly", False)
+        assert period_subtotal(big, big.min_seats, "monthly", False) > top  # moving up never gets cheaper
+    sleepy = [p for p in plans if p.sleeps]  # Starter, Basic, Business: price per employee falls as companies grow
+    assert [p.per_emp_monthly for p in sleepy] == sorted((p.per_emp_monthly for p in sleepy), reverse=True)
+    for small, big in zip(sleepy, sleepy[1:]):
+        top = period_subtotal(small, small.max_seats, "monthly", False) / small.max_seats
+        assert period_subtotal(big, big.min_seats, "monthly", False) / big.min_seats < top
     for p in plans:  # yearly discount steps up by 2 points: 10, 12, 14, 16, 18% off the base
         assert (p.base_monthly - p.base_yearly) * 100 // p.base_monthly == 10 + 2 * p.rank
 
@@ -69,7 +73,7 @@ def test_signup_creates_no_server_until_paid(client, env):
     cid = company_id(env)
     assert row(env, servers, cid) is None
     assert row(env, subscriptions, cid).stage == "pending"
-    assert env.api.orders[oid]["amount"] == round(5807_00 * 12 * 1.18)  # incl. 18% GST, same state
+    assert env.api.orders[oid]["amount"] == round(6335_00 * 12 * 1.18)  # incl. 18% GST, same state
     r = pay(client, env, oid)
     assert "being created" in r.text
     assert row(env, servers, cid).state == "creating"

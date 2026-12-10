@@ -45,11 +45,11 @@ def disk(gb):
 PLANS = {
     # One rule (owner, 10 Dec): base price for the first `lo` employees + a price per extra employee. Expressed here as
     # fee = yearly base - lo x yearly extra, so revenue = a x seats + fee. Monthly bills use the monthly base (docs/PRICING.md).
-    "Starter":         dict(m=35, a=31, fee=4319 - 310, mfee=4799 - 350, lo=10, typ=25, hi=49, spec=[(1, 4, 50, 0.45)],
+    "Starter":         dict(m=59, a=53, fee=4319 - 530, mfee=4799 - 590, lo=10, typ=25, hi=49, spec=[(1, 4, 50, 0.45)],
                             emp=0.77 + 10 * CLASSIFY + 0 * ANSWER + EMAIL + 1.88),
-    "Basic":           dict(m=49, a=43, fee=5807 - 2150, mfee=6599 - 2450, lo=50, typ=80, hi=149, spec=[(1, 4, 50, 0.45)],
+    "Basic":           dict(m=49, a=43, fee=6335 - 2150, mfee=7199 - 2450, lo=50, typ=80, hi=149, spec=[(1, 4, 50, 0.45)],
                             emp=0.77 + 10 * CLASSIFY + 0 * ANSWER + EMAIL + 1.88),
-    "Business":        dict(m=59, a=50, fee=12469 - 7500, mfee=14499 - 8850, lo=150, typ=250, hi=499, spec=[(2, 8, 100, 0.45)],
+    "Business":        dict(m=39, a=33, fee=10405 - 4950, mfee=12099 - 5850, lo=150, typ=250, hi=499, spec=[(2, 8, 100, 0.45)],
                             emp=1.54 + 20 * CLASSIFY + 5 * ANSWER + EMAIL + 2.25),
     "Enterprise":      dict(m=69, a=57, fee=50399 - 28500, mfee=59999 - 34500, lo=500, typ=700, hi=1499, spec=[(4, 16, 200, 1.0)],
                             emp=3.08 + 40 * CLASSIFY + 10 * ANSWER + EMAIL + 2.46),
@@ -133,9 +133,10 @@ if __name__ == "__main__":
     print(f"  Starter with only 3 employees: billed for 10 -> Rs {r:,.0f}/mo, cost Rs {c:,.0f}, margin {(r - c) / r:.1%}")
     order = list(PLANS)
     for lo_plan, hi_plan in zip(order, order[1:]):
-        top, nxt = customer(lo_plan, PLANS[lo_plan]["hi"])[0], customer(hi_plan, PLANS[hi_plan]["lo"])[0]
+        top = customer(lo_plan, PLANS[lo_plan]["hi"], annual=False)[0]
+        nxt = customer(hi_plan, PLANS[hi_plan]["lo"], annual=False)[0]
         print(f"  {lo_plan} at {PLANS[lo_plan]['hi']} Rs {top:,.0f} -> {hi_plan} at {PLANS[hi_plan]['lo']} Rs {nxt:,.0f}"
-              f" (yearly){'' if nxt > top else '  CHEAPER TO MOVE UP'}")
+              f" (monthly; yearly discounts grow with the plan){'' if nxt > top else '  CHEAPER TO MOVE UP'}")
     r, c = customer("Basic", 10)
     print(f"  Basic with only 10 employees: billed for 50 -> Rs {r:,.0f}/mo, cost Rs {c:,.0f}, margin {(r - c) / r:.1%}")
     r, c = customer("Basic", 149)

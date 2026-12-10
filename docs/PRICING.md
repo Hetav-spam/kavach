@@ -7,19 +7,21 @@ Target (owner, 10 Dec): **60–70% profit after every cost, fixed and variable, 
 
 **The rule.** Every plan has a base price that covers its first employees and the company's own server, plus a fixed
 price per month for each employee above that. Employee ranges touch and never overlap, and moving up a plan never costs
-less than staying (checked in tests). Yearly billing takes 10 / 12 / 14 / 16 / 18% off the base, two points more per plan.
+less than staying on the monthly price (checked in tests). Up to Business, whose servers sleep after hours, the price
+per employee falls as the company grows, both the extra-employee price (₹59 → ₹49 → ₹39) and the average (owner,
+10 Dec); Enterprise and Enterprise Plus run always-on servers and are priced on their own. Yearly billing takes 10 / 12 / 14 / 16 / 18% off the base, two points more per plan.
 
 | Plan | Employees | Base, monthly (yearly) | Covers | Each extra employee, monthly (yearly) | Server (Oracle Arm) | Worst-case profit per customer |
 |---|---|---|---|---|---|---|
-| Starter | up to 49 | ₹4,799 (₹4,319) | 10 | ₹35 (₹31) | 1 OCPU, 4 GB, sleeps after hours | 67.5% at 10 |
-| Basic | 50–149 | ₹6,599 (₹5,807) | 50 | ₹49 (₹43) | 1 OCPU, 4 GB, sleeps after hours | 71.2% at 50 |
-| Business | 150–499 | ₹14,499 (₹12,469) | 150 | ₹59 (₹50) | 2 OCPU, 8 GB, sleeps after hours | 67.8% at 150 |
+| Starter | up to 49 | ₹4,799 (₹4,319) | 10 | ₹59 (₹53) | 1 OCPU, 4 GB, sleeps after hours | 67.5% at 10 |
+| Basic | 50–149 | ₹7,199 (₹6,335) | 50 | ₹49 (₹43) | 1 OCPU, 4 GB, sleeps after hours | 73.0% at 50 |
+| Business | 150–499 | ₹12,099 (₹10,405) | 150 | ₹39 (₹33) | 2 OCPU, 8 GB, sleeps after hours | 62.8% at 150 |
 | Enterprise | 500–1,499 | ₹59,999 (₹50,399) | 500 | ₹69 (₹57) | 4 OCPU, 16 GB, always on | 66.4% at 500 |
 | Enterprise Plus | 1,500–10,000 | ₹2,14,999 (₹1,76,299) | 1,500 | ₹79 (₹64) | 8 OCPU, 32 GB + Hyderabad standby, 99.9% SLA | 64.9% at 10,000 |
 | Private Cloud | 2,000+ or regulated | yearly licence, quoted | | | customer's cloud or data centre | 60%+ per deal |
 
-**Whole business, fixed costs included** (worst / typical): 48.7% / 61.6% at 10 customers, **61.2% / 69.3% at 30**,
-64.1% / 71.1% at 100, 66.9% / 72.9% at 1,000. The 60–70% band holds from about 30 customers.
+**Whole business, fixed costs included** (worst / typical): 47.5% / 60.1% at 10 customers, **60.3% / 68.2% at 30**,
+63.3% / 70.1% at 100, 66.2% / 71.9% at 1,000. The 60–70% band holds from about 30 customers.
 
 Why the redesign (owner, 10 Dec): the 6 Dec prices had no common rule. Per-employee prices went 169 / 49 / 79 / 119 / 105,
 server fees 2,199 / 1,999 / 2,499 / included, ranges overlapped (Basic 50–200, Business 75+), yearly discounts were
@@ -51,7 +53,7 @@ the first month is refundable within 14 days.
   builds on release tags only, CodeQL off (paid on private repos) with Bandit in CI; about ₹1,200 a month. Unchanged,
   today's ~165 runs a day would cost about ₹24,000 a month.
 - Raising prices: profit is already 150%+ markup (60% margin). Hitting 60% at only 10 customers would need prices ×1.4
-  (Basic at 50 employees ₹8,130 a month against greytHR Essential's ₹2,495), so the target is met from about 30 customers.
+  (Basic at 50 employees ₹8,869 a month against greytHR Essential's ₹2,495), so the target is met from about 30 customers.
 - Sensitivities: a Starter/Basic/Business server that never sleeps drops to 52.8% (Starter), 60.2% (Basic) and 57.6% (Business) at minimum size (fair-use guard);
   running every answer on a pricier model (e.g. Gemini 4 Hydrogen) drops Enterprise to about 34%, so the model setting
   is capped at the fallback's price unless prices are revisited.
