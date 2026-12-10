@@ -22,7 +22,8 @@ jobs:
   android:
     name: Android (APK, unsigned debug)
     runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-latest' }}
-    timeout-minutes: 60
+    # Gradle under x86-64 emulation on the ARM64 runner needs well over an hour from a cold cache.
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # Node first: pnpm/action-setup's installer runs on Node, which the self-hosted runner doesn't ship.
