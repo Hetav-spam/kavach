@@ -31,6 +31,9 @@ class Settings:
     razorpay_webhook_secret: str = ""
     # Shared with the website (VAQARD_LEADS_SECRET): signs the "Get started" enquiries it sends to /hooks/lead
     leads_secret: str = ""
+    # Google sign-in on the sign-up page (OAuth "Web application" client); empty = email code only
+    google_client_id: str = ""
+    google_client_secret: str = ""
     # Oracle Cloud
     oci_config_file: str = ""       # ~/.oci/config style file with an API key for the provisioning user
     oci_profile: str = "DEFAULT"
@@ -114,6 +117,8 @@ def load(env: dict[str, str] | None = None) -> Settings:
         razorpay_key_secret=e.get("CP_RAZORPAY_KEY_SECRET", ""),
         razorpay_webhook_secret=e.get("CP_RAZORPAY_WEBHOOK_SECRET", ""),
         leads_secret=e.get("CP_LEADS_SECRET", ""),
+        google_client_id=g("CP_GOOGLE_CLIENT_ID"),
+        google_client_secret=e.get("CP_GOOGLE_CLIENT_SECRET", ""),
         oci_config_file=g("CP_OCI_CONFIG_FILE"),
         oci_profile=g("CP_OCI_PROFILE", "DEFAULT"),
         oci_parent_compartment=g("CP_OCI_PARENT_COMPARTMENT"),

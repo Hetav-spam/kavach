@@ -21,7 +21,7 @@ from .core import company, emails, log_event, subscription
 from .db import aware, companies, servers, utcnow
 from .fleet import RUN_STAGES, minutes_left, open_session, start
 from .pricing import PLANS
-from .web import Ctx, ctx, limit, page, set_cookie
+from .web import Ctx, ctx, limit, limit_to, page, set_cookie
 
 router = APIRouter()
 C = Annotated[Ctx, Depends(ctx)]
@@ -123,6 +123,7 @@ def wake(request: Request, c: C, slug: str, after_hours: Annotated[bool, Form()]
 def gate_code(request: Request, c: C, slug: str, email: Annotated[str, Form()]) -> Response:
     limit(request, c, "gate_code", 6, 900)
     email = email.strip().lower()
+    limit_to(c, "gate_code", email)
     with c.engine.begin() as conn:
         comp = _company(conn, slug)
         if email in emails(conn, comp.id, "owner", "after_hours"):

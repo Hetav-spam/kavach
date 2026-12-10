@@ -1,6 +1,6 @@
 # Launch checklist: everything before Kavach goes to a paying company
 
-<!-- doc-log:updated -->_Last updated 2026-12-10 12:44 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
+<!-- doc-log:updated -->_Last updated 2026-12-10 14:57 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
 
 Owner rule (from Invaq): every PR that creates something to do before production adds it here; tick an item only when
 it is done and verified. The finale (5 Dec) has its own list: [FINALE_CHECKLIST.md](FINALE_CHECKLIST.md).
@@ -73,7 +73,8 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 - [x] Control plane built (`control-plane/`, ADR 0016–0021): pay first then provision, renewal reminders −30/−14/−7/−3/−1, grace 7 days, read-only to day 30, stop day 30, delete day 90 with a signed certificate; wake gate; after-hours credits; Always on; staff console
 - [x] Gateway: Razorpay (owner, 6 Dec)
 - [ ] Open the Harkeswanen merchant account (KYC)
-- [ ] Razorpay test-mode run end to end: sign-up → UPI test payment → server ready email → wake → renewal → credit pack; then live keys
+- [ ] Razorpay end to end with live keys (owner, 10 Dec: no test-mode run): sign-up → one small real payment → server ready email → refund it from the Razorpay dashboard
+- [ ] Google sign-up: OAuth client (Web application) in Google Cloud with redirect `https://cp.vaqard.vaquah.in/auth/google/callback`, consent screen published; `CP_GOOGLE_CLIENT_ID` / `CP_GOOGLE_CLIENT_SECRET` in the billing server's control.env, restart
 - [ ] Razorpay webhook `/webhooks/razorpay` with `payment.captured`, `order.paid`, `payment.failed` and a secret
 - [ ] Oracle Pay As You Go tenancy: compartment `vaqard-companies`, VCN/subnet (80/443 only), OCI DNS zone `vault.vaqard.vaquah.in` delegated from Hostinger by NS records, provisioner user with the least-privilege policy (runbook control-plane.md §1)
 - [ ] Measure VM wake time on Oracle Mumbai (target < 60 s) and confirm whether reserved public IPs are billed
@@ -156,6 +157,7 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 <!-- doc-log:start -->
 ## Log
 
+- 2026-12-10 14:57 IST · Sign-up: confirm the buyer's email (code or Google) and tighten rate limits (#53)
 - 2026-12-10 12:44 IST · Country price bands as Invaq: A/B/C/D, USD outside India behind CP_INTERNATIONAL
 - 2026-12-10 12:29 IST · Pricing: website, docs and costing for the one-rule plans
 - 2026-12-09 00:19 IST · Billing server: one-command stage-1 setup (cp-setup.sh) and owner quick path

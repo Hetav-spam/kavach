@@ -11,7 +11,7 @@ from sqlalchemy import func, select
 from conftest import SIGNUP, WEBHOOK_SECRET
 from control.db import companies, invoices, orders, servers, subscriptions
 from control.pricing import FX, PLANS, band_for_country, period_subtotal, plan_price, rupees, tax
-from helpers import company_id, pay, row, signup
+from helpers import company_id, pay, row, signup, verify_email
 
 
 def test_prices_match_the_plan():
@@ -56,6 +56,7 @@ def test_gst_split_by_place_of_supply():
 def test_buyer_outside_india_pays_igst_and_has_no_gstin(client, env):
     t = tax(10000, "27", "96")
     assert (t.cgst, t.sgst, t.igst, t.total) == (0, 0, 1800, 11800)
+    verify_email(client, env)
     r = client.post("/signup", data={**SIGNUP, "state": "96", "country": "US", "gstin": "27AAAAA0000A1Z5"})
     assert r.status_code == 400 and "outside India" in r.text
     r = client.post("/signup", data={**SIGNUP, "state": "96", "country": "US"})
@@ -98,7 +99,9 @@ def test_usd_checkout_when_international_is_on(env):
     assert any("USD 2,776.78" in body for _, _, body in env.mailer.sent)
 
 
-def test_buy_now_link_preselects_plan_and_cycle(client):
+def test_buy_now_link_preselects_plan_and_cycle(client, env):
+    assert "Email me a code" in client.get("/signup?plan=small&cycle=monthly").text  # email first
+    verify_email(client, env)
     html = client.get("/signup?plan=small&cycle=monthly").text
     assert re.search(r'value="small"\s+checked', html)
     assert re.search(r'value="monthly"\s+selected', html)
@@ -159,6 +162,7 @@ def test_webhook_confirms_once_and_rejects_bad_signatures(client, env):
 
 
 def test_seat_limits_and_input_checks(client, env):
+    verify_email(client, env)
     r = client.post("/signup", data={**SIGNUP, "seats": "250"})
     assert r.status_code == 400 and "up to 149 employees" in r.text
     r = client.post("/signup", data={**SIGNUP, "plan": "small", "seats": "60"})
