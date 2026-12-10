@@ -1,3 +1,5 @@
+import { BANDS, type Band } from "./content";
+
 // The website's only script (served as /site/site.js): menus, the signed-in swap, the pricing toggle, the contact-sales
 // form (VAQARD_FEATURES=contact_sales) and A/B tests (VAQARD_FEATURES=experiments).
 // Kept as a string so the build writes it as a file; the pages carry no inline script.
@@ -31,14 +33,38 @@ export const SITE_JS = `(() => {
       if (r.ok) for (const el of $$("[data-signed-out]")) el.hidden = true;
     }).catch(() => {});
   }
-  // Pricing: monthly / yearly.
+  // Pricing: monthly / yearly, and the region (India in rupees; other countries in US dollars by price band, as Invaq).
+  let period = "monthly";
+  const paint = () => {
+    for (const p of $$("[data-monthly]")) p.textContent = p.dataset[period];
+    for (const el of $$("[data-yearly-only]")) el.hidden = period !== "yearly";
+    for (const el of $$("[data-monthly-only]")) el.hidden = period !== "monthly";
+  };
+  const setRegion = (r) => {
+    for (const el of $$("[data-bands]")) {
+      const v = JSON.parse(el.dataset.bands)[r];
+      if (v) { el.dataset.monthly = v[0]; el.dataset.yearly = v[1]; }
+    }
+    for (const s of $$("[data-region]")) s.value = r;
+    paint();
+  };
+  const guessRegion = () => {
+    const bands = ${JSON.stringify(Object.fromEntries((Object.keys(BANDS) as Band[]).map((b) => [b, BANDS[b].countries])))};
+    let tz = "";
+    try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (e) {}
+    if (tz === "Asia/Kolkata" || tz === "Asia/Calcutta") return "IN";
+    const cc = (navigator.languages || [navigator.language || ""]).map((l) => (l.split("-")[1] || "").toUpperCase()).find(Boolean) || "";
+    if (cc === "IN") return "IN";
+    for (const b in bands) if (bands[b].split(" ").includes(cc)) return b;
+    return cc ? "A" : "IN";
+  };
+  if ($$("[data-bands]").length) setRegion(guessRegion());
+  for (const s of $$("[data-region]")) s.addEventListener("change", () => setRegion(s.value));
   for (const b of $$("[data-billing]")) {
     b.addEventListener("click", () => {
-      const period = b.dataset.billing;
+      period = b.dataset.billing;
       for (const o of $$("[data-billing]")) o.setAttribute("aria-pressed", String(o === b));
-      for (const p of $$("[data-monthly]")) p.textContent = p.dataset[period];
-      for (const el of $$("[data-yearly-only]")) el.hidden = period !== "yearly";
-      for (const el of $$("[data-monthly-only]")) el.hidden = period !== "monthly";
+      paint();
       // Buy now carries the chosen billing period to the checkout.
       for (const a of $$("[data-buy-live]")) {
         const u = new URL(a.href);

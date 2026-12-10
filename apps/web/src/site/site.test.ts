@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CHECKOUT, PRICING, buyHref, maxYearlyOff, rupees, yearlyOff } from "./content";
+import { BANDS, CHECKOUT, FX, PRICING, bandForCountry, bandPrices, buyHref, maxYearlyOff, rupees, usdCents, yearlyOff, type Band } from "./content";
 import { renderPage } from "./layout";
 import { checkPage } from "./plugin";
 import { fileFor, notFoundPage, sitePages, sitemapXml } from "./pages";
@@ -54,6 +54,22 @@ describe("website", () => {
         expect(bill(plans[i], plans[i].min) / plans[i].min).toBeLessThan(bill(plans[i - 1], top) / top);
       }
     }
+  });
+  it("prices other countries in US dollars by band, as Invaq, never below India and matching the billing server", () => {
+    expect([bandForCountry("us"), bandForCountry("ES"), bandForCountry("BR"), bandForCountry("PK"), bandForCountry("ZZ")]).toEqual(["A", "B", "C", "D", "A"]);
+    const [starter, basic, , , plus] = PRICING.plans;
+    expect(bandPrices(starter, "A", yearlyOff(starter))).toEqual({ monthly: "$139", yearly: "$125", extra: "$1.69", extraYearly: "$1.52" });
+    expect(bandPrices(basic, "A", yearlyOff(basic))).toMatchObject({ yearly: "$183", extraYearly: "$1.31" }); // control-plane test_billing
+    expect(bandPrices(plus, "D", yearlyOff(plus))).toMatchObject({ monthly: "$2,499", extra: "$0.99" });
+    for (const p of PRICING.plans) {
+      const cents = (Object.keys(BANDS) as Band[]).map((b) => usdCents(p.monthly, b));
+      expect(cents).toEqual([...cents].sort((a, b) => b - a)); // A > B > C > D
+      expect((usdCents(p.monthly, "D") / 100) * FX).toBeGreaterThanOrEqual(p.monthly);
+      expect((usdCents(p.extra, "D") / 100) * FX).toBeGreaterThanOrEqual(p.extra);
+    }
+    const html = renderPage(pages.find((p) => p.path === "/pricing")!);
+    expect(html.includes("data-region")).toBe(PRICING.published);
+    expect(html.includes(`"A":["$139"`)).toBe(PRICING.published);
   });
   it("gives every plan a buy button that goes to the checkout once it is live, else the contact form", () => {
     const html = renderPage(pages.find((p) => p.path === "/pricing")!);

@@ -16,16 +16,18 @@ from .config import Settings
 from .gateway import Razorpay
 from .mailer import Mailer
 from .db import aware
-from .pricing import CREDIT_PACKS, PLANS, STATES, rupees
+from .pricing import BAND_COUNTRIES, CREDIT_PACKS, PLANS, STATES, money, rupees
 from .signing import Signer
 
 HERE = Path(__file__).parent
 IST = ZoneInfo("Asia/Kolkata")
 templates = Jinja2Templates(directory=str(HERE / "templates"))
 templates.env.filters["rupees"] = rupees
+templates.env.filters["money"] = money
 templates.env.filters["ist"] = lambda dt, fmt="%d %b %Y %H:%M": (
     aware(dt).astimezone(IST).strftime(fmt) if dt else "—")
-templates.env.globals.update(PLANS=PLANS, PACKS=CREDIT_PACKS, STATES=STATES)
+templates.env.globals.update(PLANS=PLANS, PACKS=CREDIT_PACKS, STATES=STATES,
+                              COUNTRIES=sorted(c for cs in BAND_COUNTRIES.values() for c in cs.split() if c != "IN"))
 
 
 @dataclass

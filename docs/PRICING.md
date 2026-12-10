@@ -29,9 +29,27 @@ server fees 2,199 / 1,999 / 2,499 / included, ranges overlapped (Basic 50–200,
 In the control plane a plan stores `base_monthly`, `base_yearly`, `per_emp_monthly` and `per_emp_yearly`. Plan keys
 never change: `small` = Starter, `starter` = Basic.
 
+**Country price bands** (as Invaq, owner 10 Dec). India pays the rupee prices above. Every other country pays **US
+dollars**: the India price ÷ ₹88 × its band's factor, rounded up to a .99 / 9 / 99 price point; yearly takes the same
+plan discount off. Countries not listed pay band A. Code: `BAND_*`, `plan_price` in `control-plane/control/pricing.py`
+and `BANDS`, `bandPrices` in `apps/web/src/site/content.ts` (tests check both give the same numbers).
+
+| Band | Factor | Countries | Starter base / extra | Basic | Business | Enterprise | Enterprise Plus |
+|---|---|---|---|---|---|---|---|
+| A | 2.5 | US CA GB IE DE AT CH SE NO DK FI IS BE NL LU FR AU NZ SG AE JP, and unlisted | $139 / $1.69 | $209 / $1.49 | $349 / $1.19 | $1,799 / $1.99 | $6,199 / $2.29 |
+| B | 1.75 | ES IT PT PL CZ GR KR SA IL CL | $99 / $1.19 | $149 / $0.99 | $249 / $0.79 | $1,199 / $1.39 | $4,299 / $1.59 |
+| C | 1.25 | BR MX CO AR TR ZA ID MY TH PH VN RO | $69 / $0.89 | $109 / $0.79 | $179 / $0.59 | $859 / $0.99 | $3,099 / $1.19 |
+| D | 1.0 | PK BD LK NP NG KE EG (India pays ₹) | $59 / $0.69 | $89 / $0.59 | $139 / $0.49 | $689 / $0.79 | $2,499 / $0.99 |
+
+Servers cost the same wherever the customer is, and every USD price is at least the India price at ₹88, so every band
+earns at least India's profit (A to C much more). The website picks the band from the visitor's time zone and language
+and offers a region picker. **USD checkout is off** (`CP_INTERNATIONAL`) until Razorpay international payments are
+enabled; until then a company outside India is asked to contact sales. USD orders are invoiced in USD with IGST until
+an LUT is filed; UPI AutoPay is for rupee payments only; staff totals convert USD at ₹88.
+
 Extras: Always-on add-on (Starter and Basic ₹1,799, Business ₹3,499 a month); after-hours credits, 1 credit = ₹1 (Starter and Basic
 0.5/min, Business 1/min; packs ₹500 / ₹2,000 / ₹5,000, monthly cap at the Always-on price); storage +100 GB ₹799/month;
-AI pack ₹399; OCR backfill 10,000 pages ₹999. No free plan: a 14-day pilot on a shared sandbox with fictional data, and
+AI pack ₹399; OCR backfill 10,000 pages ₹999 (US dollars by band outside India). No free plan: a 14-day pilot on a shared sandbox with fictional data, and
 the first month is refundable within 14 days.
 
 ## How the numbers are built

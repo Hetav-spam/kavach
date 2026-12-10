@@ -30,8 +30,8 @@
 </div>
 
 <div class="card"><h2 style="margin-top:0">Orders</h2><table><tr><th>Created</th><th>Kind</th><th>Total</th><th>Status</th><th>Gateway</th></tr>
-{% for o in orders %}<tr><td>{{ o.created_at|ist }}</td><td>{{ o.kind }}</td><td>Rs {{ o.total|rupees }}</td><td>{{ o.status }}</td><td class="mono">{{ o.gateway_payment_id or o.gateway_order_id or '' }}</td></tr>{% endfor %}</table></div>
-<div class="card"><h2 style="margin-top:0">Invoices</h2><table>{% for i in invoices %}<tr><td>{{ i.number }}</td><td>{{ i.issued_at|ist('%d %b %Y') }}</td><td>Rs {{ i.total|rupees }}</td></tr>{% endfor %}</table></div>
+{% for o in orders %}<tr><td>{{ o.created_at|ist }}</td><td>{{ o.kind }}</td><td>{{ o.total|money(o.currency) }}</td><td>{{ o.status }}</td><td class="mono">{{ o.gateway_payment_id or o.gateway_order_id or '' }}</td></tr>{% endfor %}</table></div>
+<div class="card"><h2 style="margin-top:0">Invoices</h2><table>{% for i in invoices %}<tr><td>{{ i.number }}</td><td>{{ i.issued_at|ist('%d %b %Y') }}</td><td>{{ i.total|money(i.currency) }}</td></tr>{% endfor %}</table></div>
 <div class="card"><h2 style="margin-top:0">Server sessions</h2><table><tr><th>Reason</th><th>By</th><th>Start</th><th>Stop</th><th>Credits</th></tr>
 {% for x in sessions %}<tr><td>{{ x.reason }}</td><td>{{ x.started_by }}</td><td>{{ x.started_at|ist }}</td><td>{{ x.stopped_at|ist }}</td><td>{{ x.units / 100 }}</td></tr>{% endfor %}</table></div>
 <div class="card"><h2 style="margin-top:0">Credit ledger</h2><table>{% for l in ledger %}<tr><td>{{ l.ts|ist }}</td><td>{{ '%+.1f' % (l.delta / 100) }}</td><td>{{ l.reason }}</td><td>{{ l.note }}</td></tr>{% endfor %}</table></div>
