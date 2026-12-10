@@ -1,6 +1,6 @@
 # Master plan
 
-<!-- doc-log:updated -->_Last updated 2026-12-10 16:29 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
+<!-- doc-log:updated -->_Last updated 2026-12-10 12:44 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
 
 Living plan. **Update after every change**: task added, started, finished, decision made.
 Brief: [MASTER_PROMPT.md](MASTER_PROMPT.md) · Log: [chat-log.md](chat-log.md) · Checklist: [FINALE_CHECKLIST.md](FINALE_CHECKLIST.md)
@@ -84,6 +84,7 @@ _Last updated: 6 Dec 2026, control plane AutoPay + nightly backups_
 | 8.2 | Control plane (`control-plane/`, ADR 0016–0022): pay-first sign-up (Razorpay, UPI), GST invoices, Oracle provisioning per company, cell agent (licence, read-only, activity), scale-to-zero with office hours + 15-min warm-up, wake gate, after-hours credits (per started minute, monthly cap, 20/10/0% alerts, daily summary), Always on, renewal lifecycle (−30…+90, signed deletion certificate), PostgreSQL records DB with append-only ledgers, staff console (TOTP, roles, audit, Excel), self-hosted GlitchTip; UPI AutoPay renewals and nightly encrypted backups (ADR 0007); 58 tests on SQLite + PostgreSQL | Control-plane thread | ✅ PR; waiting on owner: gateway choice, Razorpay + Oracle accounts (OWNER_SETUP_GUIDE.md) |
 | 8.16 | Pricing toggle discounts + Buy now (Harsh, 8 Dec): per-plan yearly discount (rounded down) and "Up to 12% off" badge; every plan card links to the control-plane checkout with plan + cycle (`CHECKOUT.live` false until cp is up, so "Get started" opens the contact form); Refund and About pages; control plane takes `?cycle=` and buyers outside India (GST code 96, IGST until an LUT); `docs/RAZORPAY_SETUP.md` 30 baby steps incl. international and the reviewer test account | Razorpay thread | ✅ PR; owner: Razorpay KYC, contact details, control plane live |
 | 8.17 | Pricing redesign (Harsh, 10 Dec): one rule for every plan, base price for the first employees + a price per extra employee, non-overlapping ranges, yearly 10–18% off; 60–70% profit after fixed and variable costs from ~30 customers (`docs/PRICING.md`, costing script) | Billing thread | ✅ PR |
+| 8.18 | Country price bands as Invaq (Harsh, 10 Dec): A/B/C/D, India in ₹, everyone else in USD (India price ÷ 88 × 2.5 / 1.75 / 1.25 / 1.0); website region picker; control plane stores country/currency, USD orders and invoices behind `CP_INTERNATIONAL` (off until Razorpay international) | Billing thread | ✅ PR |
 | 8.1 | Feature #11: native apps (Capacitor: Android, iOS, iPadOS; Tauri: Windows, macOS, Linux) with screenshot protection per platform; `screen_protect` flag: browser blur/print block, capture-attempt audit, admin "Where documents open"; CI builds all apps (`docs/runbooks/native-apps.md`) | Native apps thread | ✅ PR; Play release + device tests waiting (LAUNCH_CHECKLIST §6) |
 
 ## Decisions
@@ -139,7 +140,7 @@ _Last updated: 6 Dec 2026, control plane AutoPay + nightly backups_
 <!-- doc-log:start -->
 ## Log
 
-- 2026-12-10 16:29 IST · Search: permission check before the cache, bounded TTL, index-version keys, faster RAG under load
+- 2026-12-10 12:44 IST · Country price bands as Invaq: A/B/C/D, USD outside India behind CP_INTERNATIONAL
 - 2026-12-10 12:29 IST · Pricing: website, docs and costing for the one-rule plans
 - 2026-12-08 22:33 IST · Pricing: yearly discount badges, Buy now to the Razorpay checkout, Razorpay setup guide
 - 2026-12-08 09:04 IST · Auto-deploy vaqard.vaquah.in after green CI on main

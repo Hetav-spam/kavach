@@ -20,8 +20,8 @@ from .core import EMAIL, GSTIN, add_months, company, emails, fy, log_event, subs
 from .db import (aware, companies, contacts, invoices, next_counter, orders, servers, subscriptions, utcnow)
 from .gateway import GatewayError, Razorpay
 from .mailer import Mailer, notify
-from .pricing import (CREDIT_PACKS, MONTHS, OUTSIDE_INDIA, PLANS, STATES, Plan, billable_seats, check_seats, period_subtotal,
-                      prorate, rupees, tax)
+from .pricing import (COUNTRY, CREDIT_PACKS, MONTHS, OUTSIDE_INDIA, PLANS, STATES, Plan, band_for_country, billable_seats,
+                      check_seats, money, pack_price, period_subtotal, plan_price, prorate, rupees, tax)
 
 IST = ZoneInfo("Asia/Kolkata")
 RESTORE_AFTER = timedelta(days=30)  # renewing after the server was stopped starts a fresh period from payment day
@@ -37,12 +37,19 @@ class Checkout:
     gateway_order_id: str
     amount: int
     company_id: str
+    currency: str = "INR"
 
 
 def _plan(key: str) -> Plan:
     if key not in PLANS:
         raise BillingError("Unknown plan")
     return PLANS[key]
+
+
+def currency_band(conn: Connection, company_id: str) -> tuple[str, str]:
+    """The company's currency and price band (India: INR, band D; elsewhere USD at its country's band)."""
+    c = company(conn, company_id)
+    return c.currency, band_for_country(c.country)[0]
 
 
 def _order(conn: Connection, s: Settings, gw: Razorpay, company_id: str, kind: str, payload: dict,
@@ -53,10 +60,11 @@ def _order(conn: Connection, s: Settings, gw: Razorpay, company_id: str, kind: s
     payload = {**payload, "description": description}
     conn.execute(orders.insert().values(id=oid, company_id=company_id, kind=kind, payload=payload,
                                         subtotal=t.subtotal, cgst=t.cgst, sgst=t.sgst, igst=t.igst, total=t.total,
-                                        gateway=gw.name, status="created", created_at=utcnow()))
-    gid = gw.create_order(t.total, receipt=oid, notes={"order": oid, "company": company_id, "kind": kind})
+                                        currency=c.currency, gateway=gw.name, status="created", created_at=utcnow()))
+    gid = gw.create_order(t.total, receipt=oid, notes={"order": oid, "company": company_id, "kind": kind},
+                          currency=c.currency)
     conn.execute(orders.update().where(orders.c.id == oid).values(gateway_order_id=gid))
-    return Checkout(oid, gid, t.total, company_id)
+    return Checkout(oid, gid, t.total, company_id, c.currency)
 
 
 # -- sign-up -------------------------------------------------------------------------------------------------------
@@ -85,6 +93,12 @@ def start_signup(engine: Engine, s: Settings, gw: Razorpay, f: dict) -> Checkout
     state = str(f.get("state", ""))
     if state not in STATES:
         raise BillingError("Choose your state (GST place of supply)")
+    country = "IN" if state != OUTSIDE_INDIA else str(f.get("country", "")).strip().upper()
+    if not COUNTRY.match(country) or (state == OUTSIDE_INDIA and country == "IN"):
+        raise BillingError("Choose your country")
+    band, currency = band_for_country(country)
+    if currency != "INR" and not s.international:
+        raise BillingError("Online payment from outside India opens soon. Please contact sales for now.")
     gstin = str(f.get("gstin", "")).strip().upper()
     if gstin and state == OUTSIDE_INDIA:
         raise BillingError("Leave GSTIN empty for a company outside India")
@@ -102,7 +116,7 @@ def start_signup(engine: Engine, s: Settings, gw: Razorpay, f: dict) -> Checkout
     cid = str(uuid.uuid4())
     with engine.begin() as conn:
         conn.execute(companies.insert().values(
-            id=cid, slug=unique_slug(conn, name), name=name, gstin=gstin, state=state,
+            id=cid, slug=unique_slug(conn, name), name=name, gstin=gstin, state=state, country=country, currency=currency,
             address=str(f.get("address", ""))[:500], status="pending_payment", office_hours=oh,
             office_hours_set_at=now, cloud_ai=False, crash_reports=True, created_at=now))
         for kind in ("owner", "billing"):
@@ -114,7 +128,7 @@ def start_signup(engine: Engine, s: Settings, gw: Razorpay, f: dict) -> Checkout
         try:
             return _order(conn, s, gw, cid, "signup", {"plan": plan.key, "seats": seats, "cycle": cycle,
                                                        "always_on": always_on},
-                          period_subtotal(plan, seats, cycle, always_on),
+                          period_subtotal(plan, seats, cycle, always_on, currency, band),
                           f"{s.product} {plan.name}, {seats} employees, {cycle}" + (", Always on" if always_on else ""))
         except GatewayError as exc:
             raise BillingError("Payment could not be started. Please try again in a minute.") from exc
@@ -133,7 +147,7 @@ def renewal_order(conn: Connection, s: Settings, gw: Razorpay, company_id: str) 
     always_on = bool(ch.get("always_on", sub.always_on)) and plan.sleeps
     return _order(conn, s, gw, company_id, "renewal",
                   {"plan": plan.key, "seats": seats, "cycle": cycle, "always_on": always_on},
-                  period_subtotal(plan, seats, cycle, always_on),
+                  period_subtotal(plan, seats, cycle, always_on, *currency_band(conn, company_id)),
                   f"{s.product} {plan.name} renewal, {seats} employees, {cycle}")
 
 
@@ -155,8 +169,9 @@ def change_plan(conn: Connection, s: Settings, gw: Razorpay, company_id: str, pl
         raise BillingError(str(exc)) from exc
     seats = billable_seats(new, seats)
     always_on = sub.always_on and new.sleeps
-    old_amt = period_subtotal(old, sub.seats, sub.cycle, sub.always_on)
-    new_amt = period_subtotal(new, seats, sub.cycle, always_on)
+    cb = currency_band(conn, company_id)
+    old_amt = period_subtotal(old, sub.seats, sub.cycle, sub.always_on, *cb)
+    new_amt = period_subtotal(new, seats, sub.cycle, always_on, *cb)
     if new.rank < old.rank or new_amt <= old_amt:
         conn.execute(subscriptions.update().where(subscriptions.c.company_id == company_id).values(
             pending_change={**(sub.pending_change or {}), "plan": new.key, "seats": seats}, updated_at=utcnow()))
@@ -177,7 +192,7 @@ def always_on_order(conn: Connection, s: Settings, gw: Razorpay, company_id: str
         raise BillingError("Renew the plan first")
     left, total = _remaining(sub)
     return _order(conn, s, gw, company_id, "always_on", {},
-                  prorate(plan.always_on_price * MONTHS[sub.cycle], left, total),
+                  prorate(plan_price(plan, *currency_band(conn, company_id)).always_on * MONTHS[sub.cycle], left, total),
                   "Always-on add-on (rest of current period)")
 
 
@@ -195,7 +210,8 @@ def credits_order(conn: Connection, s: Settings, gw: Razorpay, company_id: str, 
         raise BillingError("Credit packs are for Starter, Basic and Business plans")
     if sub.stage not in ("active", "grace"):
         raise BillingError("Renew the plan first")
-    return _order(conn, s, gw, company_id, "credits", {"pack": pack.key, "credits": pack.credits}, pack.price,
+    return _order(conn, s, gw, company_id, "credits", {"pack": pack.key, "credits": pack.credits},
+                  pack_price(pack, *currency_band(conn, company_id)),
                   f"After-hours credits, {pack.key} pack ({rupees(pack.credits)} credits)")
 
 
@@ -234,7 +250,7 @@ def apply_paid(conn: Connection, s: Settings, o, mailer: Mailer, method: str, ma
         autopay.cancel(conn, gw, o.company_id, "renewed by hand")
     notify(conn, mailer, o.company_id, f"receipt:{o.id}", emails(conn, o.company_id),
            f"{s.product}: payment received, invoice {inv}",
-           f"Thank you. We received Rs {rupees(o.total)} for: {o.payload.get('description', o.kind)}.\n\n"
+           f"Thank you. We received {money(o.total, o.currency)} for: {o.payload.get('description', o.kind)}.\n\n"
            f"Invoice {inv} is on your billing page: {s.public_url}/billing\n\n{s.seller_name}")
     return inv
 
@@ -293,7 +309,7 @@ def _invoice(conn: Connection, s: Settings, o) -> str:  # noqa: ANN001
         seller={"name": s.seller_name, "gstin": s.seller_gstin, "state": s.seller_state, "address": s.seller_address},
         buyer={"name": c.name, "gstin": c.gstin, "state": c.state, "address": c.address,
                "email": owner[0] if owner else ""},
-        subtotal=o.subtotal, cgst=o.cgst, sgst=o.sgst, igst=o.igst, total=o.total))
+        subtotal=o.subtotal, cgst=o.cgst, sgst=o.sgst, igst=o.igst, total=o.total, currency=o.currency))
     return number
 
 

@@ -11,12 +11,12 @@
   <p>{{ inv.buyer.name }}<br>{{ inv.buyer.address }}<br>GSTIN {{ inv.buyer.gstin or 'unregistered' }} · Place of supply {{ STATES.get(inv.buyer.state, inv.buyer.state) }} ({{ inv.buyer.state }})</p>
   <table>
     <tr><th>Description</th><th>SAC</th><th style="text-align:right">Amount (Rs)</th></tr>
-    {% for l in inv.lines %}<tr><td>{{ l.description }}</td><td>{{ l.sac }}</td><td style="text-align:right">{{ l.amount|rupees }}</td></tr>{% endfor %}
-    <tr><td colspan="2">Taxable value</td><td style="text-align:right">{{ inv.subtotal|rupees }}</td></tr>
-    {% if inv.cgst %}<tr><td colspan="2">CGST 9%</td><td style="text-align:right">{{ inv.cgst|rupees }}</td></tr>
-    <tr><td colspan="2">SGST 9%</td><td style="text-align:right">{{ inv.sgst|rupees }}</td></tr>{% endif %}
-    {% if inv.igst %}<tr><td colspan="2">IGST 18%</td><td style="text-align:right">{{ inv.igst|rupees }}</td></tr>{% endif %}
-    <tr><th colspan="2">Total</th><th style="text-align:right">{{ inv.total|rupees }}</th></tr>
+    {% for l in inv.lines %}<tr><td>{{ l.description }}</td><td>{{ l.sac }}</td><td style="text-align:right">{{ l.amount|money(inv.currency) }}</td></tr>{% endfor %}
+    <tr><td colspan="2">Taxable value</td><td style="text-align:right">{{ inv.subtotal|money(inv.currency) }}</td></tr>
+    {% if inv.cgst %}<tr><td colspan="2">CGST 9%</td><td style="text-align:right">{{ inv.cgst|money(inv.currency) }}</td></tr>
+    <tr><td colspan="2">SGST 9%</td><td style="text-align:right">{{ inv.sgst|money(inv.currency) }}</td></tr>{% endif %}
+    {% if inv.igst %}<tr><td colspan="2">IGST 18%</td><td style="text-align:right">{{ inv.igst|money(inv.currency) }}</td></tr>{% endif %}
+    <tr><th colspan="2">Total</th><th style="text-align:right">{{ inv.total|money(inv.currency) }}</th></tr>
   </table>
   <p class="noprint note">Use your browser's Print (Ctrl+P or ⌘P) to save this invoice as a PDF.</p>
 </div>

@@ -90,6 +90,7 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 - [ ] Enable Subscriptions on the Razorpay account and add the `subscription.*` webhook events (authenticated, activated, charged, pending, halted, cancelled, completed)
 - [x] Owner approved the 6 Dec prices (21:47) and added Starter for under 50 (₹169/₹149 + ₹2,199, at least 10 billed); the 50–200 plan is now Basic (key `starter` kept)
 - [x] Owner approved the 10 Dec redesign: one rule for every plan (base price for the first employees + a price per extra employee), ranges 10–49 / 50–149 / 150–499 / 500–1,499 / 1,500–10,000, yearly 10–18% off (docs/PRICING.md)
+- [ ] Country price bands (A/B/C/D, USD outside India): enable Razorpay international payments and USD on the account, then set `CP_INTERNATIONAL=1` in control.env and run one small USD payment + refund
 - [x] Website shows the approved plans (Starter, Basic, Business, Enterprise, Enterprise Plus) and flips `PRICING.published` (PR 33)
 - [ ] Website and order form say "billed for at least 50 / 75 / 300 / 1,500 employees" (website done in PR 33, with Starter's 10); seat adds pro-rata, removals at renewal; refund is first purchase only
 - [x] CI private mode built behind repo variables (`CI_MODE`, `LINUX_RUNNER`); off while public
@@ -157,6 +158,7 @@ Model (owner, 4 Dec): **one install per company**, priced for ≥ 50% profit aft
 ## Log
 
 - 2026-12-10 14:57 IST · Sign-up: confirm the buyer's email (code or Google) and tighten rate limits (#53)
+- 2026-12-10 12:44 IST · Country price bands as Invaq: A/B/C/D, USD outside India behind CP_INTERNATIONAL
 - 2026-12-10 12:29 IST · Pricing: website, docs and costing for the one-rule plans
 - 2026-12-09 00:19 IST · Billing server: one-command stage-1 setup (cp-setup.sh) and owner quick path
 - 2026-12-08 22:55 IST · Staff console Leads: website enquiries matched to payments

@@ -55,8 +55,8 @@ class Razorpay:
             raise GatewayError(f"gateway error {r.status_code}")
         return r.json()
 
-    def create_order(self, amount: int, receipt: str, notes: dict[str, str]) -> str:
-        data = self._call("POST", "/orders", json={"amount": amount, "currency": "INR", "receipt": receipt[:40],
+    def create_order(self, amount: int, receipt: str, notes: dict[str, str], currency: str = "INR") -> str:
+        data = self._call("POST", "/orders", json={"amount": amount, "currency": currency, "receipt": receipt[:40],
                                                    "notes": notes})
         return data["id"]
 

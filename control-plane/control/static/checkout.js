@@ -6,7 +6,7 @@
   b.addEventListener("click", function () {
     var d = b.dataset;
     var opts = {
-      key: d.key, currency: "INR", name: d.name, description: d.description,
+      key: d.key, currency: d.currency || "INR", name: d.name, description: d.description,
       prefill: { email: d.email }, notes: { company: d.company }, theme: { color: "#203864" },
       handler: function (r) {
         var f = document.getElementById("done");

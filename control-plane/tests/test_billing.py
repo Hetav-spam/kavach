@@ -9,8 +9,8 @@ import re
 from sqlalchemy import func, select
 
 from conftest import SIGNUP, WEBHOOK_SECRET
-from control.db import invoices, orders, servers, subscriptions
-from control.pricing import PLANS, period_subtotal, rupees, tax
+from control.db import companies, invoices, orders, servers, subscriptions
+from control.pricing import FX, PLANS, band_for_country, period_subtotal, plan_price, rupees, tax
 from helpers import company_id, pay, row, signup, verify_email
 
 
@@ -57,9 +57,46 @@ def test_buyer_outside_india_pays_igst_and_has_no_gstin(client, env):
     t = tax(10000, "27", "96")
     assert (t.cgst, t.sgst, t.igst, t.total) == (0, 0, 1800, 11800)
     verify_email(client, env)
-    r = client.post("/signup", data={**SIGNUP, "state": "96", "gstin": "27AAAAA0000A1Z5"})
+    r = client.post("/signup", data={**SIGNUP, "state": "96", "country": "US", "gstin": "27AAAAA0000A1Z5"})
     assert r.status_code == 400 and "outside India" in r.text
-    assert signup(client, env, state="96", gstin="")
+    r = client.post("/signup", data={**SIGNUP, "state": "96", "country": "US"})
+    assert r.status_code == 400 and "opens soon" in r.text  # USD checkout off until Razorpay international is on
+
+
+def test_country_bands_as_invaq():
+    assert band_for_country("IN") == ("D", "INR") and band_for_country("pk") == ("D", "USD")
+    assert band_for_country("BR") == ("C", "USD") and band_for_country("ES") == ("B", "USD")
+    assert band_for_country("US") == ("A", "USD") and band_for_country("ZZ") == ("A", "USD")  # unlisted: band A
+    starter = plan_price(PLANS["small"], "USD", "A")
+    assert (starter.base_monthly, starter.base_yearly, starter.per_emp_monthly) == (139_00, 125_00, 169)
+    assert plan_price(PLANS["enterprise_plus"], "USD", "D").base_monthly == 2499_00
+    for p in PLANS.values():  # every band earns at least the India price, and A > B > C > D
+        inr = plan_price(p)
+        prices = [plan_price(p, "USD", b) for b in "ABCD"]
+        assert [x.base_monthly for x in prices] == sorted((x.base_monthly for x in prices), reverse=True)
+        assert prices[-1].base_monthly * FX >= inr.base_monthly and prices[-1].base_yearly * FX >= inr.base_yearly
+        assert prices[-1].per_emp_monthly * FX >= inr.per_emp_monthly
+
+
+def test_usd_checkout_when_international_is_on(env):
+    import dataclasses
+
+    from fastapi.testclient import TestClient
+
+    from control.main import create_app
+    env.s = dataclasses.replace(env.s, international=True)
+    client = TestClient(create_app(env), base_url="https://cp.example.test")
+    oid = signup(client, env, state="96", country="US", seats="60")
+    total = round((183_00 + 131 * 10) * 12 * 1.18)  # Basic band A yearly: $183 for 50 + $1.31 x 10, IGST 18%
+    assert env.api.orders[oid] == {**env.api.orders[oid], "currency": "USD", "amount": total}
+    with env.engine.connect() as c:
+        comp = c.execute(select(companies)).first()
+    assert (comp.country, comp.currency) == ("US", "USD")
+    pay(client, env, oid)
+    with env.engine.connect() as c:
+        inv = c.execute(select(invoices)).first()
+    assert inv.currency == "USD" and inv.total == total
+    assert any("USD 2,776.78" in body for _, _, body in env.mailer.sent)
 
 
 def test_buy_now_link_preselects_plan_and_cycle(client, env):

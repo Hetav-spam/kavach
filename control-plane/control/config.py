@@ -75,6 +75,9 @@ class Settings:
     ollama_api_key: str = ""
     # Features every company server gets (VAQARD_FEATURES / VAQARD_FEATURES)
     cell_features: str = "site,guide,proofs_page,access_view,id_masking,watermark,two_person_delete,error_reports"
+    # USD checkout for companies outside India (country price bands). Off until Razorpay international payments are
+    # enabled on the account; until then those companies see "payments open soon".
+    international: bool = False
     alert_email: str = ""           # Harkeswanen ops inbox: stuck provisioning, failed deletions
     staff_ip_allow: tuple[str, ...] = field(default_factory=tuple)  # optional allow-list for /staff
 
@@ -148,6 +151,7 @@ def load(env: dict[str, str] | None = None) -> Settings:
         ollama_url=g("CP_OLLAMA_URL", "https://ollama.com"),
         ollama_api_key=e.get("CP_OLLAMA_API_KEY", ""),
         cell_features=g("CP_CELL_FEATURES", Settings.cell_features),
+        international=g("CP_INTERNATIONAL") == "1",
         alert_email=g("CP_ALERT_EMAIL"),
         staff_ip_allow=tuple(x.strip() for x in g("CP_STAFF_IP_ALLOW").split(",") if x.strip()),
     )
