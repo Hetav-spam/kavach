@@ -10,8 +10,18 @@ from control.db import companies, orders, servers, subscriptions
 from control.fleet import Fleet
 
 
+def verify_email(client, env, email="asha@acme.example"):  # noqa: ANN001, ANN201
+    """Prove the buyer's address the way a browser does: ask for a code, read it from the outbox, send it back."""
+    client.post("/signup/email", data={"email": email})
+    code = re.search(r"code is (\d{6})", env.mailer.sent[-1][2]).group(1)
+    return client.post("/signup/code", data={"email": email, "code": code}, follow_redirects=False)
+
+
 def signup(client, env, **over):  # noqa: ANN001, ANN201
-    r = client.post("/signup", data={**SIGNUP, **over})
+    data = {**SIGNUP, **over}
+    if client.cookies.get("cp_signup") is None:
+        verify_email(client, env, data["email"])
+    r = client.post("/signup", data=data)
     assert r.status_code == 200, r.text
     order_id = re.search(r'data-order="([^"]+)"', r.text).group(1)
     return order_id

@@ -5,6 +5,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+import httpx
 from fastapi import HTTPException, Request
 from fastapi.responses import HTMLResponse, Response
 from fastapi.templating import Jinja2Templates
@@ -37,6 +38,7 @@ class Ctx:
     mailer: Mailer
     signer: Signer
     rl: auth.RateLimit = field(default_factory=auth.RateLimit)
+    http: httpx.Client = field(default_factory=httpx.Client)  # outbound calls (Google sign-in)
 
 
 def ctx(request: Request) -> Ctx:
@@ -67,3 +69,9 @@ def require_csrf(request: Request, c: Ctx, kind: str, sent: str | None) -> None:
 def limit(request: Request, c: Ctx, name: str, n: int, per: int) -> None:
     if not c.rl.allow(f"{name}:{client_ip(request)}", n, per):
         raise HTTPException(429, "Too many attempts. Please wait a few minutes.")
+
+
+def limit_to(c: Ctx, name: str, email: str, n: int = 3, per: int = 3600) -> None:
+    """Cap codes sent to one inbox, whatever address the requests come from (stops mail bombing a person)."""
+    if not c.rl.allow(f"{name}:to:{email}", n, per):
+        raise HTTPException(429, "Too many codes for this address. Please wait an hour.")

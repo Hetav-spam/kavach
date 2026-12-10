@@ -6,7 +6,7 @@ from starlette.exceptions import HTTPException
 from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
-from . import cells, console, gate, portal
+from . import cells, console, gate, portal, verify
 from .config import VERSION
 from .web import HERE, Ctx, page
 
@@ -21,7 +21,7 @@ def create_app(c: Ctx) -> FastAPI:
                   openapi_url=None)
     app.state.ctx = c
     app.mount("/static", StaticFiles(directory=str(HERE / "static")), name="static")
-    for r in (portal.router, gate.router, cells.router, console.router):
+    for r in (portal.router, verify.router, gate.router, cells.router, console.router):
         app.include_router(r)
 
     @app.middleware("http")
@@ -30,7 +30,8 @@ def create_app(c: Ctx) -> FastAPI:
         resp.headers.setdefault("Content-Security-Policy", CSP)
         resp.headers["X-Content-Type-Options"] = "nosniff"
         resp.headers.setdefault("Referrer-Policy", "same-origin")
-        if request.url.path.startswith(("/staff", "/billing", "/api")):
+        resp.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+        if request.url.path.startswith(("/staff", "/billing", "/api", "/signup", "/auth")):
             resp.headers["Cache-Control"] = "no-store"
         return resp
 

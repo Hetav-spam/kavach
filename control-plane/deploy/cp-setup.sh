@@ -39,8 +39,12 @@ if [ ! -f "$KEY" ]; then
   mkdir -p /root/.ssh && chmod 700 /root/.ssh
   ssh-keygen -q -t ed25519 -N "" -C "vaqard-cp read-only" -f "$KEY"
   printf 'Host github.com\n  IdentityFile %s\n  IdentitiesOnly yes\n' "$KEY" >> /root/.ssh/config
-  ssh-keyscan -q github.com >> /root/.ssh/known_hosts 2>/dev/null
 fi
+# GitHub host keys (retried: right after boot the network can still be coming up).
+for _ in 1 2 3 4 5; do
+  grep -q "^github.com " /root/.ssh/known_hosts 2>/dev/null && break
+  ssh-keyscan -t ed25519,rsa,ecdsa github.com >> /root/.ssh/known_hosts 2>/dev/null || sleep 5
+done
 until git ls-remote "$REPO" HEAD >/dev/null 2>&1; do
   echo
   echo "Add this PUBLIC key to GitHub (it is safe to share, it can only read the repo):"
@@ -92,8 +96,8 @@ fill_random SECRET_KEY glitchtip.env
 step "5/7 Your details (typing is hidden for keys; press Enter to skip one and fill it later)"
 ask CP_ALERT_EMAIL "Email for alerts and staff sign-in (yours)" control.env
 ask CP_SELLER_STATE "Your GST state code, two digits (e.g. 24 for Gujarat)" control.env
-ask CP_RAZORPAY_KEY_ID "Razorpay TEST Key ID (starts rzp_test_)" control.env
-ask CP_RAZORPAY_KEY_SECRET "Razorpay TEST Key secret" control.env hidden
+ask CP_RAZORPAY_KEY_ID "Razorpay Key ID (rzp_live_..., or rzp_test_... for a trial)" control.env
+ask CP_RAZORPAY_KEY_SECRET "Razorpay Key secret" control.env hidden
 ask CP_RAZORPAY_WEBHOOK_SECRET "Razorpay webhook secret (the line from openssl rand -hex 32)" control.env hidden
 ask CP_SMTP_PASSWORD "Resend API key named vaqard-control (sending access)" control.env hidden
 [ "$(get CP_SMTP_FROM control.env)" = "Vaqard <billing@vaqard.vaquah.in>" ] && \
