@@ -2,26 +2,30 @@
 
 <!-- doc-log:updated -->_Last updated 2026-12-08 22:33 IST. Dated history in the Log at the end._<!-- /doc-log:updated -->
 
-**Status: approved by the owner on 6 Dec (21:47); the website shows them once `PRICING.published` is flipped** (`PRICING.published` in
-`apps/web/src/site/content.ts`). Ex-GST, billed per employee plus a monthly server fee. Target: **50–60% profit after
-every cost, AI included** (owner, 6 Dec). Re-reviewed 6 Dec with every Harkeswanen cost: each customer earns ≥ 60% in the
-worst case; the business as a whole passes 50% from about 25 customers worst case (5 typical). Prices unchanged.
+**Status: approved by the owner on 10 Dec 2026** (redesign: one rule for every plan; replaces the 6 Dec prices). Ex-GST.
+Target (owner, 10 Dec): **60–70% profit after every cost, fixed and variable, AI included.**
 
-| Plan | For | Per employee (monthly / yearly) | Server fee | Server (Oracle Arm) | Worst-case profit |
-|---|---|---|---|---|---|
-| Starter (new) | under 50 employees, billed for at least 10 | ₹169 / ₹149 | ₹2,199/month | 1 OCPU, 4 GB, sleeps after hours | 63.1% at 10 |
-| Basic | 50–200 employees, one HR desk | ₹49 / ₹44 | ₹1,999/month | 1 OCPU, 4 GB, sleeps after hours | 62.7% at 50 |
-| Business | 75+, HR across departments | ₹79 / ₹69 | ₹2,499/month | 2 OCPU, 8 GB, sleeps after hours | 60.8% at 75 |
-| Enterprise | 300+, heavy scanning | ₹119 / ₹105 | included | 4 OCPU, 16 GB, always on | 60.1% at 300 |
-| Enterprise Plus | 1,500–10,000 | ₹105 / ₹95 | included | 8 OCPU, 32 GB + Hyderabad standby, 99.9% SLA | 60.5% at 1,500 |
-| Private Cloud | 2,000+ or regulated | yearly licence, quoted | customer's own | customer's cloud or data centre | 60%+ per deal |
+**The rule.** Every plan has a base price that covers its first employees and the company's own server, plus a fixed
+price per month for each employee above that. Employee ranges touch and never overlap, and moving up a plan never costs
+less than staying (checked in tests). Yearly billing takes 10 / 12 / 14 / 16 / 18% off the base, two points more per plan.
 
-Starter has the highest per-employee price so that the smallest company earns the same worst-case profit percentage
-as Basic at 50 (owner, 6 Dec). From 14 employees, Basic billed for 50 costs less, and the sign-up page says so.
-Control-plane keys never change: `small` = Starter, `starter` = Basic.
+| Plan | Employees | Base, monthly (yearly) | Covers | Each extra employee, monthly (yearly) | Server (Oracle Arm) | Worst-case profit per customer |
+|---|---|---|---|---|---|---|
+| Starter | up to 49 | ₹4,799 (₹4,319) | 10 | ₹35 (₹31) | 1 OCPU, 4 GB, sleeps after hours | 67.5% at 10 |
+| Basic | 50–149 | ₹6,599 (₹5,807) | 50 | ₹49 (₹43) | 1 OCPU, 4 GB, sleeps after hours | 71.2% at 50 |
+| Business | 150–499 | ₹14,499 (₹12,469) | 150 | ₹59 (₹50) | 2 OCPU, 8 GB, sleeps after hours | 67.8% at 150 |
+| Enterprise | 500–1,499 | ₹59,999 (₹50,399) | 500 | ₹69 (₹57) | 4 OCPU, 16 GB, always on | 66.4% at 500 |
+| Enterprise Plus | 1,500–10,000 | ₹2,14,999 (₹1,76,299) | 1,500 | ₹79 (₹64) | 8 OCPU, 32 GB + Hyderabad standby, 99.9% SLA | 64.9% at 10,000 |
+| Private Cloud | 2,000+ or regulated | yearly licence, quoted | | | customer's cloud or data centre | 60%+ per deal |
 
-Yearly discount off the monthly rate, rounded down on the website: Starter 11%, Basic 10%, Business 12%, Enterprise 11%,
-Enterprise Plus 9%; the toggle says "Up to 12% off". Companies outside India pay in rupees by international card.
+**Whole business, fixed costs included** (worst / typical): 48.7% / 61.6% at 10 customers, **61.2% / 69.3% at 30**,
+64.1% / 71.1% at 100, 66.9% / 72.9% at 1,000. The 60–70% band holds from about 30 customers.
+
+Why the redesign (owner, 10 Dec): the 6 Dec prices had no common rule. Per-employee prices went 169 / 49 / 79 / 119 / 105,
+server fees 2,199 / 1,999 / 2,499 / included, ranges overlapped (Basic 50–200, Business 75+), yearly discounts were
+11 / 10 / 12 / 11 / 9%, and 49 employees on Starter paid ₹10,480 a month while 50 on Basic paid ₹4,449.
+In the control plane a plan stores `base_monthly`, `base_yearly`, `per_emp_monthly` and `per_emp_yearly`. Plan keys
+never change: `small` = Starter, `starter` = Basic.
 
 Extras: Always-on add-on (Starter and Basic ₹1,799, Business ₹3,499 a month); after-hours credits, 1 credit = ₹1 (Starter and Basic
 0.5/min, Business 1/min; packs ₹500 / ₹2,000 / ₹5,000, monthly cap at the Always-on price); storage +100 GB ₹799/month;
@@ -39,16 +43,16 @@ the first month is refundable within 14 days.
 - Harkeswanen fixed costs (control plane, staging, CI, email and uptime plans, app stores, signing, CA, VAPT, legal,
   insurance, ISO from 100 customers) are about ₹31,000 a month up to 100 customers. Business margin, worst / typical:
   34% / 62% at 10 customers, 52% / 70% at 30, 56% / 71% at 100, 60% / 73% at 1,000.
-- Billing rules: seats billed = max(employees, plan minimum), so 10 employees on Basic pay for 50 (66.7% profit) and 3 on Starter pay for 10 (63.9%);
+- Billing rules: the base price covers the plan's first employees, so 3 employees on Starter pay the ₹4,319 base (68.2% profit);
   seat adds are charged pro-rata, removals apply at renewal and never below the minimum; over the plan maximum the app
   asks for an upgrade; the 14-day refund is for the first purchase only.
 - CI: the repo is public, so GitHub Actions is free. Private mode is one switch
   ([runbooks/ci-private-mode.md](runbooks/ci-private-mode.md)): own Linux runner on Oracle, native macOS/Windows
   builds on release tags only, CodeQL off (paid on private repos) with Bandit in CI; about ₹1,200 a month. Unchanged,
   today's ~165 runs a day would cost about ₹24,000 a month.
-- Raising prices: profit is already 150%+ markup (60% margin). Hitting 55% at only 10 customers would need prices ×1.6
-  (Basic at 50 employees ₹6,718 a month against greytHR Essential's ₹2,495), so prices stay.
-- Sensitivities: a Starter/Basic/Business server that never sleeps drops to 45.9% (Starter), 47.6% (Basic) and 44.3% (Business) at minimum size (fair-use guard);
+- Raising prices: profit is already 150%+ markup (60% margin). Hitting 60% at only 10 customers would need prices ×1.4
+  (Basic at 50 employees ₹8,130 a month against greytHR Essential's ₹2,495), so the target is met from about 30 customers.
+- Sensitivities: a Starter/Basic/Business server that never sleeps drops to 52.8% (Starter), 60.2% (Basic) and 57.6% (Business) at minimum size (fair-use guard);
   running every answer on a pricier model (e.g. Gemini 4 Hydrogen) drops Enterprise to about 34%, so the model setting
   is capped at the fallback's price unless prices are revisited.
 - Research and competitors: [research/pricing-2026-12.md](research/pricing-2026-12.md).
