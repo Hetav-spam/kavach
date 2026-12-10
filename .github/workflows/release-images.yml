@@ -13,7 +13,7 @@ permissions:
 
 jobs:
   push:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -25,6 +25,7 @@ jobs:
           owner="$(echo "${GITHUB_REPOSITORY_OWNER}" | tr '[:upper:]' '[:lower:]')"
           tag="${REF#v}"
           echo "$GH_TOKEN" | docker login ghcr.io -u "${GITHUB_ACTOR}" --password-stdin
+          docker run --privileged --rm docker.io/tonistiigi/binfmt --install all # cross-build the other arch
           docker buildx create --use
           docker buildx build --platform linux/arm64,linux/amd64 --push -t "ghcr.io/${owner}/vaqard:${tag}" .
           docker buildx build --platform linux/arm64,linux/amd64 --push -f control-plane/cellagent/Dockerfile \
